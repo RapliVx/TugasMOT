@@ -45,6 +45,7 @@ export async function renderPageIntro(slot, title, subtitle) {
 export async function renderShell({ pageTitle = '', activeNav = '', hasFab = false, exportQuery = '' }) {
   document.title = pageTitle ? `${pageTitle} | TugasMOT` : 'TugasMOT';
 
+  const shellEl = document.querySelector('.app-shell');
   const topbarSlot = document.getElementById('app-topbar-slot');
   const mainEl = document.getElementById('main-content');
   const bottomNavSlot = document.getElementById('app-bottom-nav-slot');
@@ -54,6 +55,9 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
   const role = isAuth ? appState.user.role : 'guest';
   const homePath = isAuth ? (role === 'admin' ? '/admin/monitor' : '/tasks') : '/login';
 
+  if (shellEl) {
+    shellEl.className = `app-shell ${isAuth ? 'app-shell--auth' : 'app-shell--guest'}`;
+  }
   mainEl.className = `app-main ${isAuth ? (hasFab ? 'app-main--has-fab' : '') : 'app-main--guest'}`.trim();
 
   if (mountedShellKey !== role) {
@@ -116,6 +120,39 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             navigate(navRoutes[selected]);
           }
         });
+
+        const nameParts = String(appState.user?.name || '').trim().split(/\s+/).filter(Boolean);
+        const initials = nameParts.length === 0
+          ? 'TM'
+          : nameParts.length === 1
+            ? nameParts[0].slice(0, 2).toUpperCase()
+            : `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase();
+
+        ref(f, 'side-avatar').textContent = initials;
+        ref(f, 'side-name').textContent = appState.user?.name || '';
+        ref(f, 'side-role').textContent = role === 'admin' ? 'Pengurus' : 'Anggota';
+
+        const sideList = ref(f, 'side-list');
+        navItems.forEach((item) => {
+          const isCurrent = item.value === activeNav;
+          if (item.spa) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `side-nav-item${isCurrent ? ' is-active' : ''}`;
+            btn.setAttribute('data-nav-value', item.value);
+            btn.setAttribute('data-nav-href', item.href);
+            if (isCurrent) btn.setAttribute('aria-current', 'page');
+            btn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span><span>${item.label}</span>`;
+            sideList.appendChild(btn);
+          } else {
+            const link = document.createElement('a');
+            link.className = 'side-nav-item';
+            link.setAttribute('data-nav-value', item.value);
+            link.setAttribute('href', item.href);
+            link.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span><span>${item.label}</span>`;
+            sideList.appendChild(link);
+          }
+        });
       });
       bottomNavSlot.replaceChildren(navFrag);
     } else {
@@ -136,10 +173,25 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       }
     }
 
+    bottomNavSlot.querySelectorAll('.side-nav-item[data-nav-value]').forEach((el) => {
+      const isCurrent = el.getAttribute('data-nav-value') === activeNav;
+      el.classList.toggle('is-active', isCurrent);
+      if (isCurrent) {
+        el.setAttribute('aria-current', 'page');
+      } else {
+        el.removeAttribute('aria-current');
+      }
+    });
+
     if (role === 'admin') {
+      const exportQs = exportQuery ? `?${exportQuery}` : '';
       const exportItem = bottomNavSlot.querySelector('m-navigation-bar-item[value="export"]');
       if (exportItem) {
-        exportItem.setAttribute('href', `/admin/monitor/export${exportQuery ? `?${exportQuery}` : ''}`);
+        exportItem.setAttribute('href', `/admin/monitor/export${exportQs}`);
+      }
+      const sideExport = bottomNavSlot.querySelector('.side-nav-item[data-nav-value="export"]');
+      if (sideExport) {
+        sideExport.setAttribute('href', `/admin/monitor/export${exportQs}`);
       }
     }
   }

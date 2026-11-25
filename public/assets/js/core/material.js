@@ -58,6 +58,7 @@ const shadowIconCss = `
 
 const customCardCss = `
 .mtrl-card {
+  height: 100%;
   border-radius: var(--task-card-radius, var(--mtrl-sys-shape-corner-medium, 12px)) !important;
 }
 .mtrl-card__header {

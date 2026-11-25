@@ -269,3 +269,14 @@ m-dialog::part(content) {
   object-fit: contain;
   display: block;
 }
+
+@media (min-width: 840px) {
+  .form-surface {
+    max-width: 720px;
+    padding: 28px;
+  }
+
+  m-dialog::part(dialog) {
+    width: min(560px, calc(100vw - 48px));
+  }
+}
