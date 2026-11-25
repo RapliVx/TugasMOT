@@ -76,7 +76,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
   - Shadow DOM pada elemen seperti `m-button`, `m-icon-button`, dan `m-card` tidak mewarisi CSS dokumen global. Gaya ikon `.material-symbols-outlined` dan penyesuaian kartu disuntikkan melalui `registerStyles()` di `public/assets/js/core/material.js` memakai `s_ripple` dan `s_card` dari `public/assets/vendor/material/elements/styles.js`.
   - **Aturan `m-dialog`**: `m-dialog:not([open])::part(dialog)` wajib mempertahankan `display: none; pointer-events: none;`, dan `display: flex` hanya diterapkan pada `m-dialog[open]::part(dialog)`.
 - **Gaya Visual & Copywriting**:
-  - Tata letak mobile-first (`480px` app shell + bottom bar pada `< 840px`) yang responsif ke desktop (`1200px` grid shell + sidebar navigasi kiri + grid kartu 2 kolom pada `>= 840px`), dengan dukungan mode terang dan gelap (`data-theme="ocean"`, `data-theme-mode="light" | "dark"`).
+  - Tata letak mobile-first (`480px` app shell + bottom bar pada `< 840px`) yang responsif penuh satu layar browser pada desktop (`>= 840px` dengan sidebar navigasi kiri + grid kartu 2–3 kolom), dengan dukungan mode terang dan gelap (`data-theme="ocean"`, `data-theme-mode="light" | "dark"`).
   - Seluruh teks UI berbahasa Indonesia yang jelas. Hindari penggunaan emoji dekoratif dan karakter em dash.
 
 ---

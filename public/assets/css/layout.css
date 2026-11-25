@@ -198,14 +198,15 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
 
 @media (min-width: 840px) {
   .app-shell {
-    max-width: 1200px;
-    border-inline: 1px solid var(--mtrl-sys-color-outline-variant);
-    box-shadow: 0 2px 18px rgba(0, 0, 0, 0.06);
+    width: 100%;
+    max-width: none;
+    border-inline: none;
+    box-shadow: none;
   }
 
   .app-shell--auth {
     display: grid;
-    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
     grid-template-rows: 64px minmax(0, 1fr);
     grid-template-areas:
       "topbar topbar"
@@ -332,7 +333,7 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
 
   .fab-anchor {
     bottom: 28px;
-    right: max(28px, calc((100vw - 1200px) / 2 + 28px));
+    right: 28px;
     left: auto;
     transform: none;
     width: auto;

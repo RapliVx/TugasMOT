@@ -598,3 +598,9 @@
     padding: 44px 32px;
   }
 }
+
+@media (min-width: 1400px) {
+  .task-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
