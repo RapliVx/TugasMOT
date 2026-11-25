@@ -1,0 +1,36 @@
+services:
+  app:
+    build: .
+    container_name: tugasmot-app
+    ports:
+      - "8080:80"
+    volumes:
+      - ".:/var/www/html"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:11
+    container_name: tugasmot-db
+    ports:
+      - "127.0.0.1:3306:3306"
+    environment:
+      MARIADB_DATABASE: tugasmot
+      MARIADB_USER: tugasmot
+      MARIADB_PASSWORD: tugasmot_secret
+      MARIADB_ROOT_PASSWORD: root_secret
+      TZ: Asia/Jakarta
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  db_data:

@@ -1,0 +1,11 @@
+{
+  "name": "tugasmot",
+  "private": true,
+  "scripts": {
+    "dev": "bun build resources/js/app.js --outdir=public/assets --watch",
+    "build": "bun build resources/js/app.js --outdir=public/assets --minify"
+  },
+  "dependencies": {
+    "material": "^3.15.1"
+  }
+}

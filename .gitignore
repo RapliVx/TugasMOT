@@ -1,0 +1,40 @@
+# CodeIgniter & dependencies
+/vendor/
+/node_modules/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build & test caches
+/build/logs/
+/build/.phpunit.cache/
+.phpunit.result.cache
+target/
+out/
+*.tar.gz
+*.zip
+
+# Writable runtime files
+/writable/cache/*
+!/writable/cache/index.html
+!/writable/cache/.htaccess
+/writable/debugbar/*
+!/writable/debugbar/index.html
+!/writable/debugbar/.htaccess
+/writable/logs/*
+!/writable/logs/index.html
+!/writable/logs/.htaccess
+/writable/session/*
+!/writable/session/index.html
+!/writable/session/.htaccess
+/writable/uploads/tasks/*
+!/writable/uploads/tasks/.gitkeep
+!/writable/uploads/tasks/index.html
+!/writable/uploads/tasks/.htaccess
+
+# OS & editor
+.DS_Store
+Thumbs.db
+/.cargo/

@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "tugasmot",
+      "dependencies": {
+        "material": "^3.15.1",
+      },
+    },
+  },
+  "packages": {
+    "material": ["material@3.15.1", "", { "peerDependencies": { "react": ">=18", "solid-js": ">=1.8", "svelte": ">=5", "vue": ">=3.4.20" }, "optionalPeers": ["react", "solid-js", "svelte", "vue"] }, "sha512-mnx7wg6ulwbuLBKiWtfYbuD+UIixzw7pnKjXn5KM3ET8vCuoEQnSXcZnpmfKjCrvxcKe+kayg9+/RepygL+f4g=="],
+  }
+}
