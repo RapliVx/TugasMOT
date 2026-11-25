@@ -107,6 +107,28 @@ class AdminMonitorController extends BaseController
             ->with('success', "Tugas \"{$task['title']}\" berhasil {$label}.");
     }
 
+    public function delete(int $id): RedirectResponse
+    {
+        $taskModel = new TaskModel();
+        $task      = $taskModel->find($id);
+
+        if (! is_array($task)) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        if (! $taskModel->deleteByAdmin($id)) {
+            return $this->redirectBackWithFilters('/admin/monitor')
+                ->with('error', 'Gagal menghapus tugas. Data mungkin sudah tidak tersedia.');
+        }
+
+        if (! empty($task['attachment_path'])) {
+            remove_task_attachment((string) $task['attachment_path']);
+        }
+
+        return $this->redirectBackWithFilters('/admin/monitor')
+            ->with('success', "Tugas \"{$task['title']}\" dan lampirannya berhasil dihapus.");
+    }
+
     public function export(): ResponseInterface
     {
         $filters = $this->parseFilters();

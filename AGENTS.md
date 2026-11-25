@@ -7,7 +7,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 **TugasMOT** adalah aplikasi web pelaporan dan verifikasi tugas berbasis mobile-first (`480px` app shell) berbahasa Indonesia.
 
 - **Anggota (`role: user`)**: menyetor laporan tugas selesai beserta lampiran bukti opsional, memfilter status tugas, memperbaiki tugas berstatus revisi, dan menghapus tugas yang masih pending.
-- **Pengurus (`role: admin`)**: memantau KPI dan daftar tugas seluruh anggota, memeriksa lampiran, melakukan verifikasi (`approved` / `revision`), memfilter data (status, anggota, rentang tanggal), dan mengekspor laporan ke CSV.
+- **Pengurus (`role: admin`)**: memantau KPI dan daftar tugas seluruh anggota, memeriksa lampiran, melakukan verifikasi (`approved` / `revision`), menghapus tugas, memfilter data (status, anggota, rentang tanggal), dan mengekspor laporan ke CSV.
 
 ---
 
@@ -31,7 +31,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
   - `Home.php`: Redirect sesuai status login dan role.
   - `AuthController.php`: Login (`/login`), rate limiting login (`5` percobaan per menit), logout (`POST /logout`).
   - `TaskController.php`: CRUD tugas milik anggota (`/tasks`, `/tasks/create`, `/tasks/store`, `/tasks/edit/:num`, `/tasks/update/:num`, `/tasks/delete/:num`).
-  - `AdminMonitorController.php`: Monitoring (`/admin/monitor`), verifikasi (`/admin/monitor/verify/:num`), dan export CSV (`/admin/monitor/export`).
+  - `AdminMonitorController.php`: Monitoring (`/admin/monitor`), verifikasi (`/admin/monitor/verify/:num`), hapus tugas (`/admin/monitor/delete/:num`), dan export CSV (`/admin/monitor/export`).
   - `ProfileController.php`: Halaman profil & ringkasan aktivitas (`/profile`).
   - `FileController.php`: Pengiriman berkas lampiran privat (`/files/task/:num`) dengan cek otorisasi.
 - `app/Models/`
@@ -42,9 +42,9 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - `app/Database/Migrations/` & `app/Database/Seeds/DatabaseSeeder.php`: Skema tabel (`users`, `tasks`, `task_logs`, `ci_sessions`) dan data awal.
 - `app/Views/`
   - `layouts/main.php` & `layouts/partials/` (`head.php`, `topbar.php`, `bottom_nav.php`, `flash_messages.php`): Shell utama `480px`, Top App Bar, Bottom Navigation Bar, flash alert & snackbar.
-  - `components/` (`page_intro.php`, `alert_banner.php`, `status_strip.php`, `kpi_grid.php`, `filter_chips.php`, `attachment_link.php`, `admin_note_box.php`, `task_card.php`, `empty_state.php`, `form_loading.php`): Komponen template HTML yang dipakai ulang lintas halaman.
+  - `components/` (`page_intro.php`, `alert_banner.php`, `status_strip.php`, `kpi_grid.php`, `filter_chips.php`, `attachment_link.php`, `admin_note_box.php`, `task_card.php`, `delete_dialog.php`, `empty_state.php`, `form_loading.php`): Komponen template HTML yang dipakai ulang lintas halaman.
   - `auth/login.php`: Halaman login.
-  - `tasks/index.php`, `tasks/form.php`, & `tasks/partials/delete_dialog.php`: Daftar tugas anggota, form setor/ubah tugas, dan dialog hapus.
+  - `tasks/index.php` & `tasks/form.php`: Daftar tugas anggota dan form setor/ubah tugas.
   - `admin/monitor.php` & `admin/partials/` (`filter_dialog.php`, `verify_dialog.php`): Dashboard monitoring admin, dialog filter lanjutan, dan dialog verifikasi.
   - `profile/index.php` & `profile/partials/info_row.php`: Profil akun (hero, info rows, ringkasan aktivitas, logout sesi).
   - `errors/html/error_403.php` & `errors/html/error_404.php`: Halaman akses ditolak (403) dan tidak ditemukan (404) yang selaras dengan CSP.
@@ -60,6 +60,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
    - Tugas baru selalu berstatus `pending`.
    - Anggota hanya boleh mengubah tugas berstatus `pending` atau `revision`. Jika tugas `revision` diperbarui, status otomatis kembali menjadi `pending`, dan `verified_by` / `verified_at` di-reset menjadi `NULL`.
    - Anggota hanya boleh menghapus tugas berstatus `pending` (`deleteOwnedPending`).
+   - Admin dapat menghapus tugas dengan status apa pun melalui `/admin/monitor/delete/:num` (`deleteByAdmin`), sekaligus menghapus lampiran fisiknya.
    - Tugas `approved` bersifat final bagi anggota (tidak bisa diubah atau dihapus).
    - Admin memverifikasi tugas ke `approved` atau `revision`. Jika memilih `revision`, `admin_note` wajib diisi (maksimal `2000` karakter).
    - Setiap pembuatan, pembaruan, dan verifikasi wajib mencatat riwayat di `task_logs` dalam transaksi database.

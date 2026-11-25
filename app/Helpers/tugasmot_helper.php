@@ -96,3 +96,20 @@ if (! function_exists('ui_component')) {
         })($filePath, $data);
     }
 }
+
+if (! function_exists('remove_task_attachment')) {
+    /**
+     * Safely removes a task attachment file from private writable storage.
+     */
+    function remove_task_attachment(?string $fileName): void
+    {
+        if ($fileName === null || $fileName === '') {
+            return;
+        }
+
+        $safePath = WRITEPATH . 'uploads/tasks/' . basename($fileName);
+        if (is_file($safePath)) {
+            @unlink($safePath);
+        }
+    }
+}

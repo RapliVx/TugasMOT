@@ -26,5 +26,6 @@ $routes->group('tasks', ['filter' => ['auth', 'role:user']], static function (Ro
 $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function (RouteCollection $routes): void {
     $routes->get('monitor', 'AdminMonitorController::index');
     $routes->post('monitor/verify/(:num)', 'AdminMonitorController::verify/$1');
+    $routes->post('monitor/delete/(:num)', 'AdminMonitorController::delete/$1');
     $routes->get('monitor/export', 'AdminMonitorController::export');
 });

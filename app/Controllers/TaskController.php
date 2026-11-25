@@ -87,7 +87,7 @@ class TaskController extends BaseController
 
         if ($taskId <= 0 || $db->transStatus() === false) {
             $db->transRollback();
-            $this->removePhysicalFile($attachmentMeta['path'] ?? null);
+            remove_task_attachment($attachmentMeta['path'] ?? null);
 
             return redirect()->back()
                 ->withInput()
@@ -106,7 +106,7 @@ class TaskController extends BaseController
 
         if ($db->transStatus() === false) {
             $db->transRollback();
-            $this->removePhysicalFile($attachmentMeta['path'] ?? null);
+            remove_task_attachment($attachmentMeta['path'] ?? null);
 
             return redirect()->back()
                 ->withInput()
@@ -209,7 +209,7 @@ class TaskController extends BaseController
         if (! $updated || $db->transStatus() === false) {
             $db->transRollback();
             if ($hasNewFile) {
-                $this->removePhysicalFile($attachmentMeta['path']);
+                remove_task_attachment($attachmentMeta['path']);
             }
 
             return redirect()->back()
@@ -220,7 +220,7 @@ class TaskController extends BaseController
         $db->transCommit();
 
         if ($hasNewFile && ! empty($task['attachment_path'])) {
-            $this->removePhysicalFile((string) $task['attachment_path']);
+            remove_task_attachment((string) $task['attachment_path']);
         }
 
         $flash = $resetToPending
@@ -249,7 +249,7 @@ class TaskController extends BaseController
         }
 
         if (! empty($task['attachment_path'])) {
-            $this->removePhysicalFile((string) $task['attachment_path']);
+            remove_task_attachment((string) $task['attachment_path']);
         }
 
         return redirect()->to('/tasks')->with('success', 'Laporan tugas dan lampirannya berhasil dihapus.');
@@ -382,17 +382,5 @@ class TaskController extends BaseController
         }
 
         return mb_substr($clean, 0, 200);
-    }
-
-    private function removePhysicalFile(?string $fileName): void
-    {
-        if ($fileName === null || $fileName === '') {
-            return;
-        }
-
-        $safePath = WRITEPATH . 'uploads/tasks/' . basename($fileName);
-        if (is_file($safePath)) {
-            @unlink($safePath);
-        }
     }
 }

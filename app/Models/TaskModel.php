@@ -97,6 +97,15 @@ class TaskModel extends Model
         return $this->db->affectedRows() > 0;
     }
 
+    public function deleteByAdmin(int $taskId): bool
+    {
+        $this->db->table($this->table)
+            ->where('id', $taskId)
+            ->delete();
+
+        return $this->db->affectedRows() > 0;
+    }
+
     public function findOwnedTask(int $taskId, int $userId): ?array
     {
         $row = $this->select('tasks.*, verifier.name AS verifier_name')

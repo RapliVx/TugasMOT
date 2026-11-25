@@ -79,7 +79,7 @@ $filterChips = [
 <?php endif; ?>
 </div>
 
-<?= ui_component('tasks/partials/delete_dialog') ?>
+<?= ui_component('components/delete_dialog') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('fab') ?>

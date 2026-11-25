@@ -67,7 +67,15 @@ $canDelete = $mode === 'user' && $task['status'] === 'pending';
                 data-file-url="<?= esc($fileUrl, 'attr') ?>"
                 data-file-name="<?= esc((string) ($task['attachment_name'] ?? ''), 'attr') ?>"
                 data-file-mime="<?= esc((string) ($task['attachment_mime'] ?? ''), 'attr') ?>"
-            >Periksa &amp; Verifikasi</m-button>
+            >Verifikasi</m-button>
+            <m-button
+                type="button"
+                variant="tonal"
+                class="card-action-group__danger"
+                data-open-delete
+                data-action="<?= esc(base_url('admin/monitor/delete/' . $task['id']), 'attr') ?>"
+                data-title="<?= esc((string) $task['title'], 'attr') ?>"
+            >Hapus</m-button>
         </div>
     <?php elseif ($canEdit || $canDelete): ?>
         <div slot="actions" class="card-action-group">

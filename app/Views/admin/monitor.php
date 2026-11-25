@@ -136,4 +136,8 @@ $monitorChips = [
 <?= ui_component('admin/partials/verify_dialog', [
     'currentQuery' => $currentQuery ?? '',
 ]) ?>
+
+<?= ui_component('components/delete_dialog', [
+    'returnQuery' => $currentQuery ?? '',
+]) ?>
 <?= $this->endSection() ?>

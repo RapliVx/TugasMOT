@@ -7,6 +7,13 @@ function initDialogCloser(dialog) {
   });
 }
 
+function syncReturnQuery(form) {
+  const input = form.querySelector('input[name="return_query"]');
+  if (input) {
+    input.value = window.location.search.replace(/^\?/, '');
+  }
+}
+
 export function initDeleteDialog() {
   const dialog = document.getElementById('delete-dialog');
   const form = document.getElementById('delete-form');
@@ -21,6 +28,7 @@ export function initDeleteDialog() {
     const action = btn.getAttribute('data-action') ?? '';
     const title = btn.getAttribute('data-title') ?? 'tugas ini';
     form.setAttribute('action', action);
+    syncReturnQuery(form);
     titleEl.textContent = title;
     dialog.show();
   });
@@ -136,6 +144,7 @@ export function initVerifyDialog() {
     const fileMime = btn.getAttribute('data-file-mime') ?? '';
 
     form.setAttribute('action', action);
+    syncReturnQuery(form);
     if (titleEl) titleEl.textContent = title;
     if (memberEl) memberEl.textContent = member;
     if (dateEl) dateEl.textContent = completed;

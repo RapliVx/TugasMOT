@@ -1,6 +1,9 @@
 <m-dialog id="delete-dialog" headline="Hapus laporan tugas?" divider>
     <form id="delete-form" method="post" action="" class="dialog-stack" data-loading-form>
         <?= csrf_field() ?>
+        <?php if (isset($returnQuery)): ?>
+            <input type="hidden" name="return_query" value="<?= esc((string) $returnQuery) ?>">
+        <?php endif; ?>
         <?= ui_component('components/alert_banner', [
             'variant' => 'error',
             'icon'    => 'warning',
