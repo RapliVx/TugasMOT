@@ -1,0 +1,23 @@
+<m-dialog id="filter-dialog" headline="Filter Lanjutan" divider>
+    <form id="filter-form" class="dialog-stack">
+        <m-select variant="outlined" label="Anggota" data-member-select value="">
+            <m-select-option value="">Semua Anggota</m-select-option>
+        </m-select>
+
+        <div class="date-range-grid">
+            <div class="field-group">
+                <label class="field-label" for="filter_date_from">Dari Tanggal</label>
+                <input id="filter_date_from" name="date_from" type="date" class="native-input" value="">
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="filter_date_to">Sampai Tanggal</label>
+                <input id="filter_date_to" name="date_to" type="date" class="native-input" value="">
+            </div>
+        </div>
+    </form>
+
+    <button slot="actions" type="button" class="btn-link btn-link--text" id="filter-reset-btn">Reset</button>
+    <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
+    <m-button slot="actions" type="button" variant="filled" data-submit-form="filter-form">Terapkan</m-button>
+</m-dialog>

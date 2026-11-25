@@ -1,0 +1,27 @@
+<header class="app-topbar">
+    <m-top-app-bar type="small" no-scroll aria-label="Bilah aplikasi">
+        <a class="app-topbar__wordmark" href="/" data-link data-ref="home-link">
+            <span>TugasMOT</span>
+            <span class="app-topbar__page" data-ref="page-title" hidden></span>
+        </a>
+
+        <div slot="trailing" class="topbar-actions">
+            <m-icon-button
+                id="theme-toggle"
+                data-theme-toggle
+                aria-label="Beralih ke mode gelap"
+                aria-pressed="false"
+                icon='<span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>'
+            ></m-icon-button>
+
+            <m-icon-button
+                id="topbar-logout-btn"
+                type="button"
+                aria-label="Keluar dari akun"
+                icon='<span class="material-symbols-outlined" aria-hidden="true">logout</span>'
+                data-action="logout"
+                hidden
+            ></m-icon-button>
+        </div>
+    </m-top-app-bar>
+</header>

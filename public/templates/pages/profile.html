@@ -1,0 +1,47 @@
+<div class="page-stack">
+    <div data-ref="intro-slot"></div>
+
+    <section class="profile-stack" aria-label="Identitas akun" data-ref="profile-stack">
+        <div class="profile-hero">
+            <span class="profile-hero__avatar" aria-hidden="true" data-ref="avatar">TM</span>
+            <div class="profile-hero__info">
+                <h2 class="profile-hero__name" data-ref="name"></h2>
+                <span class="profile-role-badge" data-ref="role-badge">
+                    <span class="material-symbols-outlined" aria-hidden="true" data-ref="role-icon">badge</span>
+                    <span data-ref="role-label"></span>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <section class="profile-section" aria-labelledby="profile-activity-title">
+        <div class="profile-section-header">
+            <span class="material-symbols-outlined" aria-hidden="true">analytics</span>
+            <h2 id="profile-activity-title" class="profile-section-title" data-ref="activity-title">Aktivitas tugas</h2>
+        </div>
+
+        <section class="status-strip" aria-label="Ringkasan aktivitas akun" data-ref="activity-strip"></section>
+    </section>
+
+    <section class="profile-section" aria-labelledby="profile-session-title">
+        <div class="profile-section-header">
+            <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
+            <h2 id="profile-session-title" class="profile-section-title">Sesi</h2>
+        </div>
+
+        <div class="profile-session-row">
+            <div class="profile-session-row__text">
+                <span class="profile-session-row__title">Keluar dari akun</span>
+                <span class="profile-session-row__desc">Akhiri sesi di perangkat ini.</span>
+            </div>
+            <div class="inline-post-form">
+                <m-button
+                    type="button"
+                    variant="tonal"
+                    data-action="logout"
+                    icon='<span class="material-symbols-outlined" aria-hidden="true">logout</span>'
+                >Keluar</m-button>
+            </div>
+        </div>
+    </section>
+</div>

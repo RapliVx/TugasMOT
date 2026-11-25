@@ -3,6 +3,7 @@
 namespace App\Filters;
 
 use CodeIgniter\Filters\FilterInterface;
+use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -10,10 +11,23 @@ class RoleFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
-        $role = (string) session()->get('role');
+        $role         = (string) session()->get('role');
         $allowedRoles = is_array($arguments) ? $arguments : [];
 
         if (! in_array($role, $allowedRoles, true)) {
+            $path  = ltrim($request->getUri()->getPath(), '/');
+            $isApi = str_starts_with($path, 'api/') || ($request instanceof IncomingRequest && $request->isAJAX());
+
+            if ($isApi) {
+                return service('response')
+                    ->setStatusCode(403)
+                    ->setJSON([
+                        'ok'      => false,
+                        'code'    => 'FORBIDDEN',
+                        'message' => 'Anda tidak memiliki izin untuk mengakses fitur ini.',
+                    ]);
+            }
+
             return service('response')
                 ->setStatusCode(403)
                 ->setBody(view('errors/html/error_403'));

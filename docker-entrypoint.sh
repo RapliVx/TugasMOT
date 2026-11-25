@@ -22,4 +22,14 @@ if [ ! -f "${APP_DIR}/vendor/autoload.php" ] && [ -f "${APP_DIR}/composer.json" 
     composer install --no-interaction --working-dir="${APP_DIR}"
 fi
 
+if [ ! -d "${APP_DIR}/node_modules/material/dist" ] && [ -f "${APP_DIR}/package.json" ]; then
+    bun install --cwd "${APP_DIR}" --frozen-lockfile || bun install --cwd "${APP_DIR}"
+fi
+
+if [ -d "${APP_DIR}/node_modules/material/dist" ] && [ ! -f "${APP_DIR}/public/assets/vendor/material/elements/index.js" ]; then
+    mkdir -p "${APP_DIR}/public/assets/vendor"
+    rm -rf "${APP_DIR}/public/assets/vendor/material"
+    cp -r "${APP_DIR}/node_modules/material/dist" "${APP_DIR}/public/assets/vendor/material"
+fi
+
 exec apache2-foreground

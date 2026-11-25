@@ -1,0 +1,29 @@
+<m-card variant="filled" full-width actions-align="end" class="task-card" data-ref="card">
+    <span slot="avatar" class="avatar-initials" aria-hidden="true" data-ref="avatar" hidden></span>
+
+    <span slot="header-action" class="status-pill" data-ref="status-pill">
+        <span class="material-symbols-outlined" aria-hidden="true" data-ref="status-icon"></span>
+        <span data-ref="status-label"></span>
+    </span>
+
+    <div class="task-card__body">
+        <p class="task-card__desc" data-ref="desc"></p>
+
+        <div data-ref="attachment-wrap" hidden>
+            <a class="attachment-link" href="#" target="_blank" rel="noopener" data-ref="attachment-link">
+                <span class="material-symbols-outlined" aria-hidden="true" data-ref="attachment-icon">attach_file</span>
+                <span data-ref="attachment-name"></span>
+            </a>
+        </div>
+
+        <div class="admin-note-box" data-ref="note-box" hidden>
+            <span class="admin-note-box__title">
+                <span class="material-symbols-outlined" aria-hidden="true">comment</span>
+                <span data-ref="note-title"></span>
+            </span>
+            <span data-ref="note-body"></span>
+        </div>
+    </div>
+
+    <div slot="actions" class="card-action-group" data-ref="actions" hidden></div>
+</m-card>

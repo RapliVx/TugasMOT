@@ -1,0 +1,39 @@
+<section class="auth-card" aria-labelledby="login-heading">
+    <div class="auth-brand">
+        <h1 id="login-heading" class="auth-brand__wordmark">TugasMOT</h1>
+        <p class="auth-brand__role-note">Catat laporan tugas yang selesai dikerjakan dan pantau status verifikasinya.</p>
+    </div>
+
+    <div data-ref="notice-slot"></div>
+
+    <form id="login-form" class="stack-form" data-loading-form novalidate>
+        <m-text-field
+            variant="outlined"
+            name="email"
+            type="email"
+            label="Email"
+            autocomplete="email"
+            required
+        ></m-text-field>
+
+        <m-text-field
+            variant="outlined"
+            name="password"
+            type="password"
+            label="Kata Sandi"
+            autocomplete="current-password"
+            required
+        ></m-text-field>
+
+        <div data-ref="error-slot"></div>
+
+        <div>
+            <m-progress class="form-loading-bar" indeterminate hidden aria-label="Sedang memproses login"></m-progress>
+            <p class="form-loading-status" hidden>Memeriksa kredensial akun...</p>
+        </div>
+
+        <div class="form-actions">
+            <m-button type="submit" variant="filled">Masuk ke TugasMOT</m-button>
+        </div>
+    </form>
+</section>

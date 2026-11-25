@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Controllers\Api;
+
+use App\Models\TaskLogModel;
+use App\Models\TaskModel;
+use App\Models\UserModel;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
+
+class AdminMonitorApiController extends BaseApiController
+{
+    public function index(): ResponseInterface
+    {
+        $filters   = $this->parseFilters();
+        $taskModel = new TaskModel();
+
+        $kpi     = $taskModel->getAdminKpi();
+        $rows    = $taskModel->getForAdminMonitor($filters);
+        $members = (new UserModel())->findActiveMembers();
+
+        $tasks = array_map(fn (array $row): array => $this->serializeTask($row, 'admin'), $rows);
+
+        $advancedCount = 0;
+        if ($filters['user_id'] !== null) {
+            $advancedCount++;
+        }
+        if ($filters['date_from'] !== null || $filters['date_to'] !== null) {
+            $advancedCount++;
+        }
+
+        $exportQuery = $this->buildQueryString($filters);
+
+        $selectedMemberName = null;
+        if ($filters['user_id'] !== null) {
+            foreach ($members as $member) {
+                if ((int) $member['id'] === $filters['user_id']) {
+                    $selectedMemberName = (string) $member['name'];
+                    break;
+                }
+            }
+        }
+
+        return $this->jsonOk([
+            'kpi'                => $kpi,
+            'tasks'              => $tasks,
+            'members'            => array_map(static fn (array $m): array => [
+                'id'    => (int) $m['id'],
+                'name'  => (string) $m['name'],
+                'email' => (string) $m['email'],
+            ], $members),
+            'filters'            => $filters,
+            'selectedMemberName' => $selectedMemberName,
+            'advancedCount'      => $advancedCount,
+            'exportQuery'        => $exportQuery,
+        ]);
+    }
+
+    public function verify(int $id): ResponseInterface
+    {
+        $taskModel = new TaskModel();
+        $task      = $taskModel->find($id);
+
+        if (! is_array($task)) {
+            return $this->jsonError('Tugas tidak ditemukan.', 404, ['code' => 'NOT_FOUND']);
+        }
+
+        $newStatus = (string) $this->inputValue('status', '');
+        $adminNote = trim((string) $this->inputValue('admin_note', ''));
+
+        if (! in_array($newStatus, ['approved', 'revision'], true)) {
+            return $this->jsonError('Pilihan status verifikasi tidak valid.', 422);
+        }
+
+        if ($newStatus === 'revision' && $adminNote === '') {
+            return $this->jsonError('Catatan verifikasi wajib diisi saat meminta revisi.', 422);
+        }
+
+        if (mb_strlen($adminNote) > 2000) {
+            return $this->jsonError('Catatan verifikasi maksimal 2000 karakter.', 422);
+        }
+
+        $adminId   = (int) session()->get('user_id');
+        $oldStatus = (string) $task['status'];
+        $noteValue = $adminNote !== '' ? $adminNote : null;
+
+        $db       = Database::connect();
+        $logModel = new TaskLogModel();
+
+        $db->transBegin();
+
+        $saved = $taskModel->verifyByAdmin($id, $adminId, $newStatus, $noteValue);
+        if ($saved) {
+            $logModel->record(
+                $id,
+                $adminId,
+                $newStatus,
+                $oldStatus,
+                $newStatus,
+                $noteValue,
+                $this->request->getIPAddress()
+            );
+        }
+
+        if (! $saved || $db->transStatus() === false) {
+            $db->transRollback();
+
+            return $this->jsonError('Gagal menyimpan hasil verifikasi. Silakan coba lagi.', 500);
+        }
+
+        $db->transCommit();
+
+        $label = $newStatus === 'approved' ? 'disetujui' : 'dikembalikan untuk revisi';
+
+        return $this->jsonOk([
+            'message' => "Tugas \"{$task['title']}\" berhasil {$label}.",
+        ]);
+    }
+
+    public function delete(int $id): ResponseInterface
+    {
+        $taskModel = new TaskModel();
+        $task      = $taskModel->find($id);
+
+        if (! is_array($task)) {
+            return $this->jsonError('Tugas tidak ditemukan.', 404, ['code' => 'NOT_FOUND']);
+        }
+
+        if (! $taskModel->deleteByAdmin($id)) {
+            return $this->jsonError('Gagal menghapus tugas. Data mungkin sudah tidak tersedia.', 409);
+        }
+
+        if (! empty($task['attachment_path'])) {
+            remove_task_attachment((string) $task['attachment_path']);
+        }
+
+        return $this->jsonOk([
+            'message' => "Tugas \"{$task['title']}\" dan lampirannya berhasil dihapus.",
+        ]);
+    }
+
+    /**
+     * @return array{status: ?string, user_id: ?int, date_from: ?string, date_to: ?string}
+     */
+    private function parseFilters(): array
+    {
+        $rawStatus = (string) $this->request->getGet('status');
+        $status    = in_array($rawStatus, ['pending', 'approved', 'revision'], true) ? $rawStatus : null;
+
+        $rawUserId = (string) $this->request->getGet('user_id');
+        $userId    = ctype_digit($rawUserId) && (int) $rawUserId > 0 ? (int) $rawUserId : null;
+
+        $rawFrom  = trim((string) $this->request->getGet('date_from'));
+        $dateFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawFrom) === 1 ? $rawFrom : null;
+
+        $rawTo  = trim((string) $this->request->getGet('date_to'));
+        $dateTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawTo) === 1 ? $rawTo : null;
+
+        if ($dateFrom !== null && $dateTo !== null && $dateFrom > $dateTo) {
+            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+        }
+
+        return [
+            'status'    => $status,
+            'user_id'   => $userId,
+            'date_from' => $dateFrom,
+            'date_to'   => $dateTo,
+        ];
+    }
+
+    private function buildQueryString(array $filters): string
+    {
+        $params = array_filter([
+            'status'    => $filters['status'] ?? null,
+            'user_id'   => $filters['user_id'] ?? null,
+            'date_from' => $filters['date_from'] ?? null,
+            'date_to'   => $filters['date_to'] ?? null,
+        ], static fn ($val): bool => $val !== null && $val !== '');
+
+        return http_build_query($params);
+    }
+}

@@ -1,0 +1,204 @@
+import { apiRequest } from '../core/api.js';
+import { navigate, setFlash } from '../core/state.js';
+import { ref, renderTemplate } from '../core/templates.js';
+import { initExternalSubmitButtons, setFormLoading } from '../modules/dialogs.js';
+import { renderAlertBanner, renderPageIntro, renderShell } from '../modules/shell.js';
+
+function currentLocalDatetimeInput() {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 16);
+}
+
+export async function renderTaskFormPage(taskId = null) {
+  const isEdit = taskId !== null;
+
+  await renderShell({
+    pageTitle: isEdit ? 'Perbarui Tugas' : 'Setor Tugas',
+    activeNav: isEdit ? 'tasks' : 'create',
+  });
+
+  const pageSlot = document.getElementById('page-slot');
+  const frag = await renderTemplate('pages/task-form.html');
+  pageSlot.replaceChildren(frag);
+
+  await renderPageIntro(
+    pageSlot.querySelector('[data-ref="intro-slot"]'),
+    isEdit ? 'Perbarui Laporan Tugas' : 'Setor Laporan Tugas',
+    isEdit
+      ? 'Perbaiki rincian tugas Anda agar dapat diperiksa ulang oleh pengurus.'
+      : 'Isi rincian pekerjaan yang telah diselesaikan beserta lampiran bukti jika ada.'
+  );
+
+  const form = pageSlot.querySelector('#task-form');
+  const titleField = form.querySelector('m-text-field[name="title"]');
+  const descField = form.querySelector('m-text-field[name="description"]');
+  const completedInput = form.querySelector('#completed_at');
+  const fileInput = form.querySelector('#attachment');
+  const currentAttachLink = form.querySelector('[data-ref="current-attachment"]');
+  const currentAttachName = form.querySelector('[data-ref="current-attachment-name"]');
+  const completedError = form.querySelector('[data-ref="completed-error"]');
+  const attachmentError = form.querySelector('[data-ref="attachment-error"]');
+  const revisionSlot = pageSlot.querySelector('[data-ref="revision-slot"]');
+  const validationSlot = pageSlot.querySelector('[data-ref="validation-slot"]');
+  const clientError = form.querySelector('#task-client-error');
+  const clientErrorText = form.querySelector('#task-client-error-text');
+  const submitBtn = form.querySelector('[data-ref="submit-btn"]');
+
+  initExternalSubmitButtons(pageSlot);
+
+  if (isEdit) {
+    submitBtn.textContent = 'Simpan Perubahan';
+    try {
+      const res = await apiRequest(`/api/tasks/${taskId}`);
+      const task = res.task;
+
+      titleField.value = task.title || '';
+      descField.value = task.description || '';
+      completedInput.value = task.completed_at_input || currentLocalDatetimeInput();
+
+      if (task.has_attachment && task.attachment_url) {
+        currentAttachLink.setAttribute('href', task.attachment_url);
+        currentAttachName.textContent = `Lampiran saat ini: ${task.attachment_name || 'Lihat berkas'}`;
+        currentAttachLink.hidden = false;
+      }
+
+      if (task.status === 'revision') {
+        const container = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = 'Status saat ini: Perlu Revisi.';
+        container.appendChild(strong);
+
+        if (task.admin_note) {
+          const noteDiv = document.createElement('div');
+          noteDiv.textContent = `Catatan pengurus: ${task.admin_note}`;
+          container.appendChild(noteDiv);
+        }
+
+        const infoDiv = document.createElement('div');
+        infoDiv.textContent = 'Setelah disimpan, status akan kembali menjadi Pending untuk diverifikasi ulang.';
+        container.appendChild(infoDiv);
+
+        const banner = await renderAlertBanner({
+          variant: 'warning',
+          icon: 'edit_note',
+          htmlNode: container,
+        });
+        revisionSlot.replaceChildren(banner);
+      }
+    } catch (err) {
+      setFlash('error', err.message || 'Tugas tidak ditemukan atau tidak dapat diubah.');
+      await navigate('/tasks', { replace: true });
+      return;
+    }
+  } else {
+    completedInput.value = currentLocalDatetimeInput();
+  }
+
+  const getFieldValue = (el) => {
+    const inner = el?.shadowRoot?.querySelector('input, textarea');
+    return String(inner?.value ?? el?.value ?? '').trim();
+  };
+
+  const clearErrors = () => {
+    titleField.removeAttribute('error');
+    titleField.setAttribute('supporting-text', 'Ringkas dan jelas, maksimal 150 karakter.');
+    descField.removeAttribute('error');
+    descField.setAttribute('supporting-text', 'Jelaskan hasil pekerjaan dan bagian yang telah diselesaikan.');
+    completedError.hidden = true;
+    attachmentError.hidden = true;
+    clientError.hidden = true;
+    validationSlot.replaceChildren();
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearErrors();
+
+    const title = getFieldValue(titleField);
+    const description = getFieldValue(descField);
+    const completedAt = String(completedInput.value || '').trim();
+
+    let message = '';
+    if (title.length < 3) {
+      message = 'Judul tugas minimal 3 karakter.';
+      titleField.setAttribute('error', '');
+    } else if (description.length < 5) {
+      message = 'Deskripsi pekerjaan minimal 5 karakter.';
+      descField.setAttribute('error', '');
+    } else if (completedAt === '') {
+      message = 'Waktu selesai dikerjakan wajib diisi.';
+    }
+
+    if (message) {
+      clientErrorText.textContent = message;
+      clientError.hidden = false;
+      clientError.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.set('title', title);
+    formData.set('description', description);
+    formData.set('completed_at', completedAt);
+    if (fileInput.files && fileInput.files[0]) {
+      formData.set('attachment', fileInput.files[0]);
+    }
+
+    setFormLoading(form, true);
+    try {
+      const endpoint = isEdit ? `/api/tasks/${taskId}` : '/api/tasks';
+      const res = await apiRequest(endpoint, {
+        method: 'POST',
+        body: formData,
+      });
+      setFlash('success', res.message || 'Laporan tugas berhasil disimpan.');
+      await navigate('/tasks');
+    } catch (err) {
+      const errs = err.data?.errors;
+      if (errs && typeof errs === 'object') {
+        if (errs.title) {
+          titleField.setAttribute('error', '');
+          titleField.setAttribute('supporting-text', errs.title);
+        }
+        if (errs.description) {
+          descField.setAttribute('error', '');
+          descField.setAttribute('supporting-text', errs.description);
+        }
+        if (errs.completed_at) {
+          completedError.textContent = errs.completed_at;
+          completedError.hidden = false;
+        }
+        if (errs.attachment) {
+          attachmentError.textContent = errs.attachment;
+          attachmentError.hidden = false;
+        }
+
+        const wrap = document.createElement('div');
+        const heading = document.createElement('strong');
+        heading.textContent = 'Periksa kembali isian formulir:';
+        const ul = document.createElement('ul');
+        ul.className = 'alert-banner__list';
+        Object.values(errs).forEach((msg) => {
+          const li = document.createElement('li');
+          li.textContent = String(msg);
+          ul.appendChild(li);
+        });
+        wrap.append(heading, ul);
+
+        const banner = await renderAlertBanner({
+          variant: 'error',
+          icon: 'error',
+          htmlNode: wrap,
+        });
+        validationSlot.replaceChildren(banner);
+        banner.scrollIntoView({ block: 'nearest' });
+      } else {
+        clientErrorText.textContent = err.message || 'Gagal menyimpan laporan tugas.';
+        clientError.hidden = false;
+      }
+    } finally {
+      setFormLoading(form, false);
+    }
+  });
+}

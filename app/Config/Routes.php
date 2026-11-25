@@ -5,27 +5,40 @@ use CodeIgniter\Router\RouteCollection;
 /** @var RouteCollection $routes */
 $routes->setAutoRoute(false);
 
-$routes->get('/', 'Home::index');
+// HTML shell entrypoints (client-side modular HTML templates)
+$routes->get('/', 'AppController::shell');
+$routes->get('login', 'AppController::shell');
+$routes->get('profile', 'AppController::shell');
+$routes->get('tasks', 'AppController::shell');
+$routes->get('tasks/create', 'AppController::shell');
+$routes->get('tasks/edit/(:num)', 'AppController::shell');
+$routes->get('admin/monitor', 'AppController::shell');
 
-$routes->get('login', 'AuthController::loginForm', ['filter' => 'guest']);
-$routes->post('login', 'AuthController::attemptLogin', ['filter' => 'guest']);
-$routes->post('logout', 'AuthController::logout', ['filter' => 'auth']);
-
-$routes->get('profile', 'ProfileController::index', ['filter' => 'auth']);
+// Binary attachment serving & CSV export
 $routes->get('files/task/(:num)', 'FileController::task/$1', ['filter' => 'auth']);
+$routes->get('admin/monitor/export', 'AdminMonitorController::export', ['filter' => ['auth', 'role:admin']]);
 
-$routes->group('tasks', ['filter' => ['auth', 'role:user']], static function (RouteCollection $routes): void {
-    $routes->get('/', 'TaskController::index');
-    $routes->get('create', 'TaskController::create');
-    $routes->post('store', 'TaskController::store');
-    $routes->get('edit/(:num)', 'TaskController::edit/$1');
-    $routes->post('update/(:num)', 'TaskController::update/$1');
-    $routes->post('delete/(:num)', 'TaskController::delete/$1');
-});
+// JSON Backend API
+$routes->group('api', static function (RouteCollection $routes): void {
+    $routes->get('session', 'Api\AuthApiController::sessionInfo');
+    $routes->get('dev/stamp', 'AppController::devStamp');
 
-$routes->group('admin', ['filter' => ['auth', 'role:admin']], static function (RouteCollection $routes): void {
-    $routes->get('monitor', 'AdminMonitorController::index');
-    $routes->post('monitor/verify/(:num)', 'AdminMonitorController::verify/$1');
-    $routes->post('monitor/delete/(:num)', 'AdminMonitorController::delete/$1');
-    $routes->get('monitor/export', 'AdminMonitorController::export');
+    $routes->post('auth/login', 'Api\AuthApiController::login', ['filter' => 'guest']);
+    $routes->post('auth/logout', 'Api\AuthApiController::logout', ['filter' => 'auth']);
+
+    $routes->get('profile', 'Api\ProfileApiController::index', ['filter' => 'auth']);
+
+    $routes->group('tasks', ['filter' => ['auth', 'role:user']], static function (RouteCollection $routes): void {
+        $routes->get('/', 'Api\TaskApiController::index');
+        $routes->get('(:num)', 'Api\TaskApiController::show/$1');
+        $routes->post('/', 'Api\TaskApiController::store');
+        $routes->post('(:num)', 'Api\TaskApiController::update/$1');
+        $routes->post('(:num)/delete', 'Api\TaskApiController::delete/$1');
+    });
+
+    $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function (RouteCollection $routes): void {
+        $routes->get('monitor', 'Api\AdminMonitorApiController::index');
+        $routes->post('monitor/verify/(:num)', 'Api\AdminMonitorApiController::verify/$1');
+        $routes->post('monitor/delete/(:num)', 'Api\AdminMonitorApiController::delete/$1');
+    });
 });

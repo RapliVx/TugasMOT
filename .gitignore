@@ -1,6 +1,7 @@
 # CodeIgniter & dependencies
 /vendor/
 /node_modules/
+/public/assets/vendor/
 
 # Environment
 .env

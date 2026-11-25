@@ -1,0 +1,12 @@
+<m-dialog id="delete-dialog" headline="Hapus laporan tugas?" divider>
+    <form id="delete-form" class="dialog-stack" data-loading-form>
+        <div class="alert-banner alert-banner--error" role="status">
+            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+            <span>Laporan <strong id="delete-task-title"></strong> beserta berkas lampirannya akan dihapus permanen dan tidak dapat dipulihkan.</span>
+        </div>
+        <m-progress class="form-loading-bar" indeterminate hidden aria-label="Sedang menghapus tugas"></m-progress>
+        <p class="form-loading-status" hidden>Menghapus laporan tugas...</p>
+    </form>
+    <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
+    <m-button slot="actions" type="button" variant="filled" data-submit-form="delete-form">Hapus Permanen</m-button>
+</m-dialog>

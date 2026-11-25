@@ -2,133 +2,11 @@
 
 namespace App\Controllers;
 
-use App\Models\TaskLogModel;
 use App\Models\TaskModel;
-use App\Models\UserModel;
-use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
-use Config\Database;
 
 class AdminMonitorController extends BaseController
 {
-    public function index(): string
-    {
-        $filters   = $this->parseFilters();
-        $taskModel = new TaskModel();
-
-        $kpi     = $taskModel->getAdminKpi();
-        $tasks   = $taskModel->getForAdminMonitor($filters);
-        $members = (new UserModel())->findActiveMembers();
-
-        $advancedCount = 0;
-        if ($filters['user_id'] !== null) {
-            $advancedCount++;
-        }
-        if ($filters['date_from'] !== null || $filters['date_to'] !== null) {
-            $advancedCount++;
-        }
-
-        $exportQuery = $this->buildQueryString($filters);
-
-        return view('admin/monitor', [
-            'pageTitle'     => 'Monitoring Tugas',
-            'activeNav'     => 'monitor',
-            'kpi'           => $kpi,
-            'tasks'         => $tasks,
-            'members'       => $members,
-            'filters'       => $filters,
-            'advancedCount' => $advancedCount,
-            'exportQuery'   => $exportQuery,
-            'currentQuery'  => $exportQuery,
-        ]);
-    }
-
-    public function verify(int $id): RedirectResponse
-    {
-        $taskModel = new TaskModel();
-        $task      = $taskModel->find($id);
-
-        if (! is_array($task)) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        $newStatus = (string) $this->request->getPost('status');
-        $adminNote = trim((string) $this->request->getPost('admin_note'));
-
-        if (! in_array($newStatus, ['approved', 'revision'], true)) {
-            return $this->redirectBackWithFilters('/admin/monitor')
-                ->with('error', 'Pilihan status verifikasi tidak valid.');
-        }
-
-        if ($newStatus === 'revision' && $adminNote === '') {
-            return $this->redirectBackWithFilters('/admin/monitor')
-                ->with('error', 'Catatan verifikasi wajib diisi saat meminta revisi.');
-        }
-
-        if (mb_strlen($adminNote) > 2000) {
-            return $this->redirectBackWithFilters('/admin/monitor')
-                ->with('error', 'Catatan verifikasi maksimal 2000 karakter.');
-        }
-
-        $adminId   = (int) session()->get('user_id');
-        $oldStatus = (string) $task['status'];
-        $noteValue = $adminNote !== '' ? $adminNote : null;
-
-        $db       = Database::connect();
-        $logModel = new TaskLogModel();
-
-        $db->transBegin();
-
-        $saved = $taskModel->verifyByAdmin($id, $adminId, $newStatus, $noteValue);
-        if ($saved) {
-            $logModel->record(
-                $id,
-                $adminId,
-                $newStatus,
-                $oldStatus,
-                $newStatus,
-                $noteValue,
-                $this->request->getIPAddress()
-            );
-        }
-
-        if (! $saved || $db->transStatus() === false) {
-            $db->transRollback();
-
-            return $this->redirectBackWithFilters('/admin/monitor')
-                ->with('error', 'Gagal menyimpan hasil verifikasi. Silakan coba lagi.');
-        }
-
-        $db->transCommit();
-
-        $label = $newStatus === 'approved' ? 'disetujui' : 'dikembalikan untuk revisi';
-
-        return $this->redirectBackWithFilters('/admin/monitor')
-            ->with('success', "Tugas \"{$task['title']}\" berhasil {$label}.");
-    }
-
-    public function delete(int $id): RedirectResponse
-    {
-        $taskModel = new TaskModel();
-        $task      = $taskModel->find($id);
-
-        if (! is_array($task)) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        if (! $taskModel->deleteByAdmin($id)) {
-            return $this->redirectBackWithFilters('/admin/monitor')
-                ->with('error', 'Gagal menghapus tugas. Data mungkin sudah tidak tersedia.');
-        }
-
-        if (! empty($task['attachment_path'])) {
-            remove_task_attachment((string) $task['attachment_path']);
-        }
-
-        return $this->redirectBackWithFilters('/admin/monitor')
-            ->with('success', "Tugas \"{$task['title']}\" dan lampirannya berhasil dihapus.");
-    }
-
     public function export(): ResponseInterface
     {
         $filters = $this->parseFilters();
@@ -229,41 +107,5 @@ class AdminMonitorController extends BaseController
             'date_from' => $dateFrom,
             'date_to'   => $dateTo,
         ];
-    }
-
-    private function buildQueryString(array $filters): string
-    {
-        $params = array_filter([
-            'status'    => $filters['status'] ?? null,
-            'user_id'   => $filters['user_id'] ?? null,
-            'date_from' => $filters['date_from'] ?? null,
-            'date_to'   => $filters['date_to'] ?? null,
-        ], static fn ($val): bool => $val !== null && $val !== '');
-
-        return http_build_query($params);
-    }
-
-    private function redirectBackWithFilters(string $basePath): RedirectResponse
-    {
-        $rawQuery = (string) $this->request->getPost('return_query');
-        parse_str($rawQuery, $parsed);
-
-        $safeParams = [];
-        if (isset($parsed['status']) && in_array($parsed['status'], ['pending', 'approved', 'revision'], true)) {
-            $safeParams['status'] = $parsed['status'];
-        }
-        if (isset($parsed['user_id']) && is_string($parsed['user_id']) && ctype_digit($parsed['user_id']) && (int) $parsed['user_id'] > 0) {
-            $safeParams['user_id'] = (int) $parsed['user_id'];
-        }
-        if (isset($parsed['date_from']) && is_string($parsed['date_from']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $parsed['date_from']) === 1) {
-            $safeParams['date_from'] = $parsed['date_from'];
-        }
-        if (isset($parsed['date_to']) && is_string($parsed['date_to']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $parsed['date_to']) === 1) {
-            $safeParams['date_to'] = $parsed['date_to'];
-        }
-
-        $qs = http_build_query($safeParams);
-
-        return redirect()->to($qs !== '' ? $basePath . '?' . $qs : $basePath);
     }
 }
