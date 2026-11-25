@@ -15,7 +15,7 @@ export async function renderLoginPage(panel, url) {
 
     const errorSlot = panel.querySelector('[data-ref="error-slot"]');
     const form = panel.querySelector('#login-form');
-    const emailField = form.querySelector('m-text-field[name="email"]');
+    const identifierField = form.querySelector('m-text-field[name="identifier"]');
     const passwordField = form.querySelector('m-text-field[name="password"]');
 
     const getFieldValue = (el) => {
@@ -27,14 +27,14 @@ export async function renderLoginPage(panel, url) {
       event.preventDefault();
       errorSlot.replaceChildren();
 
-      const email = getFieldValue(emailField).trim();
+      const identifier = getFieldValue(identifierField).trim();
       const password = getFieldValue(passwordField);
 
-      if (!email || !password) {
+      if (!identifier || !password) {
         const errBanner = await renderAlertBanner({
           variant: 'error',
           icon: 'error',
-          message: 'Email dan kata sandi wajib diisi.',
+          message: 'Email atau nama pengguna serta kata sandi wajib diisi.',
         });
         errorSlot.replaceChildren(errBanner);
         return;
@@ -44,7 +44,7 @@ export async function renderLoginPage(panel, url) {
       try {
         const res = await apiRequest('/api/auth/login', {
           method: 'POST',
-          body: { email, password },
+          body: { identifier, password },
         });
         appState.authenticated = true;
         appState.user = res.user;
@@ -55,7 +55,7 @@ export async function renderLoginPage(panel, url) {
         const errBanner = await renderAlertBanner({
           variant: 'error',
           icon: err.status === 429 ? 'gpp_maybe' : 'error',
-          message: err.message || 'Email atau kata sandi salah.',
+          message: err.message || 'Email, nama pengguna, atau kata sandi salah.',
         });
         errorSlot.replaceChildren(errBanner);
       } finally {

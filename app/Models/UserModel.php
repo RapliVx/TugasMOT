@@ -15,12 +15,53 @@ class UserModel extends Model
     protected $updatedField     = 'updated_at';
     protected $allowedFields    = [
         'name',
+        'username',
         'email',
         'password_hash',
         'role',
         'is_active',
         'last_login_at',
     ];
+
+    public function findForLogin(string $identifier): ?array
+    {
+        $normalized = mb_strtolower(trim($identifier));
+        if ($normalized === '') {
+            return null;
+        }
+
+        $hasUsername = $this->db->fieldExists('username', $this->table);
+        $escaped     = $this->db->escape($normalized);
+
+        $builder = $this->db->table($this->table)
+            ->groupStart()
+            ->where('LOWER(email)', $normalized);
+
+        if ($hasUsername) {
+            $builder->orWhere('LOWER(username)', $normalized);
+        }
+
+        $builder->orWhere('LOWER(name)', $normalized)
+            ->groupEnd();
+
+        if ($hasUsername) {
+            $builder->orderBy(
+                "CASE WHEN LOWER(email) = {$escaped} THEN 0 WHEN LOWER(username) = {$escaped} THEN 1 ELSE 2 END",
+                '',
+                false
+            );
+        } else {
+            $builder->orderBy(
+                "CASE WHEN LOWER(email) = {$escaped} THEN 0 ELSE 1 END",
+                '',
+                false
+            );
+        }
+
+        $row = $builder->limit(1)->get()->getRowArray();
+
+        return is_array($row) ? $row : null;
+    }
 
     public function findActiveById(int $id): ?array
     {

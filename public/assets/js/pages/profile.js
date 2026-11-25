@@ -33,6 +33,7 @@ export async function renderProfilePage(panel) {
       profileStack.querySelectorAll('.profile-info-row').forEach((row) => row.remove());
 
       const rowsConfig = [
+        ...(user.username ? [{ modifier: 'username', icon: 'alternate_email', label: 'Nama pengguna', value: user.username }] : []),
         { modifier: 'email', icon: 'mail', label: 'Email', value: user.email || '-' },
         { modifier: 'login', icon: 'login', label: 'Terakhir masuk', value: user.last_login_at_label || '-' },
         { modifier: 'joined', icon: 'calendar_month', label: 'Bergabung', value: user.created_at_label || '-' },

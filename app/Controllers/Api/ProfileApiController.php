@@ -24,6 +24,7 @@ class ProfileApiController extends BaseApiController
             'user'  => [
                 'id'                  => (int) ($user['id'] ?? $userId),
                 'name'                => (string) ($user['name'] ?? session()->get('user_name') ?? ''),
+                'username'            => (string) ($user['username'] ?? session()->get('user_username') ?? ''),
                 'email'               => (string) ($user['email'] ?? session()->get('user_email') ?? ''),
                 'role'                => $role,
                 'initials'            => user_initials((string) ($user['name'] ?? '')),

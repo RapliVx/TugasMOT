@@ -29,33 +29,39 @@ class AuthApiController extends BaseApiController
         }
 
         $session->set([
-            'user_name'  => $user['name'],
-            'user_email' => $user['email'],
-            'role'       => $user['role'],
+            'user_name'     => $user['name'],
+            'user_username' => $user['username'] ?? '',
+            'user_email'    => $user['email'],
+            'role'          => $user['role'],
         ]);
 
         return $this->jsonOk([
             'authenticated' => true,
             'user'          => [
-                'id'    => (int) $user['id'],
-                'name'  => (string) $user['name'],
-                'email' => (string) $user['email'],
-                'role'  => (string) $user['role'],
+                'id'       => (int) $user['id'],
+                'name'     => (string) $user['name'],
+                'username' => (string) ($user['username'] ?? ''),
+                'email'    => (string) $user['email'],
+                'role'     => (string) $user['role'],
             ],
         ]);
     }
 
     public function login(): ResponseInterface
     {
-        $email    = mb_strtolower(trim((string) $this->inputValue('email', '')));
-        $password = (string) $this->inputValue('password', '');
+        $rawIdentifier = $this->inputValue('identifier', null);
+        if ($rawIdentifier === null || trim((string) $rawIdentifier) === '') {
+            $rawIdentifier = $this->inputValue('email', '');
+        }
+        $identifier = mb_strtolower(trim((string) $rawIdentifier));
+        $password   = (string) $this->inputValue('password', '');
 
-        if ($email === '' || $password === '') {
-            return $this->jsonError('Email dan kata sandi wajib diisi.', 422);
+        if ($identifier === '' || $password === '') {
+            return $this->jsonError('Email atau nama pengguna serta kata sandi wajib diisi.', 422);
         }
 
         $throttler   = Services::throttler();
-        $throttleKey = 'login_' . md5($this->request->getIPAddress() . '|' . $email);
+        $throttleKey = 'login_' . md5($this->request->getIPAddress() . '|' . $identifier);
 
         if ($throttler->check($throttleKey, 5, MINUTE) === false) {
             return $this->jsonError(
@@ -66,14 +72,14 @@ class AuthApiController extends BaseApiController
         }
 
         $userModel = new UserModel();
-        $user      = $userModel->where('email', $email)->first();
+        $user      = $userModel->findForLogin($identifier);
 
         $isValidUser = is_array($user)
             && (int) ($user['is_active'] ?? 0) === 1
             && password_verify($password, (string) ($user['password_hash'] ?? ''));
 
         if (! $isValidUser) {
-            return $this->jsonError('Email atau kata sandi salah.', 401, ['code' => 'INVALID_CREDENTIALS']);
+            return $this->jsonError('Email, nama pengguna, atau kata sandi salah.', 401, ['code' => 'INVALID_CREDENTIALS']);
         }
 
         $throttler->remove($throttleKey);
@@ -81,11 +87,12 @@ class AuthApiController extends BaseApiController
         $session = session();
         $session->regenerate(true);
         $session->set([
-            'is_logged_in' => true,
-            'user_id'      => (int) $user['id'],
-            'user_name'    => (string) $user['name'],
-            'user_email'   => (string) $user['email'],
-            'role'         => (string) $user['role'],
+            'is_logged_in'  => true,
+            'user_id'       => (int) $user['id'],
+            'user_name'     => (string) $user['name'],
+            'user_username' => (string) ($user['username'] ?? ''),
+            'user_email'    => (string) $user['email'],
+            'role'          => (string) $user['role'],
         ]);
 
         $userModel->touchLastLogin((int) $user['id']);
@@ -96,10 +103,11 @@ class AuthApiController extends BaseApiController
             'message'  => 'Berhasil masuk ke TugasMOT.',
             'redirect' => $redirect,
             'user'     => [
-                'id'    => (int) $user['id'],
-                'name'  => (string) $user['name'],
-                'email' => (string) $user['email'],
-                'role'  => (string) $user['role'],
+                'id'       => (int) $user['id'],
+                'name'     => (string) $user['name'],
+                'username' => (string) ($user['username'] ?? ''),
+                'email'    => (string) $user['email'],
+                'role'     => (string) $user['role'],
             ],
         ]);
     }

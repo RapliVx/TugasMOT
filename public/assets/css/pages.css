@@ -136,7 +136,8 @@
   font-size: 20px;
 }
 
-.profile-info-row--email .profile-info-row__icon {
+.profile-info-row--email .profile-info-row__icon,
+.profile-info-row--username .profile-info-row__icon {
   background-color: var(--mtrl-sys-color-primary-container);
   color: var(--mtrl-sys-color-primary);
 }

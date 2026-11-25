@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
 
         $usersTable->insert([
             'name'          => 'Pengurus Utama',
+            'username'      => 'admin',
             'email'         => 'admin@tugasmot.local',
             'password_hash' => password_hash('admin123', PASSWORD_ARGON2ID),
             'role'          => 'admin',
@@ -38,6 +39,7 @@ class DatabaseSeeder extends Seeder
 
         $usersTable->insert([
             'name'          => 'Anggota Satu',
+            'username'      => 'anggota1',
             'email'         => 'anggota1@tugasmot.local',
             'password_hash' => password_hash('user123', PASSWORD_ARGON2ID),
             'role'          => 'user',
@@ -49,6 +51,7 @@ class DatabaseSeeder extends Seeder
 
         $usersTable->insert([
             'name'          => 'Anggota Dua',
+            'username'      => 'anggota2',
             'email'         => 'anggota2@tugasmot.local',
             'password_hash' => password_hash('user123', PASSWORD_ARGON2ID),
             'role'          => 'user',
