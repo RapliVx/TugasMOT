@@ -13,6 +13,37 @@ import { renderProfilePage } from './pages/profile.js';
 import { renderTaskFormPage } from './pages/task-form.js';
 import { renderTasksPage } from './pages/tasks.js';
 
+let currentOwnerRole = null;
+
+function activatePanel(panelKey) {
+  const pageSlot = document.getElementById('page-slot');
+  const ownerRole = appState.authenticated ? (appState.user?.role || 'guest') : 'guest';
+
+  if (currentOwnerRole !== ownerRole) {
+    currentOwnerRole = ownerRole;
+    pageSlot.replaceChildren();
+  }
+
+  let targetPanel = null;
+  for (const child of pageSlot.children) {
+    const key = child.getAttribute('data-tab-panel');
+    const isTarget = key === panelKey;
+    child.hidden = !isTarget;
+    if (isTarget) {
+      targetPanel = child;
+    }
+  }
+
+  if (!targetPanel) {
+    targetPanel = document.createElement('section');
+    targetPanel.className = 'tab-panel';
+    targetPanel.setAttribute('data-tab-panel', panelKey);
+    pageSlot.appendChild(targetPanel);
+  }
+
+  return targetPanel;
+}
+
 async function routeTo(href, { replace = false, push = true } = {}) {
   const url = new URL(href, window.location.origin);
 
@@ -24,9 +55,6 @@ async function routeTo(href, { replace = false, push = true } = {}) {
       window.history.pushState({}, '', target);
     }
   }
-
-  document.getElementById('app-fab-slot').replaceChildren();
-  document.getElementById('app-dialogs-slot').replaceChildren();
 
   if (!appState.sessionLoaded) {
     try {
@@ -59,7 +87,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
       const dest = role === 'admin' ? '/admin/monitor' : '/tasks';
       return routeTo(dest, { replace: true, push: true });
     }
-    return renderLoginPage(url);
+    return renderLoginPage(activatePanel('login'), url);
   }
 
   if (!isAuth) {
@@ -67,55 +95,55 @@ async function routeTo(href, { replace = false, push = true } = {}) {
   }
 
   if (path === '/profile') {
-    return renderProfilePage();
+    return renderProfilePage(activatePanel('profile'));
   }
 
   if (path === '/tasks') {
     if (role !== 'user') {
-      return renderErrorPage({
+      return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
         body: 'Halaman ini hanya tersedia untuk akun anggota.',
       });
     }
-    return renderTasksPage(url);
+    return renderTasksPage(activatePanel('tasks'), url);
   }
 
   if (path === '/tasks/create') {
     if (role !== 'user') {
-      return renderErrorPage({
+      return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
         body: 'Halaman ini hanya tersedia untuk akun anggota.',
       });
     }
-    return renderTaskFormPage(null);
+    return renderTaskFormPage(activatePanel('task-form'), null);
   }
 
   const editMatch = path.match(/^\/tasks\/edit\/(\d+)$/);
   if (editMatch) {
     if (role !== 'user') {
-      return renderErrorPage({
+      return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
         body: 'Halaman ini hanya tersedia untuk akun anggota.',
       });
     }
-    return renderTaskFormPage(Number(editMatch[1]));
+    return renderTaskFormPage(activatePanel('task-form'), Number(editMatch[1]));
   }
 
   if (path === '/admin/monitor') {
     if (role !== 'admin') {
-      return renderErrorPage({
+      return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
         body: 'Halaman ini hanya tersedia untuk akun pengurus.',
       });
     }
-    return renderAdminMonitorPage(url);
+    return renderAdminMonitorPage(activatePanel('admin-monitor'), url);
   }
 
-  return renderErrorPage({
+  return renderErrorPage(activatePanel('error'), {
     status: 404,
     title: 'Halaman Tidak Ditemukan (404)',
     body: 'Halaman yang Anda cari tidak tersedia.',

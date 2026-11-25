@@ -17,12 +17,20 @@ class AppController extends BaseController
         }
 
         $html = file_get_contents($appHtmlPath);
+        if ($html === false) {
+            return $this->response->setStatusCode(500)->setBody('Gagal membaca shell app.html.');
+        }
+
+        $templatesMarkup = $this->collectHtmlTemplates();
+        if ($templatesMarkup !== '') {
+            $html = str_replace('</body>', $templatesMarkup . "\n</body>", $html);
+        }
 
         return $this->response
             ->setStatusCode(200)
             ->setHeader('Content-Type', 'text/html; charset=UTF-8')
             ->setHeader('Cache-Control', 'no-cache, must-revalidate')
-            ->setBody($html !== false ? $html : '');
+            ->setBody($html);
     }
 
     public function devStamp(): ResponseInterface
@@ -68,5 +76,35 @@ class AppController extends BaseController
             ->setJSON([
                 'stamp' => "{$maxMtime}-{$count}",
             ]);
+    }
+
+    private function collectHtmlTemplates(): string
+    {
+        $templatesDir = FCPATH . 'templates';
+        if (! is_dir($templatesDir)) {
+            return '';
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($templatesDir, FilesystemIterator::SKIP_DOTS)
+        );
+
+        $chunks   = [];
+        $baseLen  = strlen(rtrim($templatesDir, '/\\')) + 1;
+
+        foreach ($iterator as $file) {
+            if (! $file->isFile() || strtolower($file->getExtension()) !== 'html') {
+                continue;
+            }
+
+            $relPath = str_replace('\\', '/', substr($file->getPathname(), $baseLen));
+            $tplId   = 'tpl-' . preg_replace('/[^a-zA-Z0-9]+/', '-', substr($relPath, 0, -5));
+            $content = file_get_contents($file->getPathname());
+            if ($content !== false) {
+                $chunks[] = '<template id="' . htmlspecialchars($tplId, ENT_QUOTES, 'UTF-8') . '">' . trim($content) . '</template>';
+            }
+        }
+
+        return implode("\n", $chunks);
     }
 }

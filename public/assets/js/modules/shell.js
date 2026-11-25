@@ -6,6 +6,10 @@ import { syncThemeControls } from './theme.js';
 
 let mountedShellKey = null;
 
+export function resetShellMount() {
+  mountedShellKey = null;
+}
+
 export async function renderAlertBanner({ variant = 'info', icon = 'info', message = '', htmlNode = null }) {
   return renderTemplate('components/alert-banner.html', (frag) => {
     const banner = ref(frag, 'banner');
@@ -84,14 +88,18 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ];
 
+      const navRoutes = Object.fromEntries(navItems.filter((i) => i.spa).map((i) => [i.value, i.href]));
+
       const navFrag = await renderTemplate('components/bottom-nav.html', (f) => {
         const bar = ref(f, 'nav-bar');
         bar.setAttribute('value', activeNav);
         navItems.forEach((item) => {
           const el = document.createElement('m-navigation-bar-item');
           el.setAttribute('value', item.value);
-          el.setAttribute('href', item.href);
-          if (item.spa) {
+          // Omit href on SPA items so m-navigation-bar renders a button instead of a native <a> link that triggers a full page reload.
+          if (!item.spa) {
+            el.setAttribute('href', item.href);
+          } else {
             el.setAttribute('data-nav-href', item.href);
           }
           el.setAttribute('icon', `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`);
@@ -100,6 +108,13 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
           }
           el.textContent = item.label;
           bar.appendChild(el);
+        });
+
+        bar.addEventListener('change', (event) => {
+          const selected = event.detail?.value;
+          if (selected && navRoutes[selected]) {
+            navigate(navRoutes[selected]);
+          }
         });
       });
       bottomNavSlot.replaceChildren(navFrag);
@@ -173,6 +188,7 @@ export function initShellActions() {
       appState.sessionLoaded = true;
       mountedShellKey = null;
       invalidateApiCache();
+      document.getElementById('page-slot')?.replaceChildren();
       await navigate(res.redirect || '/login?keluar=1', { replace: true });
     } catch (err) {
       setFlash('error', err.message || 'Gagal keluar dari akun.');
@@ -184,7 +200,7 @@ export function initShellActions() {
 
   document.addEventListener('click', (event) => {
     const navTarget = event.target.closest('[data-nav-href]');
-    if (!navTarget) return;
+    if (!navTarget || navTarget.tagName.toLowerCase() === 'm-navigation-bar-item') return;
     event.preventDefault();
     const href = navTarget.getAttribute('data-nav-href');
     if (href) {

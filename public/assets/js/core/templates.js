@@ -1,8 +1,25 @@
 const templateCache = new Map();
 const pendingLoads = new Map();
 
+function templateIdFor(relativePath) {
+  return `tpl-${relativePath.replace(/\.html$/i, '').replace(/[^a-zA-Z0-9]+/g, '-')}`;
+}
+
+function getInlineTemplate(relativePath) {
+  const cached = templateCache.get(relativePath);
+  if (cached) return cached;
+
+  const inlineEl = document.getElementById(templateIdFor(relativePath));
+  if (inlineEl && inlineEl.tagName === 'TEMPLATE') {
+    templateCache.set(relativePath, inlineEl);
+    return inlineEl;
+  }
+
+  return null;
+}
+
 export async function loadTemplate(relativePath) {
-  let template = templateCache.get(relativePath);
+  let template = getInlineTemplate(relativePath);
   if (!template) {
     let promise = pendingLoads.get(relativePath);
     if (!promise) {
@@ -30,7 +47,9 @@ export async function loadTemplate(relativePath) {
 }
 
 export function preloadTemplates(paths) {
-  return Promise.allSettled(paths.map((path) => loadTemplate(path)));
+  const missing = paths.filter((path) => !getInlineTemplate(path));
+  if (missing.length === 0) return Promise.resolve([]);
+  return Promise.allSettled(missing.map((path) => loadTemplate(path)));
 }
 
 export async function renderTemplate(relativePath, bindFn) {

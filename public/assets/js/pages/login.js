@@ -5,18 +5,68 @@ import { renderTemplate } from '../core/templates.js';
 import { setFormLoading } from '../modules/dialogs.js';
 import { renderAlertBanner, renderShell } from '../modules/shell.js';
 
-export async function renderLoginPage(url) {
+export async function renderLoginPage(panel, url) {
   await renderShell({ pageTitle: 'Masuk' });
 
-  const pageSlot = document.getElementById('page-slot');
-  const frag = await renderTemplate('pages/login.html');
-  pageSlot.replaceChildren(frag);
+  if (!panel.dataset.mounted) {
+    panel.dataset.mounted = '1';
+    const frag = await renderTemplate('pages/login.html');
+    panel.replaceChildren(frag);
 
-  const noticeSlot = pageSlot.querySelector('[data-ref="notice-slot"]');
-  const errorSlot = pageSlot.querySelector('[data-ref="error-slot"]');
-  const form = pageSlot.querySelector('#login-form');
-  const emailField = form.querySelector('m-text-field[name="email"]');
-  const passwordField = form.querySelector('m-text-field[name="password"]');
+    const errorSlot = panel.querySelector('[data-ref="error-slot"]');
+    const form = panel.querySelector('#login-form');
+    const emailField = form.querySelector('m-text-field[name="email"]');
+    const passwordField = form.querySelector('m-text-field[name="password"]');
+
+    const getFieldValue = (el) => {
+      const inner = el?.shadowRoot?.querySelector('input');
+      return String(inner?.value ?? el?.value ?? '');
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorSlot.replaceChildren();
+
+      const email = getFieldValue(emailField).trim();
+      const password = getFieldValue(passwordField);
+
+      if (!email || !password) {
+        const errBanner = await renderAlertBanner({
+          variant: 'error',
+          icon: 'error',
+          message: 'Email dan kata sandi wajib diisi.',
+        });
+        errorSlot.replaceChildren(errBanner);
+        return;
+      }
+
+      setFormLoading(form, true);
+      try {
+        const res = await apiRequest('/api/auth/login', {
+          method: 'POST',
+          body: { email, password },
+        });
+        appState.authenticated = true;
+        appState.user = res.user;
+        appState.sessionLoaded = true;
+        preloadForRole(res.user?.role);
+        await navigate(res.redirect || '/tasks', { replace: true });
+      } catch (err) {
+        const errBanner = await renderAlertBanner({
+          variant: 'error',
+          icon: err.status === 429 ? 'gpp_maybe' : 'error',
+          message: err.message || 'Email atau kata sandi salah.',
+        });
+        errorSlot.replaceChildren(errBanner);
+      } finally {
+        setFormLoading(form, false);
+      }
+    });
+  }
+
+  const noticeSlot = panel.querySelector('[data-ref="notice-slot"]');
+  const errorSlot = panel.querySelector('[data-ref="error-slot"]');
+  errorSlot.replaceChildren();
 
   if (url.searchParams.get('keluar') === '1') {
     const infoBanner = await renderAlertBanner({
@@ -25,50 +75,7 @@ export async function renderLoginPage(url) {
       message: 'Anda telah keluar dari sesi.',
     });
     noticeSlot.replaceChildren(infoBanner);
+  } else {
+    noticeSlot.replaceChildren();
   }
-
-  const getFieldValue = (el) => {
-    const inner = el?.shadowRoot?.querySelector('input');
-    return String(inner?.value ?? el?.value ?? '');
-  };
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    errorSlot.replaceChildren();
-
-    const email = getFieldValue(emailField).trim();
-    const password = getFieldValue(passwordField);
-
-    if (!email || !password) {
-      const errBanner = await renderAlertBanner({
-        variant: 'error',
-        icon: 'error',
-        message: 'Email dan kata sandi wajib diisi.',
-      });
-      errorSlot.replaceChildren(errBanner);
-      return;
-    }
-
-    setFormLoading(form, true);
-    try {
-      const res = await apiRequest('/api/auth/login', {
-        method: 'POST',
-        body: { email, password },
-      });
-      appState.authenticated = true;
-      appState.user = res.user;
-      appState.sessionLoaded = true;
-      preloadForRole(res.user?.role);
-      await navigate(res.redirect || '/tasks', { replace: true });
-    } catch (err) {
-      const errBanner = await renderAlertBanner({
-        variant: 'error',
-        icon: err.status === 429 ? 'gpp_maybe' : 'error',
-        message: err.message || 'Email atau kata sandi salah.',
-      });
-      errorSlot.replaceChildren(errBanner);
-    } finally {
-      setFormLoading(form, false);
-    }
-  });
 }
