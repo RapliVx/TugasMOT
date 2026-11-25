@@ -38,16 +38,17 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
   - `UserModel.php`: Query user aktif, daftar anggota, dan update `last_login_at`.
   - `TaskModel.php`: Query tugas anggota, ringkasan status, KPI admin, filter monitoring, dan aksi update/verifikasi/hapus.
   - `TaskLogModel.php`: Pencatatan audit log (`created`, `updated`, `approved`, `revision`).
-- `app/Helpers/tugasmot_helper.php`: Helper `task_status_meta()`, `format_id_datetime()`, dan `user_initials()`.
+- `app/Helpers/tugasmot_helper.php`: Helper `task_status_meta()`, `format_id_datetime()`, `user_initials()`, dan `ui_component()` untuk merender partial/komponen HTML secara terisolasi.
 - `app/Database/Migrations/` & `app/Database/Seeds/DatabaseSeeder.php`: Skema tabel (`users`, `tasks`, `task_logs`, `ci_sessions`) dan data awal.
 - `app/Views/`
-  - `layouts/main.php`: Shell utama `480px`, Top App Bar, Bottom Navigation Bar, flash alert & snackbar.
+  - `layouts/main.php` & `layouts/partials/` (`head.php`, `topbar.php`, `bottom_nav.php`, `flash_messages.php`): Shell utama `480px`, Top App Bar, Bottom Navigation Bar, flash alert & snackbar.
+  - `components/` (`page_intro.php`, `alert_banner.php`, `status_strip.php`, `kpi_grid.php`, `filter_chips.php`, `attachment_link.php`, `admin_note_box.php`, `task_card.php`, `empty_state.php`, `form_loading.php`): Komponen template HTML yang dipakai ulang lintas halaman.
   - `auth/login.php`: Halaman login.
-  - `tasks/index.php` & `tasks/form.php`: Daftar tugas anggota dan form setor/ubah tugas.
-  - `admin/monitor.php`: Dashboard monitoring admin, filter lanjutan, dan dialog verifikasi.
-  - `profile/index.php`: Profil akun (hero, info rows, ringkasan aktivitas, logout sesi).
-  - `errors/html/error_403.php`: Halaman akses ditolak (403).
-- `resources/js/app.js` & `resources/css/app.css`: Sumber frontend yang dikompilasi ke `public/assets/app.js` dan `public/assets/app.css`.
+  - `tasks/index.php`, `tasks/form.php`, & `tasks/partials/delete_dialog.php`: Daftar tugas anggota, form setor/ubah tugas, dan dialog hapus.
+  - `admin/monitor.php` & `admin/partials/` (`filter_dialog.php`, `verify_dialog.php`): Dashboard monitoring admin, dialog filter lanjutan, dan dialog verifikasi.
+  - `profile/index.php` & `profile/partials/info_row.php`: Profil akun (hero, info rows, ringkasan aktivitas, logout sesi).
+  - `errors/html/error_403.php` & `errors/html/error_404.php`: Halaman akses ditolak (403) dan tidak ditemukan (404) yang selaras dengan CSP.
+- `resources/js/` (`app.js`, `core/material.js`, `modules/theme.js`, `modules/filter-navigation.js`, `modules/dialogs.js`, `modules/forms.js`) & `resources/css/` (`app.css`, `tokens.css`, `layout.css`, `components.css`, `forms-dialogs.css`, `pages.css`): Sumber frontend modular yang dikompilasi ke `public/assets/app.js` dan `public/assets/app.css`.
 - `public/assets/theme-init.js`: Script sinkron sebelum render untuk mencegah kedipan mode terang/gelap.
 - `writable/uploads/tasks/`: Penyimpanan privat lampiran tugas (tidak boleh diakses langsung dari `public/`).
 
@@ -78,12 +79,12 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - **Jangan edit `public/assets/app.js` atau `public/assets/app.css` secara langsung.** Selalu edit berkas di `resources/`, lalu jalankan `bun run build`.
 - **Dilarang memakai inline `<script>` atau inline event handler** di view PHP karena diblokir oleh CSP `script-src 'self'`.
 - **Material 3 Web Components (`material` v3.15.1)**:
-  - Shadow DOM pada elemen seperti `m-button`, `m-icon-button`, dan `m-card` tidak mewarisi CSS dokumen global. Gaya ikon `.material-symbols-outlined` dan penyesuaian kartu disuntikkan melalui `registerStyles()` di `resources/js/app.js`.
+  - Shadow DOM pada elemen seperti `m-button`, `m-icon-button`, dan `m-card` tidak mewarisi CSS dokumen global. Gaya ikon `.material-symbols-outlined` dan penyesuaian kartu disuntikkan melalui `registerStyles()` di `resources/js/core/material.js`.
   - **Aturan `m-dialog`**: `m-dialog:not([open])::part(dialog)` wajib mempertahankan `display: none; pointer-events: none;`, dan `display: flex` hanya diterapkan pada `m-dialog[open]::part(dialog)`. Jangan set `display: flex` pada `m-dialog::part(dialog)` tanpa `:not([open])` / `[open]`, karena akan menimpa `display: none` bawaan `<dialog>` yang tertutup dan membuat elemen di dalamnya (seperti `m-select`) tetap tertata secara transparan dan bisa tersentuh.
   - **Sinkronisasi Form Web Component**: `m-text-field` di `task-form` disinkronkan melalui event `formdata`, sedangkan `m-select` di dialog filter disinkronkan ke input tersembunyi `input[data-sync-for="user_id"]`. Tombol submit menggunakan atribut `data-submit-form="<form-id>"` dengan `form.requestSubmit()`.
 - **Filter Tanpa Reload**:
   - Daftar tugas di `tasks/index.php` dan `admin/monitor.php` dibungkus dalam `<div id="tasks-content" data-tasks-content aria-live="polite">`.
-  - `loadFilteredContent()` di `resources/js/app.js` melakukan `fetch` dengan header `X-Requested-With: XMLHttpRequest`, mem-parse HTML via `DOMParser`, menukar isi `[data-tasks-content]`, memperbarui status strip / chip filter, serta menjaga `history.pushState` dan `popstate`.
+  - `loadFilteredContent()` di `resources/js/modules/filter-navigation.js` melakukan `fetch` dengan header `X-Requested-With: XMLHttpRequest`, mem-parse HTML via `DOMParser`, menukar isi `[data-tasks-content]`, memperbarui status strip / chip filter, serta menjaga `history.pushState` dan `popstate`.
   - Listener dialog dinamis (`[data-open-delete]`, `[data-open-verify]`) menggunakan event delegation pada `document` agar tetap aktif setelah konten ditukar secara dinamis.
 - **Gaya Visual & Copywriting**:
   - Tata letak mobile-first terpusat (`.app-shell` max-width `480px`) dengan dukungan mode terang dan gelap (`data-theme="ocean"`, `data-theme-mode="light" | "dark"`).

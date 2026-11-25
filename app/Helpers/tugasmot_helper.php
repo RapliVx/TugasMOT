@@ -70,3 +70,29 @@ if (! function_exists('user_initials')) {
         return mb_strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[count($parts) - 1], 0, 1));
     }
 }
+
+if (! function_exists('ui_component')) {
+    /**
+     * Renders an isolated view partial/component without leaking variables
+     * or mutating the active CodeIgniter layout renderer state.
+     *
+     * @param array<string, mixed> $data
+     */
+    function ui_component(string $view, array $data = []): string
+    {
+        $cleanView = ltrim(str_replace(['..', '\\'], ['', '/'], $view), '/');
+        $filePath  = APPPATH . 'Views/' . $cleanView . '.php';
+
+        if (! is_file($filePath)) {
+            throw new \RuntimeException("Komponen tampilan tidak ditemukan: {$cleanView}");
+        }
+
+        return (static function (string $__path, array $__data): string {
+            extract($__data, EXTR_SKIP);
+            ob_start();
+            include $__path;
+
+            return (string) ob_get_clean();
+        })($filePath, $data);
+    }
+}

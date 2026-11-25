@@ -1,0 +1,271 @@
+/* Forms (M3 20px tonal container) */
+.form-surface {
+  background-color: var(--mtrl-sys-color-surface-container-high);
+  border-radius: 20px;
+  padding: 20px 18px;
+}
+
+.stack-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mtrl-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field-label .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--mtrl-sys-color-primary);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mtrl-sys-color-error);
+}
+
+.native-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  background-color: var(--tm-input-bg);
+  color: var(--mtrl-sys-color-on-surface);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  color-scheme: inherit;
+  transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.native-input:hover:not(:disabled) {
+  border-color: var(--mtrl-sys-color-on-surface);
+}
+
+.native-input:focus {
+  outline: none;
+  border-color: var(--mtrl-sys-color-primary);
+  box-shadow: 0 0 0 2px var(--mtrl-sys-color-primary);
+}
+
+.native-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 4px;
+  opacity: 0.8;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.native-input::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  background-color: var(--mtrl-sys-color-surface-container-highest);
+}
+
+.native-input--file {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+}
+
+.native-input--file::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: none;
+  background-color: var(--mtrl-sys-color-primary-container);
+  color: var(--mtrl-sys-color-on-primary-container);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.native-input--file::file-selector-button:hover {
+  background-color: var(--mtrl-sys-color-primary);
+  color: var(--mtrl-sys-color-on-primary);
+}
+
+m-text-field,
+m-select {
+  width: 100%;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.form-loading-bar[hidden] {
+  display: none;
+}
+
+.form-loading-status {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+/* Dialog / Popup UI (unified M3 tonal layering & mobile ergonomics) */
+m-dialog {
+  --mtrl-sys-shape-corner-extra-large: 24px;
+}
+
+m-dialog::part(overlay) {
+  padding: 16px;
+}
+
+m-dialog:not([open])::part(dialog) {
+  display: none;
+  pointer-events: none;
+}
+
+m-dialog[open]::part(dialog) {
+  display: flex;
+  flex-direction: column;
+}
+
+m-dialog::part(dialog) {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  border-radius: 24px;
+  background-color: var(--mtrl-sys-color-surface-container-high);
+  overflow: hidden;
+}
+
+m-dialog::part(header) {
+  flex-shrink: 0;
+  padding: 20px 20px 14px;
+}
+
+m-dialog::part(footer) {
+  flex-shrink: 0;
+  padding: 12px 20px 18px;
+  gap: 8px;
+}
+
+m-dialog::part(content) {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 16px 20px;
+}
+
+.dialog-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dialog-section-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.dialog-meta-box {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background-color: var(--tm-dialog-inset-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dialog-meta-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--mtrl-sys-color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.dialog-meta-sub {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.dialog-meta-desc {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--mtrl-sys-color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.date-range-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 360px) {
+  .date-range-grid .field-group:first-child .native-input {
+    border-radius: 14px 4px 4px 14px;
+  }
+  .date-range-grid .field-group:last-child .native-input {
+    border-radius: 4px 14px 14px 4px;
+  }
+}
+
+@media (max-width: 359px) {
+  .date-range-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.attachment-preview {
+  border-radius: 16px;
+  background-color: var(--mtrl-sys-color-surface-container);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.attachment-preview__frame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 190px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--mtrl-sys-color-surface-container);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.attachment-preview__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}

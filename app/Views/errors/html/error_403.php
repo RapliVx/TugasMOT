@@ -9,10 +9,14 @@ $backUrl = $isAuth
 ?>
 
 <?= $this->section('content') ?>
-<section class="empty-state" role="alert">
-    <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-    <h1 class="empty-state__title">Akses Ditolak (403)</h1>
-    <p class="empty-state__body">Anda tidak memiliki izin untuk membuka halaman atau berkas ini.</p>
-    <a class="btn-link btn-link--filled" href="<?= esc($backUrl) ?>">Kembali ke Halaman Utama</a>
-</section>
+<?= ui_component('components/empty_state', [
+    'icon'          => 'lock',
+    'headingTag'    => 'h1',
+    'role'          => 'alert',
+    'title'         => 'Akses Ditolak (403)',
+    'body'          => 'Anda tidak memiliki izin untuk membuka halaman atau berkas ini.',
+    'actionHref'    => $backUrl,
+    'actionLabel'   => 'Kembali ke Halaman Utama',
+    'actionVariant' => 'filled',
+]) ?>
 <?= $this->endSection() ?>

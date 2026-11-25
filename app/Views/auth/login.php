@@ -8,17 +8,21 @@
     </div>
 
     <?php if (! empty($loggedOutNotice)): ?>
-        <div class="alert-banner alert-banner--info" role="status">
-            <span class="material-symbols-outlined" aria-hidden="true">info</span>
-            <span>Anda telah keluar dari sesi.</span>
-        </div>
+        <?= ui_component('components/alert_banner', [
+            'variant' => 'info',
+            'icon'    => 'info',
+            'role'    => 'status',
+            'message' => 'Anda telah keluar dari sesi.',
+        ]) ?>
     <?php endif; ?>
 
     <?php if (! empty($rateLimit)): ?>
-        <div class="alert-banner alert-banner--error" role="alert">
-            <span class="material-symbols-outlined" aria-hidden="true">gpp_maybe</span>
-            <span><?= esc($rateLimit) ?></span>
-        </div>
+        <?= ui_component('components/alert_banner', [
+            'variant' => 'error',
+            'icon'    => 'gpp_maybe',
+            'role'    => 'alert',
+            'message' => (string) $rateLimit,
+        ]) ?>
     <?php endif; ?>
 
     <form method="post" action="<?= base_url('login') ?>" class="stack-form" data-loading-form>
@@ -43,10 +47,10 @@
             required
         ></m-text-field>
 
-        <div>
-            <m-progress class="form-loading-bar" indeterminate hidden aria-label="Sedang memproses login"></m-progress>
-            <p class="form-loading-status" hidden>Memeriksa kredensial akun...</p>
-        </div>
+        <?= ui_component('components/form_loading', [
+            'ariaLabel'  => 'Sedang memproses login',
+            'statusText' => 'Memeriksa kredensial akun...',
+        ]) ?>
 
         <div class="form-actions">
             <m-button type="submit" variant="filled">Masuk ke TugasMOT</m-button>

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-WRITABLE_DIR="/var/www/html/writable"
+APP_DIR="/var/www/html"
+WRITABLE_DIR="${APP_DIR}/writable"
 
 mkdir -p \
     "${WRITABLE_DIR}/cache" \
@@ -12,5 +13,13 @@ mkdir -p \
 
 chown -R www-data:www-data "${WRITABLE_DIR}"
 chmod -R 775 "${WRITABLE_DIR}"
+
+if [ ! -f "${APP_DIR}/.env" ] && [ -f "${APP_DIR}/.env.example" ]; then
+    cp "${APP_DIR}/.env.example" "${APP_DIR}/.env"
+fi
+
+if [ ! -f "${APP_DIR}/vendor/autoload.php" ] && [ -f "${APP_DIR}/composer.json" ]; then
+    composer install --no-interaction --working-dir="${APP_DIR}"
+fi
 
 exec apache2-foreground

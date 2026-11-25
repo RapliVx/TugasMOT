@@ -1,0 +1,262 @@
+/* Auth / Login Screen (M3 20px tonal surface) */
+.auth-card {
+  width: 100%;
+  background-color: var(--mtrl-sys-color-surface-container-high);
+  border-radius: 20px;
+  padding: 26px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-brand__wordmark {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--mtrl-sys-color-primary);
+}
+
+.auth-brand__role-note {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+/* Profile page (M3 connected groups: outer corners 20px, inner corners 6px, gap 8px) */
+.profile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 18px;
+  border-radius: 20px 20px 6px 6px;
+  background-color: var(--mtrl-sys-color-primary-container);
+  color: var(--mtrl-sys-color-on-primary-container);
+}
+
+.profile-hero__avatar {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--mtrl-sys-color-primary);
+  color: var(--mtrl-sys-color-on-primary);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.profile-hero__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.profile-hero__name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border: none;
+}
+
+.profile-role-badge .material-symbols-outlined {
+  font-size: 16px;
+  color: inherit;
+}
+
+.profile-role-badge--user {
+  background-color: var(--mtrl-sys-color-success);
+  color: var(--mtrl-sys-color-on-success);
+}
+
+.profile-role-badge--admin {
+  background-color: var(--mtrl-sys-color-tertiary);
+  color: var(--mtrl-sys-color-on-tertiary);
+}
+
+.profile-info-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background-color: var(--mtrl-sys-color-surface-container-high);
+}
+
+.profile-stack > .profile-info-row:last-child {
+  border-radius: 6px 6px 20px 20px;
+}
+
+.profile-info-row__icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
+}
+
+.profile-info-row__icon .material-symbols-outlined {
+  font-size: 20px;
+}
+
+.profile-info-row--email .profile-info-row__icon {
+  background-color: var(--mtrl-sys-color-primary-container);
+  color: var(--mtrl-sys-color-primary);
+}
+
+.profile-info-row--login .profile-info-row__icon {
+  background-color: #dbeeff;
+  color: #00598a;
+}
+
+[data-theme-mode="dark"] .profile-info-row--login .profile-info-row__icon {
+  background-color: #0d334e;
+  color: #92cdff;
+}
+
+.profile-info-row--joined .profile-info-row__icon {
+  background-color: var(--mtrl-sys-color-tertiary-container);
+  color: var(--mtrl-sys-color-tertiary);
+}
+
+.profile-info-row__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-info-row__label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.profile-info-row__value {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--mtrl-sys-color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 4px;
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.profile-section-header .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--mtrl-sys-color-primary);
+}
+
+.profile-section-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.profile-section .status-tile {
+  gap: 8px;
+  padding: 14px;
+}
+
+.status-tile__icon {
+  font-size: 20px;
+  color: var(--mtrl-sys-color-primary);
+}
+
+.status-tile--attention .status-tile__icon,
+.status-tile--approved .status-tile__icon {
+  color: inherit;
+}
+
+.profile-session-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background-color: var(--mtrl-sys-color-surface-container-high);
+}
+
+.profile-session-row__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-session-row__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.profile-session-row__desc {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.profile-session-row .inline-post-form {
+  flex-shrink: 0;
+}
+
+@media (max-width: 380px) {
+  .profile-session-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .profile-session-row .inline-post-form {
+    justify-content: flex-end;
+  }
+}

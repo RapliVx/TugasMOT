@@ -6,13 +6,82 @@ $email     = (string) ($user['email'] ?? session()->get('user_email') ?? '');
 $role      = (string) ($user['role'] ?? session()->get('role') ?? 'user');
 $badgeText = $role === 'admin' ? 'Pengurus' : 'Anggota';
 $badgeIcon = $role === 'admin' ? 'admin_panel_settings' : 'badge';
+
+$infoRows = [
+    [
+        'modifier' => 'email',
+        'icon'     => 'mail',
+        'label'    => 'Email',
+        'value'    => $email,
+    ],
+    [
+        'modifier' => 'login',
+        'icon'     => 'login',
+        'label'    => 'Terakhir masuk',
+        'value'    => format_id_datetime($user['last_login_at'] ?? null),
+    ],
+    [
+        'modifier' => 'joined',
+        'icon'     => 'calendar_month',
+        'label'    => 'Bergabung',
+        'value'    => format_id_datetime($user['created_at'] ?? null),
+    ],
+];
+
+$activityTiles = $role === 'admin'
+    ? [
+        [
+            'href'     => base_url('admin/monitor'),
+            'icon'     => 'assignment',
+            'value'    => (int) ($stats['total_tasks'] ?? 0),
+            'label'    => 'Total tugas',
+            'modifier' => 'info',
+        ],
+        [
+            'href'     => base_url('admin/monitor?status=pending'),
+            'icon'     => 'schedule',
+            'value'    => (int) ($stats['pending_queue'] ?? 0),
+            'label'    => 'Antrean pending',
+            'modifier' => (int) ($stats['pending_queue'] ?? 0) > 0 ? 'attention' : 'pending',
+        ],
+        [
+            'href'     => base_url('admin/monitor'),
+            'icon'     => 'fact_check',
+            'value'    => (int) ($stats['verified_by_me'] ?? 0),
+            'label'    => 'Diverifikasi Anda',
+            'modifier' => 'approved',
+        ],
+    ]
+    : [
+        [
+            'href'     => base_url('tasks?status=pending'),
+            'icon'     => 'schedule',
+            'value'    => (int) ($stats['pending'] ?? 0),
+            'label'    => 'Pending',
+            'modifier' => 'pending',
+        ],
+        [
+            'href'     => base_url('tasks?status=approved'),
+            'icon'     => 'check_circle',
+            'value'    => (int) ($stats['approved'] ?? 0),
+            'label'    => 'Disetujui',
+            'modifier' => 'approved',
+        ],
+        [
+            'href'     => base_url('tasks?status=revision'),
+            'icon'     => 'edit_note',
+            'value'    => (int) ($stats['revision'] ?? 0),
+            'label'    => 'Perlu revisi',
+            'modifier' => (int) ($stats['revision'] ?? 0) > 0 ? 'attention' : '',
+        ],
+    ];
 ?>
 
 <?= $this->section('content') ?>
-<section class="page-intro">
-    <h1 class="page-title">Profil Akun</h1>
-    <p class="page-subtitle">Identitas akun, ringkasan aktivitas, dan sesi login.</p>
-</section>
+<?= ui_component('components/page_intro', [
+    'title'    => 'Profil Akun',
+    'subtitle' => 'Identitas akun, ringkasan aktivitas, dan sesi login.',
+]) ?>
 
 <section class="profile-stack" aria-label="Identitas akun">
     <div class="profile-hero">
@@ -26,27 +95,9 @@ $badgeIcon = $role === 'admin' ? 'admin_panel_settings' : 'badge';
         </div>
     </div>
 
-    <div class="profile-info-row profile-info-row--email">
-        <span class="profile-info-row__icon"><span class="material-symbols-outlined" aria-hidden="true">mail</span></span>
-        <div class="profile-info-row__text">
-            <span class="profile-info-row__label">Email</span>
-            <span class="profile-info-row__value"><?= esc($email) ?></span>
-        </div>
-    </div>
-    <div class="profile-info-row profile-info-row--login">
-        <span class="profile-info-row__icon"><span class="material-symbols-outlined" aria-hidden="true">login</span></span>
-        <div class="profile-info-row__text">
-            <span class="profile-info-row__label">Terakhir masuk</span>
-            <span class="profile-info-row__value"><?= esc(format_id_datetime($user['last_login_at'] ?? null)) ?></span>
-        </div>
-    </div>
-    <div class="profile-info-row profile-info-row--joined">
-        <span class="profile-info-row__icon"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span></span>
-        <div class="profile-info-row__text">
-            <span class="profile-info-row__label">Bergabung</span>
-            <span class="profile-info-row__value"><?= esc(format_id_datetime($user['created_at'] ?? null)) ?></span>
-        </div>
-    </div>
+    <?php foreach ($infoRows as $row): ?>
+        <?= ui_component('profile/partials/info_row', $row) ?>
+    <?php endforeach; ?>
 </section>
 
 <section class="profile-section" aria-labelledby="profile-activity-title">
@@ -55,43 +106,10 @@ $badgeIcon = $role === 'admin' ? 'admin_panel_settings' : 'badge';
         <h2 id="profile-activity-title" class="profile-section-title">Aktivitas <?= $role === 'admin' ? 'verifikasi' : 'tugas' ?></h2>
     </div>
 
-    <?php if ($role === 'admin'): ?>
-        <div class="status-strip">
-            <a class="status-tile status-tile--info" href="<?= base_url('admin/monitor') ?>">
-                <span class="material-symbols-outlined status-tile__icon" aria-hidden="true">assignment</span>
-                <span class="status-tile__value"><?= esc((string) ($stats['total_tasks'] ?? 0)) ?></span>
-                <span class="status-tile__label">Total tugas</span>
-            </a>
-            <a class="status-tile <?= (int) ($stats['pending_queue'] ?? 0) > 0 ? 'status-tile--attention' : 'status-tile--pending' ?>" href="<?= base_url('admin/monitor?status=pending') ?>">
-                <span class="material-symbols-outlined status-tile__icon" aria-hidden="true">schedule</span>
-                <span class="status-tile__value"><?= esc((string) ($stats['pending_queue'] ?? 0)) ?></span>
-                <span class="status-tile__label">Antrean pending</span>
-            </a>
-            <a class="status-tile status-tile--approved" href="<?= base_url('admin/monitor') ?>">
-                <span class="material-symbols-outlined status-tile__icon" aria-hidden="true">fact_check</span>
-                <span class="status-tile__value"><?= esc((string) ($stats['verified_by_me'] ?? 0)) ?></span>
-                <span class="status-tile__label">Diverifikasi Anda</span>
-            </a>
-        </div>
-    <?php else: ?>
-        <div class="status-strip">
-            <a class="status-tile status-tile--pending" href="<?= base_url('tasks?status=pending') ?>">
-                <span class="material-symbols-outlined status-tile__icon" aria-hidden="true">schedule</span>
-                <span class="status-tile__value"><?= esc((string) ($stats['pending'] ?? 0)) ?></span>
-                <span class="status-tile__label">Pending</span>
-            </a>
-            <a class="status-tile status-tile--approved" href="<?= base_url('tasks?status=approved') ?>">
-                <span class="material-symbols-outlined status-tile__icon" aria-hidden="true">check_circle</span>
-                <span class="status-tile__value"><?= esc((string) ($stats['approved'] ?? 0)) ?></span>
-                <span class="status-tile__label">Disetujui</span>
-            </a>
-            <a class="status-tile <?= (int) ($stats['revision'] ?? 0) > 0 ? 'status-tile--attention' : '' ?>" href="<?= base_url('tasks?status=revision') ?>">
-                <span class="material-symbols-outlined status-tile__icon" aria-hidden="true">edit_note</span>
-                <span class="status-tile__value"><?= esc((string) ($stats['revision'] ?? 0)) ?></span>
-                <span class="status-tile__label">Perlu revisi</span>
-            </a>
-        </div>
-    <?php endif; ?>
+    <?= ui_component('components/status_strip', [
+        'ariaLabel' => 'Ringkasan aktivitas akun',
+        'tiles'     => $activityTiles,
+    ]) ?>
 </section>
 
 <section class="profile-section" aria-labelledby="profile-session-title">
