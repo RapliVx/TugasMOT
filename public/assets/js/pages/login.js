@@ -1,6 +1,7 @@
 import { apiRequest } from '../core/api.js';
+import { preloadForRole } from '../core/preload.js';
 import { appState, navigate } from '../core/state.js';
-import { ref, renderTemplate } from '../core/templates.js';
+import { renderTemplate } from '../core/templates.js';
 import { setFormLoading } from '../modules/dialogs.js';
 import { renderAlertBanner, renderShell } from '../modules/shell.js';
 
@@ -56,6 +57,8 @@ export async function renderLoginPage(url) {
       });
       appState.authenticated = true;
       appState.user = res.user;
+      appState.sessionLoaded = true;
+      preloadForRole(res.user?.role);
       await navigate(res.redirect || '/tasks', { replace: true });
     } catch (err) {
       const errBanner = await renderAlertBanner({

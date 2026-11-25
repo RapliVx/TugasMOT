@@ -1,20 +1,36 @@
 const templateCache = new Map();
+const pendingLoads = new Map();
 
 export async function loadTemplate(relativePath) {
   let template = templateCache.get(relativePath);
   if (!template) {
-    const response = await fetch(`/templates/${relativePath}`, {
-      headers: { Accept: 'text/html' },
-    });
-    if (!response.ok) {
-      throw new Error(`Gagal memuat template ${relativePath} (${response.status})`);
+    let promise = pendingLoads.get(relativePath);
+    if (!promise) {
+      promise = fetch(`/templates/${relativePath}`, {
+        headers: { Accept: 'text/html' },
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error(`Gagal memuat template ${relativePath} (${response.status})`);
+          }
+          const html = await response.text();
+          const tpl = document.createElement('template');
+          tpl.innerHTML = html.trim();
+          templateCache.set(relativePath, tpl);
+          return tpl;
+        })
+        .finally(() => {
+          pendingLoads.delete(relativePath);
+        });
+      pendingLoads.set(relativePath, promise);
     }
-    const html = await response.text();
-    template = document.createElement('template');
-    template.innerHTML = html.trim();
-    templateCache.set(relativePath, template);
+    template = await promise;
   }
   return template.content.cloneNode(true);
+}
+
+export function preloadTemplates(paths) {
+  return Promise.allSettled(paths.map((path) => loadTemplate(path)));
 }
 
 export async function renderTemplate(relativePath, bindFn) {

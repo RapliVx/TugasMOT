@@ -1,7 +1,9 @@
 import { refreshSession } from './core/api.js';
 import { initDevHotReload } from './core/dev-reload.js';
 import { initMaterialComponents } from './core/material.js';
+import { preloadForRole } from './core/preload.js';
 import { appState } from './core/state.js';
+import { preloadTemplates } from './core/templates.js';
 import { initShellActions } from './modules/shell.js';
 import { initThemeToggleDelegation } from './modules/theme.js';
 import { renderAdminMonitorPage } from './pages/admin-monitor.js';
@@ -26,13 +28,21 @@ async function routeTo(href, { replace = false, push = true } = {}) {
   document.getElementById('app-fab-slot').replaceChildren();
   document.getElementById('app-dialogs-slot').replaceChildren();
 
-  try {
-    const session = await refreshSession();
-    appState.authenticated = Boolean(session.authenticated);
-    appState.user = session.user || null;
-  } catch {
-    appState.authenticated = false;
-    appState.user = null;
+  if (!appState.sessionLoaded) {
+    try {
+      preloadTemplates([
+        'components/topbar.html',
+        'components/bottom-nav.html',
+        'components/page-intro.html',
+        'components/alert-banner.html',
+      ]);
+      const session = await refreshSession();
+      preloadForRole(session.authenticated ? session.user?.role : 'guest');
+    } catch {
+      appState.authenticated = false;
+      appState.user = null;
+      appState.sessionLoaded = true;
+    }
   }
 
   const path = url.pathname;
@@ -125,7 +135,7 @@ document.addEventListener('click', (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank') return;
 
   const href = link.getAttribute('href');
-  if (!href || href.startsWith('http') && new URL(href).origin !== window.location.origin) return;
+  if (!href || (href.startsWith('http') && new URL(href).origin !== window.location.origin)) return;
 
   event.preventDefault();
   routeTo(href, { push: true });

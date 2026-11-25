@@ -1,21 +1,31 @@
-import '../../vendor/material/elements/css/index.js';
-import { s_ripple, s_card } from '../../vendor/material/elements/styles.js';
-import {
-  registerStyles,
-  defineButton,
-  defineCard,
-  defineChips,
-  defineDialog,
-  defineExtendedFab,
-  defineIconButton,
-  defineNavigationBar,
-  defineProgress,
-  defineRadios,
-  defineSelect,
-  defineSnackbar,
-  defineTextField,
-  defineTopAppBar,
-} from '../../vendor/material/elements/index.js';
+import '../../vendor/material/elements/css/top-app-bar.js';
+import '../../vendor/material/elements/css/navigation-bar.js';
+import '../../vendor/material/elements/css/button.js';
+import '../../vendor/material/elements/css/icon-button.js';
+import '../../vendor/material/elements/css/extended-fab.js';
+import '../../vendor/material/elements/css/card.js';
+import '../../vendor/material/elements/css/chips.js';
+import '../../vendor/material/elements/css/dialog.js';
+import '../../vendor/material/elements/css/progress.js';
+import '../../vendor/material/elements/css/radios.js';
+import '../../vendor/material/elements/css/select.js';
+import '../../vendor/material/elements/css/snackbar.js';
+import '../../vendor/material/elements/css/text-field.js';
+
+import { registerStyles, s_ripple, s_card } from '../../vendor/material/elements/styles.js';
+import { defineTopAppBar } from '../../vendor/material/elements/top-app-bar.js';
+import { defineNavigationBar } from '../../vendor/material/elements/navigation-bar.js';
+import { defineButton } from '../../vendor/material/elements/button.js';
+import { defineIconButton } from '../../vendor/material/elements/icon-button.js';
+import { defineExtendedFab } from '../../vendor/material/elements/extended-fab.js';
+import { defineCard } from '../../vendor/material/elements/card.js';
+import { defineChips } from '../../vendor/material/elements/chips.js';
+import { defineDialog } from '../../vendor/material/elements/dialog.js';
+import { defineProgress } from '../../vendor/material/elements/progress.js';
+import { defineRadios } from '../../vendor/material/elements/radios.js';
+import { defineSelect } from '../../vendor/material/elements/select.js';
+import { defineSnackbar } from '../../vendor/material/elements/snackbar.js';
+import { defineTextField } from '../../vendor/material/elements/text-field.js';
 
 const shadowIconCss = `
 .material-symbols-outlined {

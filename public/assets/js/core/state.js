@@ -1,6 +1,7 @@
 export const appState = {
   user: null,
   authenticated: false,
+  sessionLoaded: false,
   flash: null,
   navigator: null,
 };

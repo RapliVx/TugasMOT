@@ -1,8 +1,14 @@
+import { appState, navigate, setFlash } from './state.js';
+
 let csrfState = {
   name: 'csrf_tugasmot',
   hash: '',
   header: 'X-CSRF-TOKEN',
 };
+
+const responseCache = new Map();
+const inflightRequests = new Map();
+const CACHE_TTL_MS = 30_000;
 
 export function updateCsrf(csrf) {
   if (csrf && typeof csrf.hash === 'string' && csrf.hash !== '') {
@@ -11,6 +17,27 @@ export function updateCsrf(csrf) {
       hash: csrf.hash,
       header: csrf.header || csrfState.header,
     };
+  }
+}
+
+export function getCachedResponse(url) {
+  const entry = responseCache.get(url);
+  if (!entry) return null;
+  return {
+    data: entry.data,
+    isFresh: Date.now() - entry.timestamp < CACHE_TTL_MS,
+  };
+}
+
+export function invalidateApiCache(prefix = '') {
+  if (!prefix) {
+    responseCache.clear();
+    return;
+  }
+  for (const key of responseCache.keys()) {
+    if (key.startsWith(prefix)) {
+      responseCache.delete(key);
+    }
   }
 }
 
@@ -24,59 +51,103 @@ export async function refreshSession() {
   });
   const data = await response.json();
   updateCsrf(data.csrf);
+  appState.authenticated = Boolean(data.authenticated);
+  appState.user = data.user || null;
+  appState.sessionLoaded = true;
   return data;
 }
 
 export async function apiRequest(url, options = {}, retriedCsrf = false) {
   const method = (options.method || 'GET').toUpperCase();
-  const headers = new Headers(options.headers || {});
-  headers.set('Accept', 'application/json');
-  headers.set('X-Requested-With', 'XMLHttpRequest');
+  const isGet = method === 'GET';
 
-  let body = options.body;
-  if (body && !(body instanceof FormData) && typeof body === 'object') {
-    headers.set('Content-Type', 'application/json');
-    body = JSON.stringify(body);
+  if (isGet && !options.skipDedup && inflightRequests.has(url)) {
+    return inflightRequests.get(url);
   }
 
-  if (method !== 'GET' && method !== 'HEAD') {
-    if (!csrfState.hash) {
+  const run = async () => {
+    const headers = new Headers(options.headers || {});
+    headers.set('Accept', 'application/json');
+    headers.set('X-Requested-With', 'XMLHttpRequest');
+
+    let body = options.body;
+    if (body && !(body instanceof FormData) && typeof body === 'object') {
+      headers.set('Content-Type', 'application/json');
+      body = JSON.stringify(body);
+    }
+
+    if (!isGet && method !== 'HEAD') {
+      if (!csrfState.hash) {
+        await refreshSession();
+      }
+      if (csrfState.hash) {
+        headers.set(csrfState.header, csrfState.hash);
+      }
+    }
+
+    const response = await fetch(url, {
+      ...options,
+      method,
+      headers,
+      body,
+      credentials: 'same-origin',
+    });
+
+    let data = null;
+    const contentType = response.headers.get('Content-Type') || '';
+    if (contentType.includes('application/json')) {
+      data = await response.json().catch(() => null);
+    }
+
+    if (data?.csrf) {
+      updateCsrf(data.csrf);
+    }
+
+    if (response.status === 401 && data?.code === 'UNAUTHENTICATED') {
+      appState.authenticated = false;
+      appState.user = null;
+      appState.sessionLoaded = true;
+      invalidateApiCache();
+      setFlash('error', data.message || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
+      await navigate('/login', { replace: true });
+    }
+
+    if (response.status === 403 && !retriedCsrf && (!data || !data.code)) {
       await refreshSession();
+      return apiRequest(url, options, true);
     }
-    if (csrfState.hash) {
-      headers.set(csrfState.header, csrfState.hash);
+
+    if (!response.ok) {
+      const err = new Error(data?.message || `Permintaan gagal (${response.status})`);
+      err.status = response.status;
+      err.data = data;
+      throw err;
     }
+
+    if (isGet && !options.noCache) {
+      responseCache.set(url, { data, timestamp: Date.now() });
+    } else if (!isGet) {
+      invalidateApiCache();
+    }
+
+    return data;
+  };
+
+  if (isGet && !options.skipDedup) {
+    const promise = run().finally(() => {
+      inflightRequests.delete(url);
+    });
+    inflightRequests.set(url, promise);
+    return promise;
   }
 
-  const response = await fetch(url, {
-    ...options,
-    method,
-    headers,
-    body,
-    credentials: 'same-origin',
-  });
+  return run();
+}
 
-  let data = null;
-  const contentType = response.headers.get('Content-Type') || '';
-  if (contentType.includes('application/json')) {
-    data = await response.json().catch(() => null);
+export function prefetchApi(url) {
+  const cached = getCachedResponse(url);
+  if (cached?.isFresh) {
+    return Promise.resolve(cached.data);
   }
-
-  if (data?.csrf) {
-    updateCsrf(data.csrf);
-  }
-
-  if (response.status === 403 && !retriedCsrf && (!data || !data.code)) {
-    await refreshSession();
-    return apiRequest(url, options, true);
-  }
-
-  if (!response.ok) {
-    const err = new Error(data?.message || `Permintaan gagal (${response.status})`);
-    err.status = response.status;
-    err.data = data;
-    throw err;
-  }
-
-  return data;
+  return apiRequest(url).catch(() => null);
 }

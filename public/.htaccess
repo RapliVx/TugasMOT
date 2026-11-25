@@ -48,9 +48,12 @@ Options -Indexes
 ServerSignature Off
 # Disable server signature end
 
-# Ensure edits to static HTML templates, CSS, and JS reflect immediately on refresh
+# Cache third-party vendor library files; keep app HTML/CSS/JS fresh on refresh
 <IfModule mod_headers.c>
-	<FilesMatch "\.(html|css|js)$">
+	<If "%{REQUEST_URI} =~ m#^/assets/vendor/#">
+		Header set Cache-Control "public, max-age=604800, immutable"
+	</If>
+	<ElseIf "%{REQUEST_URI} =~ m#\.(html|css|js)$#">
 		Header set Cache-Control "no-cache, must-revalidate"
-	</FilesMatch>
+	</ElseIf>
 </IfModule>

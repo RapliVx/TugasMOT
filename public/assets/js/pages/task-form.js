@@ -1,4 +1,4 @@
-import { apiRequest } from '../core/api.js';
+import { apiRequest, getCachedResponse } from '../core/api.js';
 import { navigate, setFlash } from '../core/state.js';
 import { ref, renderTemplate } from '../core/templates.js';
 import { initExternalSubmitButtons, setFormLoading } from '../modules/dialogs.js';
@@ -49,10 +49,7 @@ export async function renderTaskFormPage(taskId = null) {
 
   if (isEdit) {
     submitBtn.textContent = 'Simpan Perubahan';
-    try {
-      const res = await apiRequest(`/api/tasks/${taskId}`);
-      const task = res.task;
-
+    const populateEditTask = async (task) => {
       titleField.value = task.title || '';
       descField.value = task.description || '';
       completedInput.value = task.completed_at_input || currentLocalDatetimeInput();
@@ -86,10 +83,21 @@ export async function renderTaskFormPage(taskId = null) {
         });
         revisionSlot.replaceChildren(banner);
       }
-    } catch (err) {
-      setFlash('error', err.message || 'Tugas tidak ditemukan atau tidak dapat diubah.');
-      await navigate('/tasks', { replace: true });
-      return;
+    };
+
+    const cachedList = getCachedResponse('/api/tasks');
+    const cachedTask = cachedList?.data?.tasks?.find((t) => Number(t.id) === Number(taskId));
+    if (cachedTask && cachedTask.status !== 'approved') {
+      await populateEditTask(cachedTask);
+    } else {
+      try {
+        const res = await apiRequest(`/api/tasks/${taskId}`);
+        await populateEditTask(res.task);
+      } catch (err) {
+        setFlash('error', err.message || 'Tugas tidak ditemukan atau tidak dapat diubah.');
+        await navigate('/tasks', { replace: true });
+        return;
+      }
     }
   } else {
     completedInput.value = currentLocalDatetimeInput();

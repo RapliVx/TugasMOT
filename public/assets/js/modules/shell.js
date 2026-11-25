@@ -1,7 +1,10 @@
-import { apiRequest } from '../core/api.js';
+import { apiRequest, invalidateApiCache } from '../core/api.js';
+import { prefetchRoute } from '../core/preload.js';
 import { appState, consumeFlash, navigate, setFlash } from '../core/state.js';
 import { ref, renderTemplate } from '../core/templates.js';
 import { syncThemeControls } from './theme.js';
+
+let mountedShellKey = null;
 
 export async function renderAlertBanner({ variant = 'info', icon = 'info', message = '', htmlNode = null }) {
   return renderTemplate('components/alert-banner.html', (frag) => {
@@ -43,62 +46,87 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
   const bottomNavSlot = document.getElementById('app-bottom-nav-slot');
   const flashSlot = document.getElementById('flash-slot');
 
-  const isAuth = appState.authenticated && appState.user;
-  const role = appState.user?.role || '';
+  const isAuth = Boolean(appState.authenticated && appState.user);
+  const role = isAuth ? appState.user.role : 'guest';
   const homePath = isAuth ? (role === 'admin' ? '/admin/monitor' : '/tasks') : '/login';
 
   mainEl.className = `app-main ${isAuth ? (hasFab ? 'app-main--has-fab' : '') : 'app-main--guest'}`.trim();
 
-  const topbarFrag = await renderTemplate('components/topbar.html', (f) => {
-    const homeLink = ref(f, 'home-link');
-    const titleEl = ref(f, 'page-title');
-    const logoutBtn = f.getElementById('topbar-logout-btn');
+  if (mountedShellKey !== role) {
+    mountedShellKey = role;
 
-    homeLink.setAttribute('href', homePath);
-    if (isAuth && pageTitle) {
-      titleEl.textContent = pageTitle;
-      titleEl.hidden = false;
-    }
-    logoutBtn.hidden = !isAuth;
-  });
-  topbarSlot.replaceChildren(topbarFrag);
-  syncThemeControls(topbarSlot);
+    const topbarFrag = await renderTemplate('components/topbar.html', (f) => {
+      const homeLink = ref(f, 'home-link');
+      const titleEl = ref(f, 'page-title');
+      const logoutBtn = f.getElementById('topbar-logout-btn');
 
-  if (isAuth) {
-    const qs = exportQuery ? `?${exportQuery}` : '';
-    const navItems = role === 'admin'
-      ? [
-          { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Monitoring', spa: true },
-          { value: 'export', href: `/admin/monitor/export${qs}`, icon: 'download', label: 'Export', spa: false },
-          { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
-        ]
-      : [
-          { value: 'tasks', href: '/tasks', icon: 'task_alt', label: 'Tugas Saya', spa: true },
-          { value: 'create', href: '/tasks/create', icon: 'add_circle', label: 'Setor Tugas', spa: true },
-          { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
-        ];
-
-    const navFrag = await renderTemplate('components/bottom-nav.html', (f) => {
-      const bar = ref(f, 'nav-bar');
-      bar.setAttribute('value', activeNav);
-      navItems.forEach((item) => {
-        const el = document.createElement('m-navigation-bar-item');
-        el.setAttribute('value', item.value);
-        el.setAttribute('href', item.href);
-        if (item.spa) {
-          el.setAttribute('data-nav-href', item.href);
-        }
-        el.setAttribute('icon', `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`);
-        if (item.value !== 'export') {
-          el.setAttribute('selected-icon', `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`);
-        }
-        el.textContent = item.label;
-        bar.appendChild(el);
-      });
+      homeLink.setAttribute('href', homePath);
+      if (isAuth && pageTitle) {
+        titleEl.textContent = pageTitle;
+        titleEl.hidden = false;
+      }
+      logoutBtn.hidden = !isAuth;
     });
-    bottomNavSlot.replaceChildren(navFrag);
+    topbarSlot.replaceChildren(topbarFrag);
+    syncThemeControls(topbarSlot);
+
+    if (isAuth) {
+      const qs = exportQuery ? `?${exportQuery}` : '';
+      const navItems = role === 'admin'
+        ? [
+            { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Monitoring', spa: true },
+            { value: 'export', href: `/admin/monitor/export${qs}`, icon: 'download', label: 'Export', spa: false },
+            { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
+          ]
+        : [
+            { value: 'tasks', href: '/tasks', icon: 'task_alt', label: 'Tugas Saya', spa: true },
+            { value: 'create', href: '/tasks/create', icon: 'add_circle', label: 'Setor Tugas', spa: true },
+            { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
+          ];
+
+      const navFrag = await renderTemplate('components/bottom-nav.html', (f) => {
+        const bar = ref(f, 'nav-bar');
+        bar.setAttribute('value', activeNav);
+        navItems.forEach((item) => {
+          const el = document.createElement('m-navigation-bar-item');
+          el.setAttribute('value', item.value);
+          el.setAttribute('href', item.href);
+          if (item.spa) {
+            el.setAttribute('data-nav-href', item.href);
+          }
+          el.setAttribute('icon', `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`);
+          if (item.value !== 'export') {
+            el.setAttribute('selected-icon', `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`);
+          }
+          el.textContent = item.label;
+          bar.appendChild(el);
+        });
+      });
+      bottomNavSlot.replaceChildren(navFrag);
+    } else {
+      bottomNavSlot.replaceChildren();
+    }
   } else {
-    bottomNavSlot.replaceChildren();
+    const titleEl = topbarSlot.querySelector('[data-ref="page-title"]');
+    if (titleEl) {
+      titleEl.textContent = isAuth && pageTitle ? pageTitle : '';
+      titleEl.hidden = !(isAuth && pageTitle);
+    }
+
+    const navBar = bottomNavSlot.querySelector('[data-ref="nav-bar"]');
+    if (navBar) {
+      navBar.setAttribute('value', activeNav);
+      if ('value' in navBar) {
+        navBar.value = activeNav;
+      }
+    }
+
+    if (role === 'admin') {
+      const exportItem = bottomNavSlot.querySelector('m-navigation-bar-item[value="export"]');
+      if (exportItem) {
+        exportItem.setAttribute('href', `/admin/monitor/export${exportQuery ? `?${exportQuery}` : ''}`);
+      }
+    }
   }
 
   await flushFlashMessages(flashSlot);
@@ -142,6 +170,9 @@ export function initShellActions() {
       const res = await apiRequest('/api/auth/logout', { method: 'POST' });
       appState.authenticated = false;
       appState.user = null;
+      appState.sessionLoaded = true;
+      mountedShellKey = null;
+      invalidateApiCache();
       await navigate(res.redirect || '/login?keluar=1', { replace: true });
     } catch (err) {
       setFlash('error', err.message || 'Gagal keluar dari akun.');
@@ -160,4 +191,12 @@ export function initShellActions() {
       navigate(href);
     }
   });
+
+  const handlePrefetch = (event) => {
+    const target = event.target.closest('[data-nav-href]');
+    if (!target) return;
+    prefetchRoute(target.getAttribute('data-nav-href'));
+  };
+  document.addEventListener('pointerenter', handlePrefetch, true);
+  document.addEventListener('focusin', handlePrefetch);
 }
