@@ -305,13 +305,13 @@ m-dialog::part(content) {
   display: block;
 }
 
-@media (min-width: 840px) {
-  .form-surface {
+@media (min-width: 720px) {
+  html[data-device="desktop"] .form-surface {
     max-width: 720px;
     padding: 28px;
   }
 
-  m-dialog::part(dialog) {
+  html[data-device="desktop"] m-dialog::part(dialog) {
     width: min(560px, calc(100vw - 48px));
   }
 }

@@ -191,20 +191,20 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   pointer-events: auto;
 }
 
-/* Desktop Side Navigation Rail (hidden on mobile < 840px) */
+/* Desktop Side Navigation Rail (hidden on mobile device or narrow viewport < 720px) */
 .app-side-nav {
   display: none;
 }
 
-@media (min-width: 840px) {
-  .app-shell {
+@media (min-width: 720px) {
+  html[data-device="desktop"] .app-shell {
     width: 100%;
     max-width: none;
     border-inline: none;
     box-shadow: none;
   }
 
-  .app-shell--auth {
+  html[data-device="desktop"] .app-shell--auth {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
     grid-template-rows: 64px minmax(0, 1fr);
@@ -214,7 +214,7 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     align-items: start;
   }
 
-  .app-shell--auth #app-topbar-slot {
+  html[data-device="desktop"] .app-shell--auth #app-topbar-slot {
     grid-area: topbar;
     position: sticky;
     top: 0;
@@ -222,7 +222,7 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     border-bottom: 1px solid var(--mtrl-sys-color-outline-variant);
   }
 
-  .app-shell--auth #app-bottom-nav-slot {
+  html[data-device="desktop"] .app-shell--auth #app-nav-slot {
     grid-area: sidenav;
     position: sticky;
     top: 64px;
@@ -231,16 +231,16 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     background-color: var(--mtrl-sys-color-surface-container-low);
   }
 
-  .app-shell--auth #main-content {
+  html[data-device="desktop"] .app-shell--auth #main-content {
     grid-area: main;
     min-height: calc(100dvh - 64px);
   }
 
-  .app-bottom-nav {
+  html[data-device="desktop"] .app-bottom-nav {
     display: none;
   }
 
-  .app-side-nav {
+  html[data-device="desktop"] .app-side-nav {
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -249,7 +249,7 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     overflow-y: auto;
   }
 
-  .app-side-nav__user {
+  html[data-device="desktop"] .app-side-nav__user {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -258,14 +258,14 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     background-color: var(--mtrl-sys-color-surface-container);
   }
 
-  .app-side-nav__user-meta {
+  html[data-device="desktop"] .app-side-nav__user-meta {
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
   }
 
-  .app-side-nav__user-name {
+  html[data-device="desktop"] .app-side-nav__user-name {
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--mtrl-sys-color-on-surface);
@@ -274,19 +274,19 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     text-overflow: ellipsis;
   }
 
-  .app-side-nav__user-role {
+  html[data-device="desktop"] .app-side-nav__user-role {
     font-size: 0.75rem;
     font-weight: 500;
     color: var(--mtrl-sys-color-on-surface-variant);
   }
 
-  .app-side-nav__list {
+  html[data-device="desktop"] .app-side-nav__list {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
 
-  .side-nav-item {
+  html[data-device="desktop"] .side-nav-item {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -306,32 +306,32 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1);
   }
 
-  .side-nav-item:hover {
+  html[data-device="desktop"] .side-nav-item:hover {
     background-color: var(--mtrl-sys-color-surface-container-high);
     color: var(--mtrl-sys-color-on-surface);
   }
 
-  .side-nav-item.is-active {
+  html[data-device="desktop"] .side-nav-item.is-active {
     background-color: var(--mtrl-sys-color-secondary-container);
     color: var(--mtrl-sys-color-on-secondary-container);
     font-weight: 700;
   }
 
-  .side-nav-item .material-symbols-outlined {
+  html[data-device="desktop"] .side-nav-item .material-symbols-outlined {
     font-size: 22px;
     flex-shrink: 0;
   }
 
-  .app-main {
+  html[data-device="desktop"] .app-main {
     padding: 28px 32px 64px;
     gap: 22px;
   }
 
-  .app-main--has-fab {
+  html[data-device="desktop"] .app-main--has-fab {
     padding-bottom: 104px;
   }
 
-  .fab-anchor {
+  html[data-device="desktop"] .fab-anchor {
     bottom: 28px;
     right: 28px;
     left: auto;
