@@ -48,7 +48,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
   const shellEl = document.querySelector('.app-shell');
   const topbarSlot = document.getElementById('app-topbar-slot');
   const mainEl = document.getElementById('main-content');
-  const bottomNavSlot = document.getElementById('app-bottom-nav-slot');
+  const navSlot = document.getElementById('app-nav-slot');
   const flashSlot = document.getElementById('flash-slot');
 
   const isAuth = Boolean(appState.authenticated && appState.user);
@@ -83,7 +83,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       const navItems = role === 'admin'
         ? [
             { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Monitoring', spa: true },
-            { value: 'export', href: `/admin/monitor/export${qs}`, icon: 'download', label: 'Export', spa: false },
+            { value: 'export', href: `/admin/monitor/export${qs}`, icon: 'download', label: 'Ekspor', spa: false },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ]
         : [
@@ -94,7 +94,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
 
       const navRoutes = Object.fromEntries(navItems.filter((i) => i.spa).map((i) => [i.value, i.href]));
 
-      const navFrag = await renderTemplate('components/bottom-nav.html', (f) => {
+      const navFrag = await renderTemplate('components/app-nav.html', (f) => {
         const bar = ref(f, 'nav-bar');
         bar.setAttribute('value', activeNav);
         navItems.forEach((item) => {
@@ -133,6 +133,16 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
         ref(f, 'side-role').textContent = role === 'admin' ? 'Pengurus' : 'Anggota';
 
         const sideList = ref(f, 'side-list');
+        const createSideNavContent = (iconName, labelText) => {
+          const iconEl = document.createElement('span');
+          iconEl.className = 'material-symbols-outlined';
+          iconEl.setAttribute('aria-hidden', 'true');
+          iconEl.textContent = iconName;
+          const labelEl = document.createElement('span');
+          labelEl.textContent = labelText;
+          return [iconEl, labelEl];
+        };
+
         navItems.forEach((item) => {
           const isCurrent = item.value === activeNav;
           if (item.spa) {
@@ -142,21 +152,21 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             btn.setAttribute('data-nav-value', item.value);
             btn.setAttribute('data-nav-href', item.href);
             if (isCurrent) btn.setAttribute('aria-current', 'page');
-            btn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span><span>${item.label}</span>`;
+            btn.append(...createSideNavContent(item.icon, item.label));
             sideList.appendChild(btn);
           } else {
             const link = document.createElement('a');
             link.className = 'side-nav-item';
             link.setAttribute('data-nav-value', item.value);
             link.setAttribute('href', item.href);
-            link.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span><span>${item.label}</span>`;
+            link.append(...createSideNavContent(item.icon, item.label));
             sideList.appendChild(link);
           }
         });
       });
-      bottomNavSlot.replaceChildren(navFrag);
+      navSlot.replaceChildren(navFrag);
     } else {
-      bottomNavSlot.replaceChildren();
+      navSlot.replaceChildren();
     }
   } else {
     const titleEl = topbarSlot.querySelector('[data-ref="page-title"]');
@@ -165,7 +175,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       titleEl.hidden = !(isAuth && pageTitle);
     }
 
-    const navBar = bottomNavSlot.querySelector('[data-ref="nav-bar"]');
+    const navBar = navSlot.querySelector('[data-ref="nav-bar"]');
     if (navBar) {
       navBar.setAttribute('value', activeNav);
       if ('value' in navBar) {
@@ -173,7 +183,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       }
     }
 
-    bottomNavSlot.querySelectorAll('.side-nav-item[data-nav-value]').forEach((el) => {
+    navSlot.querySelectorAll('.side-nav-item[data-nav-value]').forEach((el) => {
       const isCurrent = el.getAttribute('data-nav-value') === activeNav;
       el.classList.toggle('is-active', isCurrent);
       if (isCurrent) {
@@ -185,11 +195,11 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
 
     if (role === 'admin') {
       const exportQs = exportQuery ? `?${exportQuery}` : '';
-      const exportItem = bottomNavSlot.querySelector('m-navigation-bar-item[value="export"]');
+      const exportItem = navSlot.querySelector('m-navigation-bar-item[value="export"]');
       if (exportItem) {
         exportItem.setAttribute('href', `/admin/monitor/export${exportQs}`);
       }
-      const sideExport = bottomNavSlot.querySelector('.side-nav-item[data-nav-value="export"]');
+      const sideExport = navSlot.querySelector('.side-nav-item[data-nav-value="export"]');
       if (sideExport) {
         sideExport.setAttribute('href', `/admin/monitor/export${exportQs}`);
       }

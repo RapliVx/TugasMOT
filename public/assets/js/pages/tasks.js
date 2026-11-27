@@ -129,8 +129,11 @@ export async function renderTasksPage(panel, url) {
 
     const applyFilter = async (href, push = true) => {
       const nextUrl = new URL(href, window.location.origin);
+      const nextTarget = nextUrl.pathname + nextUrl.search;
+      const currentTarget = window.location.pathname + window.location.search;
       if (push) {
-        window.history.pushState({}, '', nextUrl.pathname + nextUrl.search);
+        if (nextTarget === currentTarget) return;
+        window.history.pushState({}, '', nextTarget);
       }
       await loadData(nextUrl.searchParams.get('status'));
     };
@@ -149,12 +152,7 @@ export async function renderTasksPage(panel, url) {
     });
 
     panel.addEventListener('click', (event) => {
-      const chip = event.target.closest('m-chip[data-href]');
-      if (chip) {
-        event.preventDefault();
-        applyFilter(chip.getAttribute('data-href'));
-        return;
-      }
+      if (!(event.target instanceof Element)) return;
 
       const tile = event.target.closest('.status-strip a[href]');
       if (tile) {

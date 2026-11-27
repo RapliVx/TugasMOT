@@ -84,12 +84,16 @@ export function setupFilterDialog(dialogEl, { members, filters, onApply, onReset
   bindDialogCloser(dialog);
   initExternalSubmitButtons(dialog);
 
-  members.forEach((member) => {
-    const opt = document.createElement('m-select-option');
-    opt.setAttribute('value', String(member.id));
-    opt.textContent = member.name;
-    memberSelect.appendChild(opt);
-  });
+  const renderMemberOptions = (nextMembers = []) => {
+    memberSelect.querySelectorAll('m-select-option:not([value=""])').forEach((opt) => opt.remove());
+    nextMembers.forEach((member) => {
+      const opt = document.createElement('m-select-option');
+      opt.setAttribute('value', String(member.id));
+      opt.textContent = member.name;
+      memberSelect.appendChild(opt);
+    });
+  };
+  renderMemberOptions(members);
 
   const syncInputs = (nextFilters) => {
     memberSelect.value = nextFilters.user_id ? String(nextFilters.user_id) : '';
@@ -113,7 +117,10 @@ export function setupFilterDialog(dialogEl, { members, filters, onApply, onReset
     await onReset();
   });
 
-  return (nextFilters) => {
+  return (nextFilters, nextMembers = null) => {
+    if (Array.isArray(nextMembers)) {
+      renderMemberOptions(nextMembers);
+    }
     syncInputs(nextFilters);
     dialog.show();
   };

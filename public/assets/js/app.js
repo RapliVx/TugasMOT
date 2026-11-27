@@ -60,7 +60,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
     try {
       preloadTemplates([
         'components/topbar.html',
-        'components/bottom-nav.html',
+        'components/app-nav.html',
         'components/page-intro.html',
         'components/alert-banner.html',
       ]);
@@ -158,6 +158,7 @@ initShellActions();
 initDevHotReload();
 
 document.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return;
   const link = event.target.closest('a[data-link]');
   if (!link) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank') return;

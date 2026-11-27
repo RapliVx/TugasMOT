@@ -3,7 +3,7 @@ import { preloadTemplates } from './templates.js';
 
 const SHARED_TEMPLATES = [
   'components/topbar.html',
-  'components/bottom-nav.html',
+  'components/app-nav.html',
   'components/alert-banner.html',
   'components/page-intro.html',
   'components/status-tile.html',
