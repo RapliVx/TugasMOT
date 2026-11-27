@@ -16,24 +16,6 @@
   }
 }
 
-/* Cross-document MPA View Transitions so topbar and bottom nav stay steady between pages */
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(app-topbar),
-::view-transition-new(app-topbar),
-::view-transition-old(app-bottom-nav),
-::view-transition-new(app-bottom-nav) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 120ms;
-}
-
 /* Sticky Top App Bar (reserve 64px because .mtrl-top-app-bar is position:absolute inside shadow DOM) */
 .app-topbar {
   position: sticky;
@@ -43,7 +25,6 @@
   min-height: 64px;
   flex-shrink: 0;
   background-color: var(--mtrl-sys-color-surface-container);
-  view-transition-name: app-topbar;
 }
 
 .app-topbar m-top-app-bar {
@@ -169,7 +150,6 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   background-color: var(--mtrl-sys-color-surface-container);
   border-top: 1px solid var(--mtrl-sys-color-outline-variant);
   padding-bottom: env(safe-area-inset-bottom);
-  view-transition-name: app-bottom-nav;
 }
 
 /* FAB positioned inside 480px shell above bottom bar */

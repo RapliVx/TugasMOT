@@ -2,7 +2,7 @@ import { apiRequest } from '../core/api.js';
 import { setFlash } from '../core/state.js';
 import { flushFlashMessages } from './shell.js';
 
-export function bindDialogCloser(dialog) {
+function bindDialogCloser(dialog) {
   dialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (typeof dialog.close === 'function') dialog.close();

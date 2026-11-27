@@ -10,7 +10,7 @@ const responseCache = new Map();
 const inflightRequests = new Map();
 const CACHE_TTL_MS = 30_000;
 
-export function updateCsrf(csrf) {
+function updateCsrf(csrf) {
   if (csrf && typeof csrf.hash === 'string' && csrf.hash !== '') {
     csrfState = {
       name: csrf.name || csrfState.name,

@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
  */
 abstract class BaseController extends Controller
 {
-    protected $helpers = ['url', 'form', 'tugasmot'];
+    protected $helpers = ['url', 'tugasmot'];
 
     /**
      * @param CLIRequest|IncomingRequest $request

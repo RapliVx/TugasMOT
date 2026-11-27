@@ -68,5 +68,4 @@
   }
 
   applyDeviceDataset();
-  window.__detectTugasMotDevice = applyDeviceDataset;
 })();

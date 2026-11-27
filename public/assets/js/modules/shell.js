@@ -6,10 +6,6 @@ import { syncThemeControls } from './theme.js';
 
 let mountedShellKey = null;
 
-export function resetShellMount() {
-  mountedShellKey = null;
-}
-
 export async function renderAlertBanner({ variant = 'info', icon = 'info', message = '', htmlNode = null }) {
   return renderTemplate('components/alert-banner.html', (frag) => {
     const banner = ref(frag, 'banner');
