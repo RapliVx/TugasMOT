@@ -1,4 +1,4 @@
-import { apiRequest, invalidateApiCache } from '../core/api.js';
+import { apiRequest, invalidateApiCache, refreshSession } from '../core/api.js';
 import { prefetchRoute } from '../core/preload.js';
 import { appState, consumeFlash, navigate, setFlash } from '../core/state.js';
 import { ref, renderTemplate } from '../core/templates.js';
@@ -228,6 +228,7 @@ export async function flushFlashMessages(flashSlot = document.getElementById('fl
 
 export function initShellActions() {
   document.addEventListener('click', async (event) => {
+    if (!(event.target instanceof Element)) return;
     const logoutBtn = event.target.closest('[data-action="logout"]');
     if (!logoutBtn) return;
 
@@ -241,6 +242,7 @@ export function initShellActions() {
       mountedShellKey = null;
       invalidateApiCache();
       document.getElementById('page-slot')?.replaceChildren();
+      await refreshSession().catch(() => null);
       await navigate(res.redirect || '/login?keluar=1', { replace: true });
     } catch (err) {
       setFlash('error', err.message || 'Gagal keluar dari akun.');
@@ -251,6 +253,7 @@ export function initShellActions() {
   });
 
   document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
     const navTarget = event.target.closest('[data-nav-href]');
     if (!navTarget || navTarget.tagName.toLowerCase() === 'm-navigation-bar-item') return;
     event.preventDefault();
@@ -261,6 +264,7 @@ export function initShellActions() {
   });
 
   const handlePrefetch = (event) => {
+    if (!(event.target instanceof Element)) return;
     const target = event.target.closest('[data-nav-href]');
     if (!target) return;
     prefetchRoute(target.getAttribute('data-nav-href'));

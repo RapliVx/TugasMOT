@@ -89,6 +89,10 @@ export async function renderAdminMonitorPage(panel, url) {
       if (bottomExport) {
         bottomExport.setAttribute('href', `/admin/monitor/export${exportQs}`);
       }
+      const sideExport = document.querySelector('.side-nav-item[data-nav-value="export"]');
+      if (sideExport) {
+        sideExport.setAttribute('href', `/admin/monitor/export${exportQs}`);
+      }
 
       if (!openFilterDialog) {
         openFilterDialog = setupFilterDialog(panel, {

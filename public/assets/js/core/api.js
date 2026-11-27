@@ -112,7 +112,7 @@ export async function apiRequest(url, options = {}, retriedCsrf = false) {
       await navigate('/login', { replace: true });
     }
 
-    if (response.status === 403 && !retriedCsrf && (!data || !data.code)) {
+    if (response.status === 403 && !retriedCsrf && typeof data?.code !== 'string') {
       await refreshSession();
       return apiRequest(url, options, true);
     }

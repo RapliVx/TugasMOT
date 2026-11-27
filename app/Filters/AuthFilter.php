@@ -47,9 +47,10 @@ class AuthFilter implements FilterInterface
         }
 
         $session->set([
-            'user_name'  => $user['name'],
-            'user_email' => $user['email'],
-            'role'       => $user['role'],
+            'user_name'     => $user['name'],
+            'user_username' => $user['username'] ?? '',
+            'user_email'    => $user['email'],
+            'role'          => $user['role'],
         ]);
 
         return null;
