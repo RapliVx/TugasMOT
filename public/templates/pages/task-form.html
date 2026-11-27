@@ -43,24 +43,39 @@
                     <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
                     <span>Lampiran Bukti (Opsional)</span>
                 </label>
-                <a
-                    class="attachment-link"
-                    href="#"
-                    target="_blank"
-                    rel="noopener"
-                    data-ref="current-attachment"
-                    hidden
-                >
-                    <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
-                    <span data-ref="current-attachment-name"></span>
-                </a>
-                <input
-                    id="attachment"
-                    name="attachment"
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.webp,.pdf"
-                    class="native-input native-input--file"
-                >
+                <div class="current-attachment-row" data-ref="current-attachment-wrap" hidden>
+                    <a
+                        class="attachment-link"
+                        href="#"
+                        target="_blank"
+                        rel="noopener"
+                        data-ref="current-attachment"
+                    >
+                        <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+                        <span data-ref="current-attachment-name"></span>
+                    </a>
+                    <label class="remove-attachment-toggle">
+                        <input type="checkbox" name="remove_attachment" value="1" data-ref="remove-attachment-checkbox">
+                        <span>Hapus lampiran saat ini</span>
+                    </label>
+                </div>
+                <div class="file-input-row">
+                    <input
+                        id="attachment"
+                        name="attachment"
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.webp,.pdf"
+                        class="native-input native-input--file"
+                    >
+                    <m-icon-button
+                        type="button"
+                        aria-label="Batalkan berkas terpilih"
+                        title="Batalkan berkas terpilih"
+                        data-ref="clear-file-btn"
+                        icon='<span class="material-symbols-outlined" aria-hidden="true">close</span>'
+                        hidden
+                    ></m-icon-button>
+                </div>
                 <p class="field-hint">Format yang diterima: JPG, PNG, WebP, atau PDF maksimal 5 MB.</p>
                 <p class="field-error" data-ref="attachment-error" hidden></p>
             </div>
@@ -77,7 +92,7 @@
 
             <div class="form-actions">
                 <a class="btn-link btn-link--text" href="/tasks" data-link>Batal</a>
-                <m-button type="button" variant="filled" data-submit-form="task-form" data-ref="submit-btn">Kirim Laporan Tugas</m-button>
+                <m-button type="button" variant="filled" data-submit-form="task-form" data-ref="submit-btn">Kirim Laporan</m-button>
             </div>
         </form>
     </div>

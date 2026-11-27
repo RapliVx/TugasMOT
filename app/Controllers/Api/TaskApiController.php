@@ -154,11 +154,17 @@ class TaskApiController extends BaseApiController
             'completed_at' => $completedAt,
         ];
 
-        $hasNewFile = $attachmentMeta !== null;
+        $hasNewFile       = $attachmentMeta !== null;
+        $removeAttachment = in_array(strtolower((string) $this->inputValue('remove_attachment', '')), ['1', 'true', 'yes'], true);
+
         if ($hasNewFile) {
             $updatePayload['attachment_path'] = $attachmentMeta['path'];
             $updatePayload['attachment_name'] = $attachmentMeta['name'];
             $updatePayload['attachment_mime'] = $attachmentMeta['mime'];
+        } elseif ($removeAttachment) {
+            $updatePayload['attachment_path'] = null;
+            $updatePayload['attachment_name'] = null;
+            $updatePayload['attachment_mime'] = null;
         }
 
         $db       = Database::connect();
@@ -194,7 +200,7 @@ class TaskApiController extends BaseApiController
 
         $db->transCommit();
 
-        if ($hasNewFile && ! empty($task['attachment_path'])) {
+        if (($hasNewFile || $removeAttachment) && ! empty($task['attachment_path'])) {
             remove_task_attachment((string) $task['attachment_path']);
         }
 

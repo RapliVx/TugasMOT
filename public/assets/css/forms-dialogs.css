@@ -106,6 +106,41 @@
   color: var(--mtrl-sys-color-on-primary);
 }
 
+.file-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-input-row .native-input--file {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.current-attachment-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.remove-attachment-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--mtrl-sys-color-error);
+  cursor: pointer;
+}
+
+.remove-attachment-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--mtrl-sys-color-error);
+}
+
 m-text-field,
 m-select {
   width: 100%;
