@@ -32,16 +32,16 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
   - `FileController.php`: Pengiriman berkas lampiran privat (`/files/task/:num`) dengan cek otorisasi.
   - `Api/` (`BaseApiController.php`, `AuthApiController.php`, `TaskApiController.php`, `AdminMonitorApiController.php`, `ProfileApiController.php`): Seluruh endpoint JSON API dengan sinkronisasi token CSRF otomatis.
 - `app/Models/` (`UserModel.php`, `TaskModel.php`, `TaskLogModel.php`): Query database, ringkasan/KPI, verifikasi, hapus, dan audit log (`task_logs`).
-- `app/Helpers/tugasmot_helper.php`: Helper `task_status_meta()`, `format_id_datetime()`, `user_initials()`, `ui_component()`, dan `remove_task_attachment()`.
-- `app/Database/Migrations/` & `app/Database/Seeds/DatabaseSeeder.php`: Skema tabel (`users`, `tasks`, `task_logs`, `ci_sessions`) dan data awal.
+- `app/Helpers/tugasmot_helper.php`: Helper `task_status_meta()`, `format_id_datetime()`, `user_initials()`, dan `remove_task_attachment()`.
+- `app/Database/Migrations/` & `app/Database/Seeds/DatabaseSeeder.php`: Skema tabel (`users`, `tasks`, `task_logs`, `ci_sessions`) dan data awal (termasuk kolom `username` untuk login multi-identifier via email, username, atau nama akun).
 - `public/`
-  - `app.html`: Shell utama aplikasi (`480px`) yang memuat CSS & native ES modules.
-  - `templates/components/`: Template HTML reusable (`topbar.html`, `bottom-nav.html`, `alert-banner.html`, `page-intro.html`, `status-tile.html`, `kpi-card.html`, `task-card.html`, `empty-state.html`, `fab-create.html`, `delete-dialog.html`, `filter-dialog.html`, `verify-dialog.html`, `profile-info-row.html`).
+  - `app.html`: Shell utama aplikasi (`480px` mobile, full-width desktop) yang memuat CSS, slot `#app-nav-slot`, & native ES modules.
+  - `templates/components/`: Template HTML reusable (`topbar.html`, `app-nav.html`, `alert-banner.html`, `page-intro.html`, `status-tile.html`, `kpi-card.html`, `task-card.html`, `empty-state.html`, `fab-create.html`, `delete-dialog.html`, `filter-dialog.html`, `verify-dialog.html`, `profile-info-row.html`).
   - `templates/pages/`: Template HTML halaman (`login.html`, `tasks.html`, `task-form.html`, `admin-monitor.html`, `profile.html`, `error.html`).
-  - `assets/css/` (`app.css`, `tokens.css`, `layout.css`, `components.css`, `forms-dialogs.css`, `pages.css`): Modular CSS native dengan `@import` langsung.
-  - `assets/js/` (`app.js`, `core/{material,templates,api,state,dev-reload}.js`, `modules/{theme,shell,dialogs,task-list}.js`, `pages/{login,tasks,task-form,admin-monitor,profile,error}.js`): Native ES modules yang dimuat browser tanpa bundler.
+  - `assets/css/` (`app.css`, `tokens.css`, `connected-shape.css`, `layout.css`, `components.css`, `forms-dialogs.css`, `pages.css`): Modular CSS native dengan `@import` langsung.
+  - `assets/js/` (`app.js`, `core/{material,templates,api,state,dev-reload}.js`, `modules/{theme,shell,dialogs,task-list,connected-shape}.js`, `pages/{login,tasks,task-form,admin-monitor,profile,error}.js`): Native ES modules yang dimuat browser tanpa bundler.
   - `assets/vendor/material/`: Salinan `node_modules/material/dist` (gitignored, otomatis disalin oleh `docker-entrypoint.sh` atau `bun run sync:material`).
-  - `assets/theme-init.js`: Script sinkron sebelum render untuk mencegah kedipan mode terang/gelap.
+  - `assets/theme-init.js`: Script sinkron sebelum render untuk mencegah kedipan mode terang/gelap serta menetapkan `data-device="mobile" | "desktop"` (deteksi User Agent PC/Android terlebih dahulu dengan fallback DPI/pointer).
 - `writable/uploads/tasks/`: Penyimpanan privat lampiran tugas (tidak boleh diakses langsung dari `public/`).
 
 ---
@@ -50,15 +50,15 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 
 1. **Alur Status Tugas (`tasks.status`)**:
    - Tugas baru selalu berstatus `pending`.
-   - Anggota hanya boleh mengubah tugas berstatus `pending` atau `revision`. Jika tugas `revision` diperbarui, status otomatis kembali menjadi `pending`, dan `verified_by` / `verified_at` di-reset menjadi `NULL`.
+   - Anggota hanya boleh mengubah tugas berstatus `pending` atau `revision`. Jika tugas `revision` diperbarui, status otomatis kembali menjadi `pending`, dan `verified_by` / `verified_at` di-reset menjadi `NULL` (sedangkan `admin_note` lama tetap dipertahankan dengan label `Catatan Pengurus Sebelumnya`).
    - Anggota hanya boleh menghapus tugas berstatus `pending` (`deleteOwnedPending`).
    - Admin dapat menghapus tugas dengan status apa pun melalui `POST /api/admin/monitor/delete/:num` (`deleteByAdmin`), sekaligus menghapus lampiran fisiknya.
    - Tugas `approved` bersifat final bagi anggota (tidak bisa diubah atau dihapus).
    - Admin memverifikasi tugas ke `approved` atau `revision`. Jika memilih `revision`, `admin_note` wajib diisi (maksimal `2000` karakter).
    - Setiap pembuatan, pembaruan, dan verifikasi wajib mencatat riwayat di `task_logs` dalam transaksi database.
 2. **Lampiran Bukti**:
-   - Opsional, maksimal `5 MB` (`5_242_880` byte), tipe yang diizinkan: `image/jpeg`, `image/png`, `image/webp`, `application/pdf`.
-   - Nama berkas diacak saat disimpan ke `writable/uploads/tasks/`. Lampiran lama dihapus saat diganti atau saat tugas dihapus.
+   - Opsional, maksimal `5 MB` (`5_242_880` byte), tipe yang diizinkan: `image/jpeg`, `image/png`, `image/webp`, `application/pdf` (divalidasi di client sebelum upload dan di server).
+   - Nama berkas diacak saat disimpan ke `writable/uploads/tasks/`. Lampiran lama dihapus saat diganti, saat opsi `remove_attachment` dicentang, atau saat tugas dihapus.
    - Hanya pemilik tugas atau `admin` yang dapat mengakses `/files/task/:num`.
 3. **Keamanan & Header**:
    - CSRF aktif secara global (`session` driver, token `csrf_tugasmot`, regenerasi per submit). Klien API mengirim header `X-CSRF-TOKEN` dan memperbarui hash dari field `csrf` di setiap respons JSON.
@@ -75,8 +75,10 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - **Material 3 Web Components (`material` v3.15.1)**:
   - Shadow DOM pada elemen seperti `m-button`, `m-icon-button`, dan `m-card` tidak mewarisi CSS dokumen global. Gaya ikon `.material-symbols-outlined` dan penyesuaian kartu disuntikkan melalui `registerStyles()` di `public/assets/js/core/material.js` memakai `s_ripple` dan `s_card` dari `public/assets/vendor/material/elements/styles.js`.
   - **Aturan `m-dialog`**: `m-dialog:not([open])::part(dialog)` wajib mempertahankan `display: none; pointer-events: none;`, dan `display: flex` hanya diterapkan pada `m-dialog[open]::part(dialog)`.
+  - **Aturan `m-chips`**: Gunakan hanya event `change` pada `m-chips[data-filter-chips]` (jangan pasang listener `click` terpisah pada `m-chip`) agar `history.pushState` dan fetch API tidak berjalan ganda.
+  - **Helper Connected Shape (`data-connected` & `modules/connected-shape.js`)**: Kelompok 1D cukup memakai atribut `data-connected="row" | "col"` (`connected-shape.css`), sedangkan grid responsif 2D (`.kpi-grid`, `.task-list` desktop 2–3 kolom / mobile 1 kolom) memakai `data-connected="grid"` + `observeConnectedShapes(container)` agar sudut luar tetap `20px` dan sudut dalam bersebelahan `6px` secara otomatis.
 - **Gaya Visual & Copywriting**:
-  - Tata letak mobile-first (`480px` app shell + bottom bar pada `< 840px`) yang responsif penuh satu layar browser pada desktop (`>= 840px` dengan sidebar navigasi kiri + grid kartu 2–3 kolom), dengan dukungan mode terang dan gelap (`data-theme="ocean"`, `data-theme-mode="light" | "dark"`).
+  - Tata letak adaptif berbasis perangkat (`data-device="mobile" | "desktop"` dari `theme-init.js` via UA PC/Android lalu fallback DPI): `480px` app shell + bottom bar pada mobile (atau viewport sempit `< 720px`), serta penuh satu layar browser pada desktop PC (`>= 720px` dengan sidebar navigasi kiri + grid kartu 2–3 kolom), dengan dukungan mode terang dan gelap (`data-theme="ocean"`, `data-theme-mode="light" | "dark"`).
   - Seluruh teks UI berbahasa Indonesia yang jelas. Hindari penggunaan emoji dekoratif dan karakter em dash.
 
 ---
