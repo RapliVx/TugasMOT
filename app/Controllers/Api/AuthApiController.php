@@ -57,7 +57,7 @@ class AuthApiController extends BaseApiController
         $password   = (string) $this->inputValue('password', '');
 
         if ($identifier === '' || $password === '') {
-            return $this->jsonError('Email atau nama pengguna serta kata sandi wajib diisi.', 422);
+            return $this->jsonError('Email/username dan kata sandi wajib diisi.', 422);
         }
 
         $throttler   = Services::throttler();
@@ -79,7 +79,7 @@ class AuthApiController extends BaseApiController
             && password_verify($password, (string) ($user['password_hash'] ?? ''));
 
         if (! $isValidUser) {
-            return $this->jsonError('Email, nama pengguna, atau kata sandi salah.', 401, ['code' => 'INVALID_CREDENTIALS']);
+            return $this->jsonError('Identitas akun atau kata sandi salah.', 401, ['code' => 'INVALID_CREDENTIALS']);
         }
 
         $throttler->remove($throttleKey);

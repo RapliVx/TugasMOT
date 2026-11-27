@@ -34,6 +34,7 @@ class UserModel extends Model
         $escaped     = $this->db->escape($normalized);
 
         $builder = $this->db->table($this->table)
+            ->where('is_active', 1)
             ->groupStart()
             ->where('LOWER(email)', $normalized);
 

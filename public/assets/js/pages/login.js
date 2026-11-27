@@ -1,4 +1,4 @@
-import { apiRequest } from '../core/api.js';
+import { apiRequest, refreshSession } from '../core/api.js';
 import { preloadForRole } from '../core/preload.js';
 import { appState, navigate } from '../core/state.js';
 import { renderTemplate } from '../core/templates.js';
@@ -34,7 +34,7 @@ export async function renderLoginPage(panel, url) {
         const errBanner = await renderAlertBanner({
           variant: 'error',
           icon: 'error',
-          message: 'Email atau nama pengguna serta kata sandi wajib diisi.',
+          message: 'Email/username dan kata sandi wajib diisi.',
         });
         errorSlot.replaceChildren(errBanner);
         return;
@@ -52,10 +52,18 @@ export async function renderLoginPage(panel, url) {
         preloadForRole(res.user?.role);
         await navigate(res.redirect || '/tasks', { replace: true });
       } catch (err) {
+        if (err.status === 409 && err.data?.code === 'ALREADY_AUTHENTICATED') {
+          const session = await refreshSession().catch(() => null);
+          if (session?.authenticated) {
+            preloadForRole(session.user?.role);
+            await navigate(err.data.redirect || (session.user?.role === 'admin' ? '/admin/monitor' : '/tasks'), { replace: true });
+            return;
+          }
+        }
         const errBanner = await renderAlertBanner({
           variant: 'error',
           icon: err.status === 429 ? 'gpp_maybe' : 'error',
-          message: err.message || 'Email, nama pengguna, atau kata sandi salah.',
+          message: err.message || 'Identitas akun atau kata sandi salah.',
         });
         errorSlot.replaceChildren(errBanner);
       } finally {
@@ -63,6 +71,9 @@ export async function renderLoginPage(panel, url) {
       }
     });
   }
+
+  const passwordField = panel.querySelector('m-text-field[name="password"]');
+  if (passwordField) passwordField.value = '';
 
   const noticeSlot = panel.querySelector('[data-ref="notice-slot"]');
   const errorSlot = panel.querySelector('[data-ref="error-slot"]');
