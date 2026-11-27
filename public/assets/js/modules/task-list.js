@@ -1,4 +1,5 @@
 import { loadTemplate, ref, renderTemplate, setMultilineText } from '../core/templates.js';
+import { observeConnectedShapes } from './connected-shape.js';
 
 export async function renderTaskList(container, tasks, mode, emptyConfig) {
   if (!tasks || tasks.length === 0) {
@@ -58,9 +59,13 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
       const noteTitle = ref(f, 'note-title');
       const noteBody = ref(f, 'note-body');
       noteBox.hidden = false;
-      noteTitle.textContent = mode === 'admin'
-        ? 'Catatan Verifikasi'
-        : `Catatan Pengurus${task.verifier_name ? ` (${task.verifier_name})` : ''}`;
+      if (mode === 'admin') {
+        noteTitle.textContent = 'Catatan Verifikasi';
+      } else if (task.status === 'pending') {
+        noteTitle.textContent = 'Catatan Pengurus Sebelumnya';
+      } else {
+        noteTitle.textContent = `Catatan Pengurus${task.verifier_name ? ` (${task.verifier_name})` : ''}`;
+      }
       setMultilineText(noteBody, task.admin_note);
     }
 
@@ -102,7 +107,13 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
         editLink.className = 'btn-link btn-link--tonal';
         editLink.setAttribute('href', `/tasks/edit/${task.id}`);
         editLink.setAttribute('data-link', '');
-        editLink.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">edit</span><span>${task.status === 'revision' ? 'Perbaiki Tugas' : 'Ubah'}</span>`;
+        const editIcon = document.createElement('span');
+        editIcon.className = 'material-symbols-outlined';
+        editIcon.setAttribute('aria-hidden', 'true');
+        editIcon.textContent = 'edit';
+        const editLabel = document.createElement('span');
+        editLabel.textContent = task.status === 'revision' ? 'Perbaiki Tugas' : 'Ubah';
+        editLink.append(editIcon, editLabel);
         actions.appendChild(editLink);
       }
 
@@ -122,7 +133,9 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
 
   const list = document.createElement('section');
   list.className = 'task-list';
+  list.setAttribute('data-connected', 'grid');
   list.setAttribute('aria-label', mode === 'admin' ? 'Daftar tugas anggota' : 'Daftar tugas saya');
   list.append(...cardFrags);
   container.replaceChildren(list);
+  observeConnectedShapes(list);
 }

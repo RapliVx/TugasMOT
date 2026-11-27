@@ -42,16 +42,14 @@
   padding-left: 18px;
 }
 
-/* Summary Strip (M3 Connected Group: outer corners rounded 20px, inner adjacent gap corners sharp 6px) */
+/* Summary Strip (uses data-connected="row") */
 .status-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
 }
 
 .status-tile {
   background-color: var(--mtrl-sys-color-surface-container-high);
-  border-radius: 6px;
   padding: 14px 12px;
   display: flex;
   flex-direction: column;
@@ -60,18 +58,6 @@
   color: var(--mtrl-sys-color-on-surface);
   min-height: 44px;
   transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.status-strip > .status-tile:first-child {
-  border-radius: 20px 6px 6px 20px;
-}
-
-.status-strip > .status-tile:last-child {
-  border-radius: 6px 20px 20px 6px;
-}
-
-.status-strip > .status-tile:only-child {
-  border-radius: 20px;
 }
 
 .status-tile:hover {
@@ -132,37 +118,26 @@
   color: var(--mtrl-sys-color-on-surface-variant);
 }
 
-/* KPI Grid 2x2 (M3 2x2 Connected Grid: outer quadrant corners rounded 20px, inner adjacent gap corners sharp 6px) */
+/* KPI Grid (2x2 mobile, 1x4 desktop, uses data-connected="grid") */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
 }
 
 .kpi-card {
   background-color: var(--mtrl-sys-color-surface-container-high);
-  border-radius: 6px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   color: var(--mtrl-sys-color-on-surface);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), filter 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.kpi-grid > .kpi-card:nth-child(1) {
-  border-radius: 20px 6px 6px 6px;
-}
-
-.kpi-grid > .kpi-card:nth-child(2) {
-  border-radius: 6px 20px 6px 6px;
-}
-
-.kpi-grid > .kpi-card:nth-child(3) {
-  border-radius: 6px 6px 6px 20px;
-}
-
-.kpi-grid > .kpi-card:nth-child(4) {
-  border-radius: 6px 6px 20px 6px;
+.kpi-card:hover {
+  filter: brightness(0.97);
 }
 
 .kpi-card--highlight {
@@ -230,17 +205,26 @@
 
 .chips-scroll-wrap {
   width: 100%;
-  overflow-x: auto;
-  white-space: nowrap;
+  min-width: 0;
   padding-block: 4px;
-  scrollbar-width: thin;
 }
 
 .toolbar-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+}
+
+.toolbar-actions > :is(a, m-button) {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.toolbar-actions > .btn-link {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 0.875rem;
 }
 
 .active-filter-pills {
@@ -319,37 +303,15 @@
   pointer-events: none;
 }
 
-/* Vertical Task Card List (M3 Connected Vertical List: outer cluster edges rounded 20px, inner adjacent gap corners sharp 6px) */
+/* Task Card List (vertical mobile, multi-column connected grid desktop via data-connected="grid") */
 .task-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .task-card {
   width: 100%;
-  --task-card-radius: 6px;
-  --mtrl-sys-shape-corner-medium: 6px;
-  border-radius: 6px;
   --mtrl-sys-color-surface-container-highest: var(--mtrl-sys-color-surface-container-high);
-}
-
-.task-list > .task-card:first-child {
-  --task-card-radius: 20px 20px 6px 6px;
-  --mtrl-sys-shape-corner-medium: 20px 20px 6px 6px;
-  border-radius: 20px 20px 6px 6px;
-}
-
-.task-list > .task-card:last-child {
-  --task-card-radius: 6px 6px 20px 20px;
-  --mtrl-sys-shape-corner-medium: 6px 6px 20px 20px;
-  border-radius: 6px 6px 20px 20px;
-}
-
-.task-list > .task-card:only-child {
-  --task-card-radius: 20px;
-  --mtrl-sys-shape-corner-medium: 20px;
-  border-radius: 20px;
 }
 
 .task-card__body {
@@ -421,18 +383,14 @@
   font-size: 16px;
 }
 
-/* M3 connected button group: outer ends round 20px, softened inner ends 6px, 8px gap (matches status-strip) */
+/* M3 connected button group (uses data-connected="row") */
 .card-action-group {
   display: flex;
-  gap: 8px;
   justify-content: flex-end;
   align-items: center;
 }
 
 .card-action-group > :is(a, m-button) {
-  --mtrl-button-shape: 6px;
-  --mtrl-button-shape-pressed: 6px;
-  border-radius: 6px;
   min-width: 0;
   overflow: hidden;
 }
@@ -442,24 +400,6 @@
   height: 40px;
   padding: 0 16px;
   font-size: 0.8125rem;
-}
-
-.card-action-group > :is(a, m-button):first-child {
-  --mtrl-button-shape: 20px 6px 6px 20px;
-  --mtrl-button-shape-pressed: 20px 6px 6px 20px;
-  border-radius: 20px 6px 6px 20px;
-}
-
-.card-action-group > :is(a, m-button):last-child {
-  --mtrl-button-shape: 6px 20px 20px 6px;
-  --mtrl-button-shape-pressed: 6px 20px 20px 6px;
-  border-radius: 6px 20px 20px 6px;
-}
-
-.card-action-group > :is(a, m-button):only-child {
-  --mtrl-button-shape: 20px;
-  --mtrl-button-shape-pressed: 20px;
-  border-radius: 20px;
 }
 
 .card-action-group__danger {
@@ -541,25 +481,12 @@
   max-width: 34ch;
 }
 
-@media (min-width: 840px) {
-  .kpi-grid {
+@media (min-width: 720px) {
+  html[data-device="desktop"] .kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .kpi-grid > .kpi-card:nth-child(1) {
-    border-radius: 20px 6px 6px 20px;
-  }
-
-  .kpi-grid > .kpi-card:nth-child(2),
-  .kpi-grid > .kpi-card:nth-child(3) {
-    border-radius: 6px;
-  }
-
-  .kpi-grid > .kpi-card:nth-child(4) {
-    border-radius: 6px 20px 20px 6px;
-  }
-
-  .filter-row:has(.toolbar-actions) {
+  html[data-device="desktop"] .filter-row:has(.toolbar-actions) {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -567,40 +494,34 @@
     gap: 12px;
   }
 
-  .filter-row:has(.toolbar-actions) .chips-scroll-wrap {
+  html[data-device="desktop"] .filter-row:has(.toolbar-actions) .chips-scroll-wrap {
     width: auto;
     flex: 1 1 auto;
   }
 
-  .filter-row:has(.toolbar-actions) .active-filter-pills {
+  html[data-device="desktop"] .filter-row:has(.toolbar-actions) .active-filter-pills {
     flex-basis: 100%;
   }
 
-  .task-list {
+  html[data-device="desktop"] .task-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: var(--tm-shape-gap, 8px);
     align-items: stretch;
   }
 
-  .task-card,
-  .task-list > .task-card:first-child,
-  .task-list > .task-card:last-child,
-  .task-list > .task-card:only-child {
+  html[data-device="desktop"] .task-card {
     display: block;
     height: 100%;
-    --task-card-radius: 20px;
-    --mtrl-sys-shape-corner-medium: 20px;
-    border-radius: 20px;
   }
 
-  .empty-state {
+  html[data-device="desktop"] .empty-state {
     padding: 44px 32px;
   }
 }
 
 @media (min-width: 1400px) {
-  .task-list {
+  html[data-device="desktop"] .task-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

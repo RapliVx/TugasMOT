@@ -1,7 +1,7 @@
 <div class="page-stack">
     <div data-ref="intro-slot"></div>
 
-    <section class="kpi-grid" aria-label="Ringkasan monitoring" data-ref="kpi-grid"></section>
+    <section class="kpi-grid" data-connected="grid" aria-label="Ringkasan monitoring" data-ref="kpi-grid"></section>
 
     <section class="filter-row" aria-label="Filter dan ekspor data">
         <div class="chips-scroll-wrap">
@@ -20,7 +20,7 @@
             </m-chips>
         </div>
 
-        <div class="toolbar-actions">
+        <div class="toolbar-actions" data-connected="row">
             <m-button
                 id="open-filter-dialog"
                 type="button"
@@ -34,7 +34,7 @@
                 data-ref="export-link"
             >
                 <span class="material-symbols-outlined" aria-hidden="true">download</span>
-                <span>Export CSV</span>
+                <span>Ekspor CSV</span>
             </a>
         </div>
 

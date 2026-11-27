@@ -2,6 +2,7 @@
 @import '../vendor/material/themes/ocean.css';
 @import '../vendor/material/elements/preupgrade.css';
 @import './tokens.css';
+@import './connected-shape.css';
 @import './layout.css';
 @import './components.css';
 @import './forms-dialogs.css';

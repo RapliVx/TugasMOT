@@ -35,6 +35,9 @@ m-radio {
 :root,
 [data-theme-mode="light"] {
   color-scheme: light;
+  --tm-shape-outer: 20px;
+  --tm-shape-inner: 6px;
+  --tm-shape-gap: 8px;
   --tm-input-bg: var(--mtrl-sys-color-surface-container);
   --tm-status-pending-bg: #ffeedb;
   --tm-status-pending-fg: #5c2005;

@@ -1,8 +1,17 @@
 import { apiRequest, getCachedResponse } from '../core/api.js';
 import { ref, renderTemplate } from '../core/templates.js';
+import { observeConnectedShapes } from '../modules/connected-shape.js';
 import { setupDeleteDialog, setupFilterDialog, setupVerifyDialog } from '../modules/dialogs.js';
 import { renderPageIntro, renderShell } from '../modules/shell.js';
 import { renderTaskList } from '../modules/task-list.js';
+
+function todayLocalYmd() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function buildMonitorUrl(filters) {
   const params = new URLSearchParams();
@@ -46,27 +55,38 @@ export async function renderAdminMonitorPage(panel, url) {
     const tasksContent = panel.querySelector('[data-tasks-content]');
 
     let currentFilters = { status: null, user_id: null, date_from: null, date_to: null };
+    let latestMembers = [];
     let openFilterDialog = null;
 
     const applyData = async (data) => {
       const kpi = data.kpi || { pending: 0, today: 0, approved: 0, revision: 0 };
       currentFilters = data.filters || currentFilters;
+      latestMembers = data.members || latestMembers;
 
+      const normalizedUrl = buildMonitorUrl(currentFilters);
+      if (normalizedUrl !== window.location.pathname + window.location.search) {
+        window.history.replaceState({}, '', normalizedUrl);
+      }
+
+      const todayStr = todayLocalYmd();
       const kpiConfig = [
-        { label: 'Antrean Pending', icon: 'schedule', value: kpi.pending ?? 0, modifier: 'highlight' },
-        { label: 'Hari Ini', icon: 'today', value: kpi.today ?? 0, modifier: '' },
-        { label: 'Disetujui', icon: 'check_circle', value: kpi.approved ?? 0, modifier: 'approved' },
-        { label: 'Revisi', icon: 'edit_note', value: kpi.revision ?? 0, modifier: (kpi.revision ?? 0) > 0 ? 'revision' : '' },
+        { label: 'Antrean Pending', icon: 'schedule', value: kpi.pending ?? 0, modifier: 'highlight', href: buildMonitorUrl({ status: 'pending', user_id: null, date_from: null, date_to: null }) },
+        { label: 'Hari Ini', icon: 'today', value: kpi.today ?? 0, modifier: '', href: buildMonitorUrl({ status: null, user_id: null, date_from: todayStr, date_to: todayStr }) },
+        { label: 'Disetujui', icon: 'check_circle', value: kpi.approved ?? 0, modifier: 'approved', href: buildMonitorUrl({ status: 'approved', user_id: null, date_from: null, date_to: null }) },
+        { label: 'Revisi', icon: 'edit_note', value: kpi.revision ?? 0, modifier: (kpi.revision ?? 0) > 0 ? 'revision' : '', href: buildMonitorUrl({ status: 'revision', user_id: null, date_from: null, date_to: null }) },
       ];
 
       const kpiFrags = await Promise.all(kpiConfig.map((card) => renderTemplate('components/kpi-card.html', (f) => {
         const cardEl = ref(f, 'card');
+        cardEl.setAttribute('href', card.href);
+        cardEl.setAttribute('data-kpi-filter', '');
         if (card.modifier) cardEl.classList.add(`kpi-card--${card.modifier}`);
         ref(f, 'label').textContent = card.label;
         ref(f, 'icon').textContent = card.icon;
         ref(f, 'value').textContent = String(card.value);
       })));
       kpiGridEl.replaceChildren(...kpiFrags);
+      observeConnectedShapes(kpiGridEl);
 
       const statusVal = currentFilters.status || 'all';
       chipsEl.value = statusVal;
@@ -152,8 +172,12 @@ export async function renderAdminMonitorPage(panel, url) {
     };
 
     const loadData = async (filters, { push = false, forceRefresh = false } = {}) => {
-      currentFilters = { ...filters };
       const nextPath = buildMonitorUrl(filters);
+      const currentPath = window.location.pathname + window.location.search;
+      if (push && nextPath === currentPath) {
+        return;
+      }
+      currentFilters = { ...filters };
       if (push) {
         window.history.pushState({}, '', nextPath);
       }
@@ -203,7 +227,7 @@ export async function renderAdminMonitorPage(panel, url) {
     const openDeleteDialog = setupDeleteDialog(panel, () => loadData(currentFilters, { forceRefresh: true }));
 
     filterBtn.addEventListener('click', () => {
-      openFilterDialog?.(currentFilters);
+      openFilterDialog?.(currentFilters, latestMembers);
     });
 
     chipsEl.addEventListener('change', (event) => {
@@ -214,11 +238,18 @@ export async function renderAdminMonitorPage(panel, url) {
     });
 
     panel.addEventListener('click', (event) => {
-      const chip = event.target.closest('m-chip[data-href]');
-      if (chip) {
+      if (!(event.target instanceof Element)) return;
+
+      const kpiLink = event.target.closest('.kpi-grid a.kpi-card[data-kpi-filter]');
+      if (kpiLink) {
         event.preventDefault();
-        const val = chip.getAttribute('value');
-        loadData({ ...currentFilters, status: val && val !== 'all' ? val : null }, { push: true });
+        const kpiUrl = new URL(kpiLink.getAttribute('href'), window.location.origin);
+        loadData({
+          status: kpiUrl.searchParams.get('status') || null,
+          user_id: null,
+          date_from: kpiUrl.searchParams.get('date_from') || null,
+          date_to: kpiUrl.searchParams.get('date_to') || null,
+        }, { push: true });
         return;
       }
 

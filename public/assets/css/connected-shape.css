@@ -1,0 +1,50 @@
+/* Reusable M3 Expressive Connected Shape Helpers
+ * Usage:
+ *   data-connected="row"  -> Horizontal 1D connected group
+ *   data-connected="col"  -> Vertical 1D connected group
+ *   data-connected="grid" -> 2D connected grid (auto-calculated via connected-shape.js)
+ */
+
+[data-connected] {
+  gap: var(--tm-connected-gap, var(--tm-shape-gap, 8px));
+}
+
+[data-connected] > * {
+  --tm-radius: var(--tm-shape-inner, 6px);
+  border-radius: var(--tm-radius);
+  --task-card-radius: var(--tm-radius);
+  --mtrl-sys-shape-corner-medium: var(--tm-radius);
+  --mtrl-button-shape: var(--tm-radius);
+  --mtrl-button-shape-pressed: var(--tm-radius);
+}
+
+/* Horizontal 1D connected group */
+[data-connected="row"] > :first-child {
+  --tm-radius: var(--tm-shape-outer, 20px) var(--tm-shape-inner, 6px) var(--tm-shape-inner, 6px) var(--tm-shape-outer, 20px);
+}
+
+[data-connected="row"] > :last-child {
+  --tm-radius: var(--tm-shape-inner, 6px) var(--tm-shape-outer, 20px) var(--tm-shape-outer, 20px) var(--tm-shape-inner, 6px);
+}
+
+[data-connected="row"] > :only-child {
+  --tm-radius: var(--tm-shape-outer, 20px);
+}
+
+/* Vertical 1D connected group */
+[data-connected="col"] > :first-child {
+  --tm-radius: var(--tm-shape-outer, 20px) var(--tm-shape-outer, 20px) var(--tm-shape-inner, 6px) var(--tm-shape-inner, 6px);
+}
+
+[data-connected="col"] > :last-child {
+  --tm-radius: var(--tm-shape-inner, 6px) var(--tm-shape-inner, 6px) var(--tm-shape-outer, 20px) var(--tm-shape-outer, 20px);
+}
+
+[data-connected="col"] > :only-child {
+  --tm-radius: var(--tm-shape-outer, 20px);
+}
+
+/* 2D Grid pre-JS default before connected-shape.js computes exact cell corners */
+[data-connected="grid"] > * {
+  --tm-radius: var(--tm-shape-outer, 20px);
+}
