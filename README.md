@@ -78,7 +78,7 @@ lazy loading JavaScript atau registrasi rute otomatis; halaman tetap diimpor di 
 
 - Anggota membuka `/attendance` untuk mencatat **Masuk** atau mengajukan **Izin** hari ini. Tanggal dan waktu mengikuti server `Asia/Jakarta`; satu catatan per anggota per tanggal.
 - Masuk berstatus `pending` (Menunggu Konfirmasi) atau `approved` (Hadir Terkonfirmasi). Izin berstatus `pending`, `approved`, atau `rejected`.
-- Pengurus membuka `/admin/attendance`: checklist hadir membuka form keputusan eksplisit, pengajuan izin memakai Setujui/Tolak. Catatan wajib untuk penolakan dan setiap koreksi, termasuk pembatalan konfirmasi.
+- Pengurus membuka `/admin/attendance`: centang checklist hadir langsung menyetujui tanpa popup, dengan catatan konfirmasi otomatis dan audit. Pembatalan centang, tombol Edit, serta Setujui/Tolak izin membuka popup keputusan. Popup mengikuti verifikasi tugas: ringkasan, pilihan keputusan, catatan Material, validasi inline, indikator simpan, lalu notifikasi sukses dan refresh daftar. Catatan baru wajib untuk penolakan dan setiap koreksi manual, termasuk pembatalan konfirmasi.
 - Pengurus bisa menambah catatan untuk anggota aktif pada hari ini/tanggal lampau serta mengedit catatan anggota nonaktif yang sudah ada. Pemilik catatan tidak dapat diganti. Versi usang atau benturan tanggal menghasilkan HTTP `409`, bukan menimpa data.
 - Alasan izin dan catatan maksimal 2000 karakter. Anggota tidak dapat mengubah/menghapus absensi. Tidak ada absen pulang, GPS, lampiran, perhitungan terlambat/alpha, hapus, atau ekspor CSV absensi.
 - Pembuatan/koreksi dan snapshot audit disimpan dalam transaksi yang sama di `attendances` dan `attendance_logs`; riwayat pribadi hanya dapat dilihat pemilik atau pengurus.
