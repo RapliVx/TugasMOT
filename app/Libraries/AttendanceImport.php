@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Libraries;
+
+use Config\Database;
+use InvalidArgumentException;
+
+/** Bounded CSV parsing and the same domain validation used by manual attendance entry. */
+final class AttendanceImport
+{
+    public const HEADERS = ['username', 'attendance_date', 'type', 'status', 'check_in_at', 'reason', 'admin_note'];
+    public const MAX_BYTES = 1048576;
+    public const MAX_ROWS = 500;
+
+    public static function inspect(string $content): array
+    {
+        if ($content === '' || strlen($content) > self::MAX_BYTES || ! mb_check_encoding($content, 'UTF-8') || str_contains($content, "\0")) {
+            throw new InvalidArgumentException('Gunakan CSV UTF-8 yang tidak kosong, maksimal 1 MiB.');
+        }
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, $content);
+        rewind($stream);
+        try {
+            $first = strtok($content, "\r\n");
+            $delimiter = str_contains((string) $first, ';') && ! str_contains((string) $first, ',') ? ';' : ',';
+            $headers = fgetcsv($stream, null, $delimiter, '"', '');
+            if ($headers === false || count($headers) !== count(self::HEADERS)
+                || count(array_unique($headers)) !== count(self::HEADERS)
+                || array_diff(self::HEADERS, $headers) !== []) {
+                throw new InvalidArgumentException('Header CSV harus memuat tepat: ' . implode(',', self::HEADERS) . '. Gunakan template impor, bukan laporan ekspor.');
+            }
+            $db = Database::connect();
+            $seen = [];
+            $rows = [];
+            $entries = [];
+            $line = 2;
+            while (! feof($stream)) {
+                $start = ftell($stream);
+                $cells = fgetcsv($stream, null, $delimiter, '"', '');
+                if ($cells === false) {
+                    break;
+                }
+                $length = ftell($stream) - $start;
+                $record = substr($content, $start, $length);
+                $currentLine = $line;
+                $line += max(1, preg_match_all('/\r\n|\r|\n/', $record));
+                if ($cells === [null]) {
+                    continue;
+                }
+                if (count($rows) >= self::MAX_ROWS) {
+                    throw new InvalidArgumentException('CSV maksimal ' . self::MAX_ROWS . ' baris data. Pecah menjadi beberapa berkas.');
+                }
+                $errors = [];
+                $data = array_fill_keys(self::HEADERS, '');
+                if (count($cells) !== count($headers)) {
+                    $errors[] = 'Jumlah kolom tidak sesuai header.';
+                } else {
+                    $data = array_map(static fn ($value): string => trim((string) $value), array_combine($headers, $cells));
+                }
+                $member = null;
+                if ($data['username'] === '' || mb_strlen($data['username']) > 100) {
+                    $errors[] = 'Username wajib diisi dan maksimal 100 karakter.';
+                } else {
+                    $member = $db->table('users')->select('id, name, is_active')->where('username', $data['username'])->where('role', 'user')->get()->getRowArray();
+                    if ($member === null || (int) $member['is_active'] !== 1) {
+                        $errors[] = 'Username tidak ditemukan atau anggota tidak aktif.';
+                    }
+                }
+                $normalized = null;
+                try {
+                    $normalized = AttendanceRules::normalize($data, true, false);
+                    // Do not silently discard contradictory values in an import.
+                    if (($data['type'] === 'leave' && $data['check_in_at'] !== '') || ($data['type'] === 'present' && $data['reason'] !== '')) {
+                        $errors[] = 'Izin tidak boleh memiliki waktu masuk; masuk tidak boleh memiliki alasan izin.';
+                    }
+                } catch (InvalidArgumentException $exception) {
+                    $errors[] = $exception->getMessage();
+                }
+                if ($member !== null && $normalized !== null) {
+                    $key = $member['id'] . ':' . $normalized['attendance_date'];
+                    if (isset($seen[$key])) {
+                        $errors[] = 'Anggota dan tanggal duplikat dengan baris ' . $seen[$key] . '.';
+                    }
+                    $seen[$key] = $currentLine;
+                    if ($db->table('attendances')->where('user_id', $member['id'])->where('attendance_date', $normalized['attendance_date'])->countAllResults() > 0) {
+                        $errors[] = 'Absensi anggota pada tanggal ini sudah ada dan tidak akan ditimpa.';
+                    }
+                }
+                $rows[] = ['line' => $currentLine, 'member_name' => $member['name'] ?? '', 'errors' => $errors] + $data;
+                if ($errors === []) {
+                    $entries[] = ['user_id' => (int) $member['id'], 'data' => $normalized];
+                }
+            }
+            if ($rows === []) {
+                throw new InvalidArgumentException('CSV belum memiliki baris data.');
+            }
+            $valid = count($entries) === count($rows);
+            return ['valid' => $valid, 'total' => count($rows), 'rows' => $rows, 'errors' => $valid ? [] : ['Perbaiki semua baris bermasalah sebelum mengimpor.'], 'entries' => $entries];
+        } finally {
+            fclose($stream);
+        }
+    }
+}

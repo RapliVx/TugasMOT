@@ -104,14 +104,14 @@ export async function renderAdminMonitorPage(panel, url) {
       filterBtn.textContent = advCount > 0 ? `Filter Lanjutan (${advCount})` : 'Filter Lanjutan';
 
       const exportQs = data.exportQuery ? `?${data.exportQuery}` : '';
-      exportLink.setAttribute('href', `/admin/monitor/export${exportQs}`);
+      exportLink.setAttribute('href', `/admin/export${exportQs}`);
       const bottomExport = document.querySelector('m-navigation-bar-item[value="export"]');
       if (bottomExport) {
-        bottomExport.setAttribute('href', `/admin/monitor/export${exportQs}`);
+        bottomExport.setAttribute('data-nav-href', `/admin/export${exportQs}`);
       }
       const sideExport = document.querySelector('.side-nav-item[data-nav-value="export"]');
       if (sideExport) {
-        sideExport.setAttribute('href', `/admin/monitor/export${exportQs}`);
+        sideExport.setAttribute('data-nav-href', `/admin/export${exportQs}`);
       }
 
       if (!openFilterDialog) {

@@ -23,6 +23,7 @@ const USER_TEMPLATES = [
 ];
 
 const ADMIN_TEMPLATES = [
+  'modules/admin-export/page.html',
   'modules/admin-attendance/page.html',
   'modules/admin-monitor/page.html',
   'components/kpi-card.html',
@@ -62,6 +63,8 @@ export function prefetchRoute(href) {
   } else if (path === '/admin/monitor') {
     preloadTemplates(['modules/admin-monitor/page.html', 'components/kpi-card.html', 'components/task-card.html']);
     prefetchApi('/api/admin/monitor');
+  } else if (path === '/admin/export') {
+    preloadTemplates(['modules/admin-export/page.html']);
   } else if (path === '/profile') {
     preloadTemplates(['modules/profile/page.html', 'components/profile-info-row.html', 'components/status-tile.html']);
     prefetchApi('/api/profile');

@@ -7,6 +7,7 @@ import { preloadTemplates } from './core/templates.js';
 import { initShellActions } from './shared/shell.js';
 import { initThemeToggleDelegation } from './shared/theme.js';
 import { renderAdminMonitorPage } from '../../modules/admin-monitor/page.js';
+import { renderAdminExportPage } from '../../modules/admin-export/page.js';
 import { renderErrorPage } from '../../modules/error/page.js';
 import { renderLoginPage } from '../../modules/login/page.js';
 import { renderProfilePage } from '../../modules/profile/page.js';
@@ -151,7 +152,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
     return renderTaskFormPage(activatePanel('task-form'), Number(editMatch[1]));
   }
 
-  if (path === '/admin/monitor') {
+  if (path === '/admin/monitor' || path === '/admin/export') {
     if (role !== 'admin') {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
@@ -159,7 +160,9 @@ async function routeTo(href, { replace = false, push = true } = {}) {
         body: 'Halaman ini hanya tersedia untuk akun pengurus.',
       });
     }
-    return renderAdminMonitorPage(activatePanel('admin-monitor'), url);
+    return path === '/admin/export'
+      ? renderAdminExportPage(activatePanel('admin-export'), url)
+      : renderAdminMonitorPage(activatePanel('admin-monitor'), url);
   }
 
   return renderErrorPage(activatePanel('error'), {

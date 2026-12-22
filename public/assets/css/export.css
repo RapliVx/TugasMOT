@@ -1,0 +1,179 @@
+/* Report surfaces inherit the shared Material theme in both light and dark mode. */
+.export-page,
+.export-page > *,
+.export-section,
+.export-section > *,
+.export-fields > .field-group {
+  min-width: 0;
+}
+
+.export-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--tm-shape-outer, 20px);
+  background-color: var(--mtrl-sys-color-surface-container-low);
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.export-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.export-section-heading h2 {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.export-section-heading p,
+.export-section > .alert-banner,
+.export-section > .field-hint {
+  margin: 0;
+}
+
+.export-section-icon {
+  flex-shrink: 0;
+  padding: 10px;
+  border-radius: 14px;
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
+}
+
+.export-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.export-fields > .field-group {
+  padding: 14px;
+  background-color: var(--mtrl-sys-color-surface-container-high);
+}
+
+.export-fields .native-input,
+.export-page .native-input--file {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.export-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.export-download[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.export-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  border-radius: 14px;
+}
+
+.export-table-wrap:focus-visible,
+.export-instructions summary:focus-visible {
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: 3px;
+}
+
+.export-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.export-table th,
+.export-table td {
+  min-width: 100px;
+  max-width: 320px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--mtrl-sys-color-outline-variant);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.export-table th {
+  background-color: var(--mtrl-sys-color-surface-container-high);
+  font-weight: 600;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.export-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.export-instructions {
+  padding: 14px;
+  border-radius: 14px;
+  background-color: var(--mtrl-sys-color-surface-container);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.export-instructions summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.export-instructions ul {
+  margin: 12px 0 0;
+  padding-inline-start: 20px;
+}
+
+.export-instructions li + li {
+  margin-top: 8px;
+}
+
+.export-instructions code,
+.export-error-list {
+  overflow-wrap: anywhere;
+}
+
+.export-error-list {
+  margin: 0;
+  padding: 14px 14px 14px 32px;
+  border-radius: 14px;
+  color: var(--mtrl-sys-color-on-error-container);
+  background-color: var(--mtrl-sys-color-error-container);
+  font-size: 0.875rem;
+}
+
+.export-page [hidden] {
+  display: none !important;
+}
+
+@media (min-width: 1100px) {
+  html[data-device="desktop"] .export-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 440px) {
+  .export-section {
+    padding: 16px;
+  }
+
+  .export-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .export-actions > * {
+    width: 100%;
+  }
+}

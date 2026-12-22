@@ -13,12 +13,15 @@ $routes->get('tasks', 'AppController::shell');
 $routes->get('tasks/create', 'AppController::shell');
 $routes->get('tasks/edit/(:num)', 'AppController::shell');
 $routes->get('admin/monitor', 'AppController::shell');
+$routes->get('admin/export', 'AppController::shell');
 $routes->get('attendance', 'AppController::shell');
 $routes->get('admin/attendance', 'AppController::shell');
 
 // Binary attachment serving & CSV export
 $routes->get('files/task/(:num)', 'FileController::task/$1', ['filter' => 'auth']);
 $routes->get('admin/monitor/export', 'AdminMonitorController::export', ['filter' => ['auth', 'role:admin']]);
+$routes->get('admin/attendance/export', 'AdminAttendanceController::export', ['filter' => ['auth', 'role:admin']]);
+$routes->get('admin/attendance/import-template', 'AdminAttendanceController::template', ['filter' => ['auth', 'role:admin']]);
 
 // JSON Backend API
 $routes->group('api', static function (RouteCollection $routes): void {
@@ -45,6 +48,10 @@ $routes->group('api', static function (RouteCollection $routes): void {
     });
 
     $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function (RouteCollection $routes): void {
+        $routes->get('attendance/export-preview', 'Api\AdminAttendanceTransferApiController::preview');
+        $routes->post('attendance/import-preview', 'Api\AdminAttendanceTransferApiController::importPreview');
+        $routes->post('attendance/import', 'Api\AdminAttendanceTransferApiController::import');
+        $routes->get('monitor/export-preview', 'Api\AdminMonitorApiController::exportPreview');
         $routes->get('attendance', 'Api\AdminAttendanceApiController::index');
         $routes->post('attendance', 'Api\AdminAttendanceApiController::store');
         $routes->post('attendance/(:num)', 'Api\AdminAttendanceApiController::update/$1');

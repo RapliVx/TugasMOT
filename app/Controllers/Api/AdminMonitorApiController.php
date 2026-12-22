@@ -10,6 +10,26 @@ use Config\Database;
 
 class AdminMonitorApiController extends BaseApiController
 {
+    public function exportPreview(): ResponseInterface
+    {
+        try {
+            $filters = \App\Libraries\TaskExport::filters($this->request->getGet());
+            $preview = [];
+            $total = 0;
+            foreach (\App\Libraries\TaskExport::rows($filters) as $row) {
+                if ($total < 10) {
+                    $preview[] = $row;
+                }
+                $total++;
+            }
+            return $this->jsonOk(['headers' => \App\Libraries\TaskExport::HEADERS, 'filters' => $filters,
+                'preview' => $preview, 'total' => $total, 'members' => \App\Libraries\TaskExport::members(),
+                'server_date' => \App\Libraries\AttendanceRules::now()->format('Y-m-d')]);
+        } catch (\InvalidArgumentException $exception) {
+            return $this->jsonError($exception->getMessage(), 422);
+        }
+    }
+
     public function index(): ResponseInterface
     {
         $filters   = $this->parseFilters();

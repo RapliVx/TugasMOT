@@ -1,0 +1,62 @@
+<div class="page-stack export-page">
+    <div data-ref="intro-slot"></div>
+    <section class="export-section" aria-labelledby="export-heading">
+        <div class="export-section-heading">
+            <span class="material-symbols-outlined export-section-icon" aria-hidden="true">download</span>
+            <div><h2 id="export-heading">Ekspor Laporan</h2><p class="field-hint">Terapkan filter, periksa pratinjau, lalu unduh seluruh data yang cocok dalam CSV.</p></div>
+        </div>
+        <form id="report-export-filter" class="stack-form" data-export-form>
+            <div class="export-fields" data-connected="grid">
+                <label class="field-group"><span class="field-label">Jenis laporan</span><select class="native-input" name="report"><option value="tasks">Laporan tugas</option><option value="attendance">Laporan absensi</option></select></label>
+                <label class="field-group"><span class="field-label">Anggota</span><select class="native-input" name="user_id"><option value="">Semua anggota</option></select></label>
+                <label class="field-group"><span class="field-label">Status</span><select class="native-input" name="status"></select></label>
+                <label class="field-group" data-export-type hidden><span class="field-label">Jenis absensi</span><select class="native-input" name="type"><option value="all">Semua jenis</option><option value="present">Masuk</option><option value="leave">Izin</option></select></label>
+                <label class="field-group"><span class="field-label">Dari tanggal</span><input class="native-input" type="date" name="date_from"></label>
+                <label class="field-group"><span class="field-label">Sampai tanggal</span><input class="native-input" type="date" name="date_to"></label>
+            </div>
+            <p class="field-hint" data-export-hint></p>
+            <div class="form-actions export-actions" data-connected="row">
+                <m-button type="button" variant="tonal" data-submit-form="report-export-filter" icon='<span class="material-symbols-outlined" aria-hidden="true">table_view</span>'>Tampilkan Pratinjau</m-button>
+                <a class="btn-link btn-link--tonal export-download" aria-disabled="true" tabindex="-1" data-export-download><span class="material-symbols-outlined" aria-hidden="true">download</span><span>Unduh CSV Lengkap</span></a>
+            </div>
+        </form>
+        <p class="alert-banner alert-banner--info" data-export-message role="status" aria-live="polite">Memuat pratinjau laporan...</p>
+        <m-progress indeterminate data-export-progress aria-label="Memuat pratinjau laporan" hidden></m-progress>
+        <div class="export-table-wrap" data-export-table-wrap role="region" aria-label="Pratinjau laporan" tabindex="0" hidden><table class="export-table" data-export-table></table></div>
+    </section>
+    <section class="export-section" aria-labelledby="import-heading">
+        <div class="export-section-heading">
+            <span class="material-symbols-outlined export-section-icon" aria-hidden="true">upload_file</span>
+            <div><h2 id="import-heading">Impor Absensi CSV</h2><p class="field-hint">Tambahkan catatan absensi dari CSV. Data yang sudah ada tidak akan ditimpa.</p></div>
+        </div>
+        <details class="export-instructions">
+            <summary>Panduan pengisian CSV</summary>
+            <ul>
+                <li>Gunakan template UTF-8, pemisah koma, maksimal 1 MiB dan 500 baris data.</li>
+                <li>Kolom: <code>username,attendance_date,type,status,check_in_at,reason,admin_note</code>.</li>
+                <li>Username harus milik anggota aktif. Tanggal memakai <code>YYYY-MM-DD</code>, tidak boleh di masa depan.</li>
+                <li>Jenis: <code>present</code> (masuk) atau <code>leave</code> (izin). Status: <code>pending</code>, <code>approved</code>, atau <code>rejected</code>. Masuk tidak dapat ditolak.</li>
+                <li>Masuk wajib mengisi waktu <code>YYYY-MM-DD HH:mm:ss</code> dalam WIB sesuai tanggal absensi. Izin wajib mengisi alasan; penolakan wajib disertai catatan pengurus.</li>
+                <li>Satu baris per anggota/tanggal. Seluruh baris harus valid sebelum disimpan bersama audit pengurus yang mengimpor.</li>
+            </ul>
+        </details>
+        <a class="btn-link btn-link--text" href="/admin/attendance/import-template"><span class="material-symbols-outlined" aria-hidden="true">file_download</span><span>Unduh Template CSV</span></a>
+        <form id="attendance-import-form" class="stack-form" data-import-form>
+            <label class="field-group"><span class="field-label">Berkas absensi CSV</span><input type="file" name="csv_file" class="native-input native-input--file" accept=".csv,text/csv" required aria-describedby="import-file-hint"></label>
+            <p class="field-hint" id="import-file-hint">Unggah dan periksa dahulu. Memilih berkas tidak langsung menyimpan absensi.</p>
+            <div class="form-actions export-actions" data-connected="row">
+                <m-button type="button" variant="tonal" data-submit-form="attendance-import-form" icon='<span class="material-symbols-outlined" aria-hidden="true">fact_check</span>'>Periksa CSV</m-button>
+                <m-button type="button" variant="filled" data-import-confirm disabled icon='<span class="material-symbols-outlined" aria-hidden="true">publish</span>'>Impor Absensi</m-button>
+            </div>
+        </form>
+        <p class="alert-banner alert-banner--info" data-import-message role="status" aria-live="polite" hidden></p>
+        <m-progress indeterminate data-import-progress aria-label="Memproses CSV absensi" hidden></m-progress>
+        <ul class="export-error-list" data-import-errors hidden></ul>
+        <div class="export-table-wrap" data-import-table-wrap role="region" aria-label="Hasil validasi CSV absensi" tabindex="0" hidden><table class="export-table" data-import-table></table></div>
+    </section>
+    <m-dialog data-import-dialog headline="Konfirmasi Impor Absensi" divider>
+        <div class="dialog-stack"><p data-import-confirm-summary></p><p class="field-hint">Seluruh catatan akan disimpan sekaligus. Catatan yang sudah ada tidak ditimpa, dan setiap penambahan dicatat atas akun pengurus Anda.</p><p class="alert-banner alert-banner--error" data-import-dialog-error role="alert" hidden></p></div>
+        <m-button slot="actions" type="button" variant="text" data-import-cancel>Batal</m-button>
+        <m-button slot="actions" type="button" variant="filled" data-import-save>Simpan Seluruh Absensi</m-button>
+    </m-dialog>
+</div>

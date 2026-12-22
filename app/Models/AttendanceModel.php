@@ -34,29 +34,43 @@ class AttendanceModel extends Model
         if (! $admin && $userId !== $actorId) {
             throw new RuntimeException('Tidak dapat mengisi absensi anggota lain.', 422);
         }
-        return $this->write(function () use ($userId, $actorId, $data, $admin): array {
-            $member = $this->db->table('users')->where('id', $userId)->where('role', 'user')->where('is_active', 1)->get()->getRowArray();
-            if ($member === null) {
-                throw new RuntimeException('Pilih anggota aktif untuk absensi baru.', 422);
+        return $this->write(fn (): array => $this->insertEntry($userId, $actorId, $data, $admin));
+    }
+
+    /** All rows and their audit snapshots commit together. Existing records are never overwritten. */
+    public function importEntries(array $rows, int $actorId): array
+    {
+        return $this->write(function () use ($rows, $actorId): array {
+            foreach ($rows as $row) {
+                $this->insertEntry($row['user_id'], $actorId, $row['data'], true);
             }
-            // Only normalized editable fields can enter storage; ownership/reviewer/version are server-owned.
-            $payload = $this->editable($data);
-            if (! $admin) {
-                $payload['status'] = 'pending';
-                $payload['admin_note'] = null;
-            }
-            $now = AttendanceRules::now()->format('Y-m-d H:i:s');
-            $payload += ['user_id' => $userId, 'created_by' => $actorId, 'version' => 1, 'created_at' => $now, 'updated_at' => $now];
-            $payload['reviewed_by'] = $payload['status'] === 'pending' ? null : $actorId;
-            $payload['reviewed_at'] = $payload['status'] === 'pending' ? null : $now;
-            if (! $this->db->table($this->table)->insert($payload)) {
-                $this->databaseFailure();
-            }
-            $id = (int) $this->db->insertID();
-            $after = $this->getEntry($id);
-            $this->audit($id, $actorId, 'created', null, $after, $now);
-            return $after;
+            return ['imported' => count($rows)];
         });
+    }
+
+    private function insertEntry(int $userId, int $actorId, array $data, bool $admin): array
+    {
+        $member = $this->db->table('users')->where('id', $userId)->where('role', 'user')->where('is_active', 1)->get()->getRowArray();
+        if ($member === null) {
+            throw new RuntimeException('Pilih anggota aktif untuk absensi baru.', 422);
+        }
+        // Only normalized editable fields can enter storage; ownership/reviewer/version are server-owned.
+        $payload = $this->editable($data);
+        if (! $admin) {
+            $payload['status'] = 'pending';
+            $payload['admin_note'] = null;
+        }
+        $now = AttendanceRules::now()->format('Y-m-d H:i:s');
+        $payload += ['user_id' => $userId, 'created_by' => $actorId, 'version' => 1, 'created_at' => $now, 'updated_at' => $now];
+        $payload['reviewed_by'] = $payload['status'] === 'pending' ? null : $actorId;
+        $payload['reviewed_at'] = $payload['status'] === 'pending' ? null : $now;
+        if (! $this->db->table($this->table)->insert($payload)) {
+            $this->databaseFailure();
+        }
+        $id = (int) $this->db->insertID();
+        $after = $this->getEntry($id);
+        $this->audit($id, $actorId, 'created', null, $after, $now);
+        return $after;
     }
 
     public function updateEntry(int $id, int $actorId, int $version, array $data): array

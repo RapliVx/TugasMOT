@@ -80,7 +80,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
         ? [
             { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Monitoring', spa: true },
             { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: 'Absensi', spa: true },
-            { value: 'export', href: `/admin/monitor/export${qs}`, icon: 'download', label: 'Ekspor', spa: false },
+            { value: 'export', href: `/admin/export${qs}`, icon: 'download', label: 'Ekspor', spa: true },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ]
         : [
@@ -89,8 +89,6 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             { value: 'create', href: '/tasks/create', icon: 'add_circle', label: 'Setor Tugas', spa: true },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ];
-
-      const navRoutes = Object.fromEntries(navItems.filter((i) => i.spa).map((i) => [i.value, i.href]));
 
       const navFrag = await renderTemplate('components/app-nav.html', (f) => {
         const bar = ref(f, 'nav-bar');
@@ -105,18 +103,16 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             el.setAttribute('data-nav-href', item.href);
           }
           el.setAttribute('icon', `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`);
-          if (item.value !== 'export') {
-            el.setAttribute('selected-icon', `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`);
-          }
+          el.setAttribute('selected-icon', `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`);
           el.textContent = item.label;
           bar.appendChild(el);
         });
 
         bar.addEventListener('change', (event) => {
-          const selected = event.detail?.value;
-          if (selected && navRoutes[selected]) {
-            navigate(navRoutes[selected]);
-          }
+          const selected = event.detail?.value ?? bar.value;
+          const item = [...bar.querySelectorAll('[data-nav-href]')].find((el) => el.getAttribute('value') === selected);
+          const href = item?.getAttribute('data-nav-href');
+          if (href) navigate(href);
         });
 
         const nameParts = String(appState.user?.name || '').trim().split(/\s+/).filter(Boolean);
@@ -195,11 +191,11 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       const exportQs = exportQuery ? `?${exportQuery}` : '';
       const exportItem = navSlot.querySelector('m-navigation-bar-item[value="export"]');
       if (exportItem) {
-        exportItem.setAttribute('href', `/admin/monitor/export${exportQs}`);
+        exportItem.setAttribute('data-nav-href', `/admin/export${exportQs}`);
       }
       const sideExport = navSlot.querySelector('.side-nav-item[data-nav-value="export"]');
       if (sideExport) {
-        sideExport.setAttribute('href', `/admin/monitor/export${exportQs}`);
+        sideExport.setAttribute('data-nav-href', `/admin/export${exportQs}`);
       }
     }
   }

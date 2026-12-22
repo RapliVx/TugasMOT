@@ -48,6 +48,7 @@ public/
 │   ├── tasks/
 │   ├── task-form/
 │   ├── admin-monitor/
+│   ├── admin-export/
 │   ├── attendance/
 │   ├── admin-attendance/
 │   ├── profile/
@@ -80,7 +81,7 @@ lazy loading JavaScript atau registrasi rute otomatis; halaman tetap diimpor di 
 - Masuk berstatus `pending` (Menunggu Konfirmasi) atau `approved` (Hadir Terkonfirmasi). Izin berstatus `pending`, `approved`, atau `rejected`.
 - Pengurus membuka `/admin/attendance`: centang checklist hadir langsung menyetujui tanpa popup, dengan catatan konfirmasi otomatis dan audit. Pembatalan centang, tombol Edit, serta Setujui/Tolak izin membuka popup keputusan. Popup mengikuti verifikasi tugas: ringkasan, pilihan keputusan, catatan Material, validasi inline, indikator simpan, lalu notifikasi sukses dan refresh daftar. Catatan baru wajib untuk penolakan dan setiap koreksi manual, termasuk pembatalan konfirmasi.
 - Pengurus bisa menambah catatan untuk anggota aktif pada hari ini/tanggal lampau serta mengedit catatan anggota nonaktif yang sudah ada. Pemilik catatan tidak dapat diganti. Versi usang atau benturan tanggal menghasilkan HTTP `409`, bukan menimpa data.
-- Alasan izin dan catatan maksimal 2000 karakter. Anggota tidak dapat mengubah/menghapus absensi. Tidak ada absen pulang, GPS, lampiran, perhitungan terlambat/alpha, hapus, atau ekspor CSV absensi.
+- Alasan izin dan catatan maksimal 2000 karakter. Anggota tidak dapat mengubah/menghapus absensi. Tidak ada absen pulang, GPS, lampiran, perhitungan terlambat/alpha, atau hapus absensi.
 - Pembuatan/koreksi dan snapshot audit disimpan dalam transaksi yang sama di `attendances` dan `attendance_logs`; riwayat pribadi hanya dapat dilihat pemilik atau pengurus.
 - Modul: `public/modules/{attendance,admin-attendance}/`; helper `public/assets/js/shared/attendance.js`; gaya `public/assets/css/attendance.css`. GET absensi selalu meminta data baru, tanpa cache/prefetch API.
 
@@ -117,6 +118,26 @@ docker exec tugasmot-attendance-test-app vendor/bin/phpunit --no-coverage --no-l
 ```
 
 `AttendanceFixture` memulihkan skema uji bila contoh tes database framework meresetnya. Tanpa flag opt-in, tes integrasi dilewati. Untuk uji browser pada app sementara, pastikan konfigurasi efektif Apache menggunakan database sementara: variabel Docker bertitik dapat tidak masuk ke `$_ENV` sehingga `.env` lokal mengambil prioritas. Jangan menggunakan seeder atau kredensial fixture pada instance aktif.
+
+## Ekspor dan Impor CSV
+
+Pengurus membuka **Ekspor** (`/admin/export`) untuk memilih laporan tugas atau absensi, anggota, status, dan rentang tanggal. Laporan absensi juga menerima filter Masuk/Izin. Pratinjau menampilkan maksimal 10 baris beserta jumlah seluruh hasil; unduhan berisi **seluruh baris yang cocok**, bukan hanya halaman aktif. Mengubah filter membatalkan pratinjau dan menonaktifkan unduhan sampai diperiksa ulang.
+
+- Tugas: tanggal berdasarkan waktu selesai, rentang boleh kosong untuk seluruh riwayat. CSV mencakup deskripsi, catatan/verifikasi, metadata lampiran serta tautan privat, dan waktu pencatatan/perubahan.
+- Absensi: tanggal/waktu WIB, default hari server, maksimal 366 hari tanpa tanggal masa depan. Anggota aktif yang belum memiliki catatan ditampilkan sebagai **Belum Absen**, bukan alpha. Riwayat anggota nonaktif tetap disertakan bila memiliki catatan pada tanggal tersebut.
+- CSV unduhan memakai UTF-8 BOM, pengutipan standar CSV, dan proteksi formula injection. Laporan tidak menyertakan kata sandi, token, session, ataupun path penyimpanan privat.
+- Impor absensi memakai **template khusus**, bukan CSV laporan. Kolom tepat: `username,attendance_date,type,status,check_in_at,reason,admin_note`. Berkas UTF-8, maksimal 1 MiB dan 500 baris. Tanggal `YYYY-MM-DD`; waktu masuk `YYYY-MM-DD HH:mm:ss` dalam WIB. Gunakan kode `present|leave` dan `pending|approved|rejected` dengan aturan domain yang sama seperti entri manual.
+- Alur impor: unggah, periksa kesalahan per baris, lalu konfirmasi eksplisit. Pratinjau berlaku 15 menit dan terikat ke file serta sesi pengurus. Server memvalidasi ulang saat konfirmasi; duplikasi, anggota tidak aktif, atau baris tidak valid membatalkan seluruh impor. Catatan lama **tidak ditimpa**. Semua baris dan audit disimpan dalam satu transaksi.
+
+| Metode | Endpoint pengurus | Fungsi |
+| --- | --- | --- |
+| GET | `/api/admin/monitor/export-preview` | Pratinjau tugas |
+| GET | `/api/admin/attendance/export-preview` | Pratinjau absensi |
+| GET | `/admin/monitor/export` | Unduh CSV tugas |
+| GET | `/admin/attendance/export` | Unduh CSV absensi |
+| GET | `/admin/attendance/import-template` | Template impor |
+| POST | `/api/admin/attendance/import-preview` | Validasi `csv_file`, tanpa menyimpan |
+| POST | `/api/admin/attendance/import` | Simpan `csv_file` + `preview_token` + `confirmed=1` |
 
 ## Verifikasi
 

@@ -37,7 +37,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - `public/`
   - `app.html`: Shell utama aplikasi (`480px` mobile, full-width desktop) yang memuat CSS, slot `#app-nav-slot`, & native ES modules.
   - `templates/components/`: Template HTML reusable (`topbar.html`, `app-nav.html`, `alert-banner.html`, `page-intro.html`, `status-tile.html`, `kpi-card.html`, `task-card.html`, `empty-state.html`, `fab-create.html`, `delete-dialog.html`, `filter-dialog.html`, `verify-dialog.html`, `profile-info-row.html`).
-  - `modules/{login,tasks,task-form,admin-monitor,attendance,admin-attendance,profile,error}/`: Setiap modul halaman menyatukan `page.html` dan `page.js`. Rute dan import halaman tetap didaftarkan eksplisit di `assets/js/app.js`, bukan auto-discovery.
+  - `modules/{login,tasks,task-form,admin-monitor,admin-export,attendance,admin-attendance,profile,error}/`: Setiap modul halaman menyatukan `page.html` dan `page.js`. Rute dan import halaman tetap didaftarkan eksplisit di `assets/js/app.js`, bukan auto-discovery.
   - `assets/css/` (`app.css`, `tokens.css`, `connected-shape.css`, `layout.css`, `components.css`, `forms-dialogs.css`, `pages.css`): Modular CSS native bersama dengan `@import` langsung.
   - `assets/js/` (`app.js`, `core/{material,templates,api,state,preload,dev-reload}.js`, `shared/{theme,shell,dialogs,task-list,connected-shape}.js`): Infrastruktur dan helper UI bersama, dimuat sebagai native ES modules tanpa bundler.
   - Loader template memakai path `modules/<nama>/page.html` untuk halaman dan `components/<nama>.html` untuk komponen bersama. `AppController` menyisipkan HTML dari `templates/` dan `modules/` ke shell; loader tetap mendukung fallback fetch.
@@ -64,7 +64,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 3. **Keamanan & Header**:
    - CSRF aktif secara global (`session` driver, token `csrf_tugasmot`, regenerasi per submit). Klien API mengirim header `X-CSRF-TOKEN` dan memperbarui hash dari field `csrf` di setiap respons JSON.
    - `SecurityHeadersFilter` menerapkan `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, dan CSP ketat (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`).
-   - Export CSV menggunakan `sanitizeCsvCell()` untuk mencegah CSV formula injection serta menyertakan UTF-8 BOM.
+   - Export CSV menggunakan `CsvReport::cell()` untuk mencegah CSV formula injection serta menyertakan UTF-8 BOM.
 
 ---
 
@@ -86,16 +86,25 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 
 ## Absensi Harian
 
-- Shell `/attendance` untuk anggota dan `/admin/attendance` untuk pengurus; menu keempat pada navigasi kedua role.
+- Shell `/attendance` untuk anggota dan `/admin/attendance` untuk pengurus; item Absensi pada navigasi kedua role.
 - Domain `app/Libraries/AttendanceRules.php`, persistence `app/Models/AttendanceModel.php`, API `AttendanceApiController.php` / `AdminAttendanceApiController.php`. Tabel terpisah `attendances` dan `attendance_logs` ditambahkan migrasi `2026-12-22-000006_CreateAttendanceTables.php`.
 - Satu absensi per anggota/tanggal (unique DB), timezone Asia/Jakarta, tanpa tanggal/waktu masa depan. Anggota hanya mengirim milik sendiri untuk hari ini dan selalu `pending`; `attendance_date` wajib cocok hari server untuk menolak form usang setelah tengah malam.
 - Jenis `present`: `pending` / `approved` melalui checklist konfirmasi. Jenis `leave`: `pending` / `approved` / `rejected`, alasan wajib. Kombinasi `present + rejected` tidak valid.
 - Pengurus menambah catatan hanya untuk anggota aktif, tetapi dapat mengoreksi catatan nonaktif yang sudah ada. Pemilik tidak dapat diganti. Keputusan eksplisit wajib; catatan wajib setiap koreksi/penolakan, maksimal 2000 karakter. Kembali pending mengosongkan reviewer/waktu keputusan.
-- Semua mutasi dan snapshot audit satu transaksi. Update memakai conditional `version`; duplikasi dan versi usang HTTP 409. Tidak ada endpoint hapus, checkout, lampiran, GPS, alpha/terlambat otomatis, atau CSV absensi.
+- Semua mutasi dan snapshot audit satu transaksi. Update memakai conditional `version`; duplikasi dan versi usang HTTP 409. Tidak ada endpoint hapus, checkout, lampiran, GPS, atau alpha/terlambat otomatis.
 - API anggota GET/POST `/api/attendance`, GET `/api/attendance/:id/history`; admin GET/POST `/api/admin/attendance`, POST `/api/admin/attendance/:id`, GET `/api/admin/attendance/:id/history`. Filter roster `attendance_date`, `user_id`, `status` (termasuk `missing`), `type`, `page`; riwayat pribadi `month`, `page`; 20 baris/halaman.
 - Frontend `public/modules/{attendance,admin-attendance}/`, helper `shared/attendance.js`, editor `shared/attendance-dialog.js`, CSS `attendance.css`. GET tanpa cache/dedup/prefetch, response generation guard, refresh visibility/midnight. Popup edit mengikuti verifikasi tugas: ringkasan, `m-radios`, `m-text-field`, validasi inline, `setFormLoading`, flash sukses, refresh daftar. Catatan lama hanya ditampilkan sebagai konteks, bukan diisi ulang sebagai alasan koreksi. Centang hadir langsung POST `approved` dengan version dan catatan otomatis; batal centang tetap popup koreksi. Data dinamis hanya node teks.
 - Tes unit domain dan integrasi MariaDB di `tests/integration/`. Integrasi opt-in `ATTENDANCE_TEST_DB=1`, wajib database `attendance_test` pada host `tugasmot-attendance-test-db`; jangan jalankan pada database aktif. Lihat README untuk bootstrap/perintah.
 - Deployment hanya `php spark migrate` setelah backup privat. Jangan seed ulang atau reset database aktif, tugas, ataupun lampiran.
+
+## Ekspor dan Impor
+
+- SPA pengurus `/admin/export`, modul `public/modules/admin-export/`, CSS `export.css`. Menu Ekspor dan tombol monitoring menuju halaman ini; unduhan tetap endpoint CSV tersendiri.
+- `TaskExport` / `AttendanceExport` menyediakan filter tervalidasi, anggota, dan baris yang dipakai bersama oleh preview JSON serta download. `CsvReport` menangani BOM/pengutipan/formula injection. Preview maksimal 10 baris tetapi total dan unduhan seluruh hasil filter, tanpa pagination UI. CSV absensi maksimal 366 hari, tidak boleh masa depan, menggunakan WIB serta placeholder Belum Absen bagi anggota aktif. Riwayat nonaktif hanya tanggal dengan catatan.
+- API GET `/api/admin/{monitor,attendance}/export-preview`; CSV GET `/admin/{monitor,attendance}/export`. Template GET `/admin/attendance/import-template`. Seluruh rute khusus admin; JSON preview tidak dicache.
+- `AttendanceImport`: UTF-8, maksimal 1 MiB/500 baris, header tepat `username,attendance_date,type,status,check_in_at,reason,admin_note`; parser mendukung koma/titik koma serta quoted multiline. Pakai `AttendanceRules::normalize`, jangan melonggarkan aturan domain. Preview POST `/api/admin/attendance/import-preview` dengan `csv_file`, tidak menyimpan apa pun.
+- Konfirmasi POST `/api/admin/attendance/import` memerlukan file identik, `preview_token` berbasis sesi (15 menit), dan `confirmed=1`, lalu validasi ulang. `AttendanceModel::importEntries()` memakai satu transaksi seluruh batch dan audit. Duplikasi/konflik harus rollback total, tidak pernah upsert/overwrite. Tidak ada migrasi tambahan.
+- Frontend membatalkan link unduhan saat filter berubah dan token konfirmasi saat file berubah; generation guard mencegah preview usang. Data CSV selalu melalui node teks, tabel lebar hanya scroll di kontainer. Browser disposable: `tests/browser/attendance-transfer.cjs` setelah suite integrasi mereset fixture.
 
 ## Perintah Pengembangan & Verifikasi
 

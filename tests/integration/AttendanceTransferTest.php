@@ -1,0 +1,188 @@
+<?php
+
+use App\Libraries\AttendanceExport;
+use App\Libraries\AttendanceImport;
+use App\Libraries\AttendanceRules;
+use App\Libraries\CsvReport;
+use App\Libraries\TaskExport;
+use App\Models\AttendanceModel;
+use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\FeatureTestTrait;
+use Config\Database;
+
+final class AttendanceTransferTest extends CIUnitTestCase
+{
+    use FeatureTestTrait;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (getenv('ATTENDANCE_TEST_DB') !== '1') {
+            $this->markTestSkipped('Disposable MariaDB required.');
+        }
+        require_once __DIR__ . '/AttendanceFixture.php';
+        AttendanceFixture::prepare();
+        $db = Database::connect();
+        $this->assertSame('attendance_test', $db->database);
+        $db->table('attendance_logs')->emptyTable();
+        $db->table('attendances')->emptyTable();
+        $db->table('users')->where('id', 3)->update(['is_active' => 1]);
+    }
+
+    private function login(string $role = 'admin'): self
+    {
+        $hash = csrf_hash();
+        $this->withHeaders([csrf_header() => $hash]);
+        return $this->withSession([csrf_token() => $hash, 'user_id' => $role === 'admin' ? 1 : 2, 'role' => $role, 'is_logged_in' => true]);
+    }
+
+    private function csv(array $rows, string $delimiter = ','): string
+    {
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, "\xEF\xBB\xBF");
+        fputcsv($stream, AttendanceImport::HEADERS, $delimiter, '"', '');
+        foreach ($rows as $row) {
+            fputcsv($stream, $row, $delimiter, '"', '');
+        }
+        rewind($stream);
+        $result = stream_get_contents($stream);
+        fclose($stream);
+        return $result;
+    }
+
+    private function example(string $username = 'test2', string $date = '2020-01-02'): array
+    {
+        return [$username, $date, 'leave', 'approved', '', "Ke dokter,\nkontrol rutin", 'Diimpor pengurus'];
+    }
+
+    public function testAttendanceExportBuildsEveryMemberDateAndFiltersRealRecords(): void
+    {
+        $result = AttendanceImport::inspect($this->csv([$this->example()]));
+        (new AttendanceModel())->importEntries($result['entries'], 1);
+        $query = ['date_from' => '2020-01-01', 'date_to' => '2020-01-02'];
+        $rows = iterator_to_array(AttendanceExport::rows(AttendanceExport::filters($query)));
+        $this->assertCount(4, $rows);
+        $this->assertSame(['2020-01-01', '2020-01-01', '2020-01-02', '2020-01-02'], array_column($rows, 0));
+        $this->assertCount(3, array_filter($rows, fn ($row) => $row[7] === 'Belum Absen'));
+        $this->assertCount(0, iterator_to_array(AttendanceExport::rows(AttendanceExport::filters($query + ['status' => 'rejected']))));
+        $this->assertCount(0, iterator_to_array(AttendanceExport::rows(AttendanceExport::filters($query + ['type' => 'present']))));
+        $this->assertCount(3, iterator_to_array(AttendanceExport::rows(AttendanceExport::filters($query + ['status' => 'missing']))));
+        $this->assertCount(1, iterator_to_array(AttendanceExport::rows(AttendanceExport::filters($query + ['status' => 'approved']))));
+        Database::connect()->table('users')->where('id', 2)->update(['is_active' => 0]);
+        try {
+            $inactive = iterator_to_array(AttendanceExport::rows(AttendanceExport::filters($query)));
+            $this->assertCount(3, $inactive);
+            $this->assertSame('Tidak', $inactive[2][5]);
+        } finally {
+            Database::connect()->table('users')->where('id', 2)->update(['is_active' => 1]);
+        }
+    }
+
+    public function testCsvImportValidationAndBatchAudit(): void
+    {
+        $result = AttendanceImport::inspect($this->csv([$this->example(), ['test3', '2020-01-02', 'present', 'pending', '2020-01-02 08:30:00', '', '']], ';'));
+        $this->assertTrue($result['valid']);
+        $this->assertSame(2, $result['rows'][0]['line']);
+        $this->assertSame(4, $result['rows'][1]['line'], 'Physical line numbers account for multiline quoted fields.');
+        $this->assertSame(0, Database::connect()->table('attendances')->countAllResults(), 'Preview never writes.');
+        $this->assertSame(['imported' => 2], (new AttendanceModel())->importEntries($result['entries'], 1));
+        $rows = Database::connect()->table('attendances')->orderBy('user_id')->get()->getResultArray();
+        $this->assertCount(2, $rows);
+        $this->assertSame('1', (string) $rows[0]['reviewed_by']);
+        $this->assertNull($rows[1]['reviewed_by']);
+        $this->assertSame(2, Database::connect()->table('attendance_logs')->countAllResults());
+        $duplicate = AttendanceImport::inspect($this->csv([$this->example()]));
+        $this->assertFalse($duplicate['valid']);
+        $this->assertStringContainsString('sudah ada', implode(' ', $duplicate['rows'][0]['errors']));
+    }
+
+    public function testCsvRejectsDuplicateUnknownInactiveAndInvalidDomainRows(): void
+    {
+        Database::connect()->table('users')->where('id', 3)->update(['is_active' => 0]);
+        $result = AttendanceImport::inspect($this->csv([
+            $this->example(), $this->example(), $this->example('unknown'), $this->example('test3'),
+            ['test2', '2020-02-30', 'leave', 'pending', '', 'Sakit', ''],
+            ['test2', '2020-01-03', 'present', 'rejected', '2020-01-03 08:00:00', '', 'Ditolak'],
+            ['test2', '2020-01-04', 'leave', 'pending', '', '', ''],
+            ['test2', '2999-01-01', 'leave', 'pending', '', 'Mendatang', ''],
+            ['test2', '2020-01-05', 'present', 'approved', '2020-01-06 08:00:00', '', ''],
+            ['test2', '2020-01-06', 'leave', 'rejected', '', 'Sakit', ''],
+        ]));
+        $this->assertFalse($result['valid']);
+        $this->assertCount(10, $result['rows']);
+        foreach (array_slice($result['rows'], 1) as $row) {
+            $this->assertNotEmpty($row['errors'], 'Expected error on line ' . $row['line']);
+        }
+        $this->assertSame(0, Database::connect()->table('attendances')->countAllResults());
+    }
+
+    public function testBatchRollsBackPreviousRowsWhenLaterRowConflicts(): void
+    {
+        $model = new AttendanceModel();
+        $data = AttendanceRules::normalize(['attendance_date' => '2020-01-02', 'type' => 'leave', 'status' => 'pending', 'reason' => 'Sakit'], true, false);
+        $model->createEntry(3, 1, $data, true);
+        try {
+            $model->importEntries([['user_id' => 2, 'data' => $data], ['user_id' => 3, 'data' => $data]], 1);
+            $this->fail('Expected conflict.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(409, $exception->getCode());
+        }
+        $this->assertSame(1, Database::connect()->table('attendances')->countAllResults());
+        $this->assertSame(1, Database::connect()->table('attendance_logs')->countAllResults());
+    }
+
+    public function testExportPreviewAndDownloadParityAndAuthorization(): void
+    {
+        $result = AttendanceImport::inspect($this->csv([['test2', '2020-01-02', 'leave', 'pending', '', "=SUM(1,2)\ncatatan", '+note']]));
+        (new AttendanceModel())->importEntries($result['entries'], 1);
+        $query = '?attendance_date=2020-01-02';
+        $preview = $this->login()->get('api/admin/attendance/export-preview' . $query);
+        $preview->assertStatus(200);
+        $json = json_decode($preview->getJSON(), true);
+        $this->assertSame(2, $json['total']);
+        $csv = $this->login()->get('admin/attendance/export' . $query);
+        $csv->assertStatus(200);
+        $this->assertStringContainsString('no-store', $csv->response()->getHeaderLine('Cache-Control'));
+        $body = $csv->response()->getBody();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $body);
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, substr($body, 3));
+        rewind($stream);
+        $this->assertSame(AttendanceExport::HEADERS, fgetcsv($stream, null, ',', '"', ''));
+        foreach ($json['preview'] as $row) {
+            $this->assertSame(array_map(CsvReport::cell(...), $row), fgetcsv($stream, null, ',', '"', ''));
+        }
+        fclose($stream);
+        foreach (['admin/attendance/export', 'admin/attendance/import-template', 'api/admin/attendance/export-preview', 'api/admin/monitor/export-preview'] as $path) {
+            $this->login('user')->get($path)->assertStatus(403);
+        }
+        $this->login('user')->post('api/admin/attendance/import-preview', [])->assertStatus(403);
+        $this->login('user')->post('api/admin/attendance/import', [])->assertStatus(403);
+        $this->login()->post('api/admin/attendance/import-preview', [])->assertStatus(422);
+    }
+
+    public function testStrictExportFilters(): void
+    {
+        foreach (['status[]=approved', 'status=bogus', 'user_id=0', 'type=late', 'date_from=2020-02-30', 'date_from=2020-01-02&date_to=2020-01-01', 'date_from=2020-01-01&date_to=2022-01-01', 'date_to=2999-01-01'] as $query) {
+            $this->login()->get('api/admin/attendance/export-preview?' . $query)->assertStatus(422);
+            $this->login()->get('admin/attendance/export?' . $query)->assertStatus(422);
+        }
+        foreach (['status[]=approved', 'status=bogus', 'user_id=-1', 'date_from=2020-02-30', 'date_from=2020-01-02&date_to=2020-01-01'] as $query) {
+            $this->login()->get('api/admin/monitor/export-preview?' . $query)->assertStatus(422);
+            $this->login()->get('admin/monitor/export?' . $query)->assertStatus(422);
+        }
+        $this->assertSame('all', TaskExport::filters([])['status']);
+    }
+
+    public function testCsvFileBoundsAndHeaders(): void
+    {
+        foreach (['', "bad,header\na,b\n", "\xFF", str_repeat('a', AttendanceImport::MAX_BYTES + 1), $this->csv(array_fill(0, 501, $this->example()))] as $content) {
+            try {
+                AttendanceImport::inspect($content);
+                $this->fail('Invalid CSV accepted');
+            } catch (InvalidArgumentException $exception) {
+                $this->assertNotEmpty($exception->getMessage());
+            }
+        }
+    }
+}
