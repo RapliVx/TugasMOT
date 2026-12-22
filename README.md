@@ -48,6 +48,8 @@ public/
 │   ├── tasks/
 │   ├── task-form/
 │   ├── admin-monitor/
+│   ├── attendance/
+│   ├── admin-attendance/
 │   ├── profile/
 │   └── error/
 │       ├── page.html
@@ -71,6 +73,50 @@ Gunakan `renderTemplate('modules/tasks/page.html')` untuk halaman dan
 `renderTemplate('components/task-card.html')` untuk komponen bersama.
 Perubahan file modul juga dipantau oleh dev hot-reload. Penataan ini tidak menambahkan
 lazy loading JavaScript atau registrasi rute otomatis; halaman tetap diimpor di `assets/js/app.js`.
+
+## Absensi Harian
+
+- Anggota membuka `/attendance` untuk mencatat **Masuk** atau mengajukan **Izin** hari ini. Tanggal dan waktu mengikuti server `Asia/Jakarta`; satu catatan per anggota per tanggal.
+- Masuk berstatus `pending` (Menunggu Konfirmasi) atau `approved` (Hadir Terkonfirmasi). Izin berstatus `pending`, `approved`, atau `rejected`.
+- Pengurus membuka `/admin/attendance`: checklist hadir membuka form keputusan eksplisit, pengajuan izin memakai Setujui/Tolak. Catatan wajib untuk penolakan dan setiap koreksi, termasuk pembatalan konfirmasi.
+- Pengurus bisa menambah catatan untuk anggota aktif pada hari ini/tanggal lampau serta mengedit catatan anggota nonaktif yang sudah ada. Pemilik catatan tidak dapat diganti. Versi usang atau benturan tanggal menghasilkan HTTP `409`, bukan menimpa data.
+- Alasan izin dan catatan maksimal 2000 karakter. Anggota tidak dapat mengubah/menghapus absensi. Tidak ada absen pulang, GPS, lampiran, perhitungan terlambat/alpha, hapus, atau ekspor CSV absensi.
+- Pembuatan/koreksi dan snapshot audit disimpan dalam transaksi yang sama di `attendances` dan `attendance_logs`; riwayat pribadi hanya dapat dilihat pemilik atau pengurus.
+- Modul: `public/modules/{attendance,admin-attendance}/`; helper `public/assets/js/shared/attendance.js`; gaya `public/assets/css/attendance.css`. GET absensi selalu meminta data baru, tanpa cache/prefetch API.
+
+| Metode | Endpoint | Akses |
+| --- | --- | --- |
+| GET / POST | `/api/attendance` | Anggota, baca/kirim milik sendiri |
+| GET | `/api/attendance/:id/history` | Anggota pemilik |
+| GET / POST | `/api/admin/attendance` | Pengurus, roster/tambah |
+| POST | `/api/admin/attendance/:id` | Pengurus, koreksi lengkap + `version` |
+| GET | `/api/admin/attendance/:id/history` | Pengurus |
+
+Daftar pribadi menerima `month=YYYY-MM&page=1`. Roster menerima `attendance_date=YYYY-MM-DD`, `user_id`, `status=all|missing|pending|approved|rejected`, `type=all|present|leave`, dan `page`; 20 baris per halaman. `missing` berarti Belum Absen, bukan status alpha. POST anggota mengirim `attendance_date` yang ditampilkan pada form agar form dari hari sebelumnya ditolak setelah tengah malam WIB.
+
+### Pembaruan database yang sudah berisi data
+
+Cadangkan database secara privat lebih dahulu, lalu jalankan **migrasi saja**:
+
+```bash
+docker exec tugasmot-app php spark migrate
+```
+
+Jangan menjalankan ulang seeder, `migrate:refresh`, atau menghapus volume pada database aktif. Migrasi absensi hanya menambah dua tabel dan tidak menyentuh tugas/lampiran.
+
+### Tes integrasi terisolasi
+
+Gunakan container aplikasi sementara `tugasmot-attendance-test-app` dan MariaDB sementara `tugasmot-attendance-test-db` (bukan database aktif), dengan database `attendance_test`. Set `ATTENDANCE_TEST_DB=1` serta konfigurasi `database.tests.{hostname,database,username,password,DBDriver,DBPrefix}`; hostname wajib `tugasmot-attendance-test-db`, driver `MySQLi`, prefix kosong. Kredensial hanya untuk database sementara. Bootstrap menolak nama/host lain sebelum migrasi atau fixture dijalankan.
+
+```bash
+# Siapkan skema dan tiga akun fixture hanya pada database sementara
+docker exec tugasmot-attendance-test-app php tests/integration/prepare.php
+
+# Seluruh suite, tanpa menulis laporan ke mount read-only
+docker exec tugasmot-attendance-test-app vendor/bin/phpunit --no-coverage --no-logging --do-not-cache-result
+```
+
+`AttendanceFixture` memulihkan skema uji bila contoh tes database framework meresetnya. Tanpa flag opt-in, tes integrasi dilewati. Untuk uji browser pada app sementara, pastikan konfigurasi efektif Apache menggunakan database sementara: variabel Docker bertitik dapat tidak masuk ke `$_ENV` sehingga `.env` lokal mengambil prioritas. Jangan menggunakan seeder atau kredensial fixture pada instance aktif.
 
 ## Verifikasi
 

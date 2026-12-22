@@ -37,7 +37,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - `public/`
   - `app.html`: Shell utama aplikasi (`480px` mobile, full-width desktop) yang memuat CSS, slot `#app-nav-slot`, & native ES modules.
   - `templates/components/`: Template HTML reusable (`topbar.html`, `app-nav.html`, `alert-banner.html`, `page-intro.html`, `status-tile.html`, `kpi-card.html`, `task-card.html`, `empty-state.html`, `fab-create.html`, `delete-dialog.html`, `filter-dialog.html`, `verify-dialog.html`, `profile-info-row.html`).
-  - `modules/{login,tasks,task-form,admin-monitor,profile,error}/`: Setiap modul halaman menyatukan `page.html` dan `page.js`. Rute dan import halaman tetap didaftarkan eksplisit di `assets/js/app.js`, bukan auto-discovery.
+  - `modules/{login,tasks,task-form,admin-monitor,attendance,admin-attendance,profile,error}/`: Setiap modul halaman menyatukan `page.html` dan `page.js`. Rute dan import halaman tetap didaftarkan eksplisit di `assets/js/app.js`, bukan auto-discovery.
   - `assets/css/` (`app.css`, `tokens.css`, `connected-shape.css`, `layout.css`, `components.css`, `forms-dialogs.css`, `pages.css`): Modular CSS native bersama dengan `@import` langsung.
   - `assets/js/` (`app.js`, `core/{material,templates,api,state,preload,dev-reload}.js`, `shared/{theme,shell,dialogs,task-list,connected-shape}.js`): Infrastruktur dan helper UI bersama, dimuat sebagai native ES modules tanpa bundler.
   - Loader template memakai path `modules/<nama>/page.html` untuk halaman dan `components/<nama>.html` untuk komponen bersama. `AppController` menyisipkan HTML dari `templates/` dan `modules/` ke shell; loader tetap mendukung fallback fetch.
@@ -83,6 +83,19 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
   - Seluruh teks UI berbahasa Indonesia yang jelas. Hindari penggunaan emoji dekoratif dan karakter em dash.
 
 ---
+
+## Absensi Harian
+
+- Shell `/attendance` untuk anggota dan `/admin/attendance` untuk pengurus; menu keempat pada navigasi kedua role.
+- Domain `app/Libraries/AttendanceRules.php`, persistence `app/Models/AttendanceModel.php`, API `AttendanceApiController.php` / `AdminAttendanceApiController.php`. Tabel terpisah `attendances` dan `attendance_logs` ditambahkan migrasi `2026-12-22-000006_CreateAttendanceTables.php`.
+- Satu absensi per anggota/tanggal (unique DB), timezone Asia/Jakarta, tanpa tanggal/waktu masa depan. Anggota hanya mengirim milik sendiri untuk hari ini dan selalu `pending`; `attendance_date` wajib cocok hari server untuk menolak form usang setelah tengah malam.
+- Jenis `present`: `pending` / `approved` melalui checklist konfirmasi. Jenis `leave`: `pending` / `approved` / `rejected`, alasan wajib. Kombinasi `present + rejected` tidak valid.
+- Pengurus menambah catatan hanya untuk anggota aktif, tetapi dapat mengoreksi catatan nonaktif yang sudah ada. Pemilik tidak dapat diganti. Keputusan eksplisit wajib; catatan wajib setiap koreksi/penolakan, maksimal 2000 karakter. Kembali pending mengosongkan reviewer/waktu keputusan.
+- Semua mutasi dan snapshot audit satu transaksi. Update memakai conditional `version`; duplikasi dan versi usang HTTP 409. Tidak ada endpoint hapus, checkout, lampiran, GPS, alpha/terlambat otomatis, atau CSV absensi.
+- API anggota GET/POST `/api/attendance`, GET `/api/attendance/:id/history`; admin GET/POST `/api/admin/attendance`, POST `/api/admin/attendance/:id`, GET `/api/admin/attendance/:id/history`. Filter roster `attendance_date`, `user_id`, `status` (termasuk `missing`), `type`, `page`; riwayat pribadi `month`, `page`; 20 baris/halaman.
+- Frontend `public/modules/{attendance,admin-attendance}/`, helper `shared/attendance.js`, CSS `attendance.css`. GET tanpa cache/dedup/prefetch, response generation guard, refresh visibility/midnight. Input native berlabel di dalam Material dialog; data dinamis hanya node teks.
+- Tes unit domain dan integrasi MariaDB di `tests/integration/`. Integrasi opt-in `ATTENDANCE_TEST_DB=1`, wajib database `attendance_test` pada host `tugasmot-attendance-test-db`; jangan jalankan pada database aktif. Lihat README untuk bootstrap/perintah.
+- Deployment hanya `php spark migrate` setelah backup privat. Jangan seed ulang atau reset database aktif, tugas, ataupun lampiran.
 
 ## Perintah Pengembangan & Verifikasi
 
