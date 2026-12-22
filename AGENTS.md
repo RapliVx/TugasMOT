@@ -15,7 +15,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 
 - **Backend**: PHP 8.3 + CodeIgniter 4 (`^4.7`), auto-routing dimatikan (`$routes->setAutoRoute(false)`), menyediakan JSON API di `/api/*`, serving HTML shell `public/app.html`, file lampiran privat `/files/task/:num`, dan export CSV `/admin/monitor/export`.
 - **Database**: MariaDB 11 (`tugasmot`), session disimpan di tabel `ci_sessions` (`cookieName: tugasmot_session`).
-- **Frontend**: Pure HTML modular templates (`public/app.html` & `public/templates/`), Web Components Material 3 (`material` `^3.15.1`, theme `ocean`), modular CSS (`public/assets/css/`), dan native ES module JS (`public/assets/js/`) **tanpa perlu build Bun** agar edit HTML/CSS/JS langsung aktif saat refresh atau via dev hot-reload (`/api/dev/stamp`).
+- **Frontend**: Pure HTML modular templates (`public/app.html`, `public/modules/`, & `public/templates/components/`), Web Components Material 3 (`material` `^3.15.1`, theme `ocean`), modular CSS (`public/assets/css/`), dan native ES module JS (`public/assets/js/`) **tanpa perlu build Bun** agar edit HTML/CSS/JS langsung aktif saat refresh atau via dev hot-reload (`/api/dev/stamp`).
 - **Container**: Docker Compose (`docker-compose.yml`):
   - `tugasmot-app`: PHP 8.3 + Apache (`DocumentRoot /var/www/html/public`), port `8080:80` (`http://localhost:8080`, juga mengizinkan hostname `192.168.100.52` di `app/Config/App.php`).
   - `tugasmot-db`: MariaDB 11, port `127.0.0.1:3306:3306`.
@@ -37,9 +37,10 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - `public/`
   - `app.html`: Shell utama aplikasi (`480px` mobile, full-width desktop) yang memuat CSS, slot `#app-nav-slot`, & native ES modules.
   - `templates/components/`: Template HTML reusable (`topbar.html`, `app-nav.html`, `alert-banner.html`, `page-intro.html`, `status-tile.html`, `kpi-card.html`, `task-card.html`, `empty-state.html`, `fab-create.html`, `delete-dialog.html`, `filter-dialog.html`, `verify-dialog.html`, `profile-info-row.html`).
-  - `templates/pages/`: Template HTML halaman (`login.html`, `tasks.html`, `task-form.html`, `admin-monitor.html`, `profile.html`, `error.html`).
-  - `assets/css/` (`app.css`, `tokens.css`, `connected-shape.css`, `layout.css`, `components.css`, `forms-dialogs.css`, `pages.css`): Modular CSS native dengan `@import` langsung.
-  - `assets/js/` (`app.js`, `core/{material,templates,api,state,dev-reload}.js`, `modules/{theme,shell,dialogs,task-list,connected-shape}.js`, `pages/{login,tasks,task-form,admin-monitor,profile,error}.js`): Native ES modules yang dimuat browser tanpa bundler.
+  - `modules/{login,tasks,task-form,admin-monitor,profile,error}/`: Setiap modul halaman menyatukan `page.html` dan `page.js`. Rute dan import halaman tetap didaftarkan eksplisit di `assets/js/app.js`, bukan auto-discovery.
+  - `assets/css/` (`app.css`, `tokens.css`, `connected-shape.css`, `layout.css`, `components.css`, `forms-dialogs.css`, `pages.css`): Modular CSS native bersama dengan `@import` langsung.
+  - `assets/js/` (`app.js`, `core/{material,templates,api,state,preload,dev-reload}.js`, `shared/{theme,shell,dialogs,task-list,connected-shape}.js`): Infrastruktur dan helper UI bersama, dimuat sebagai native ES modules tanpa bundler.
+  - Loader template memakai path `modules/<nama>/page.html` untuk halaman dan `components/<nama>.html` untuk komponen bersama. `AppController` menyisipkan HTML dari `templates/` dan `modules/` ke shell; loader tetap mendukung fallback fetch.
   - `assets/vendor/material/`: Salinan `node_modules/material/dist` (gitignored, otomatis disalin oleh `docker-entrypoint.sh` atau `bun run sync:material`).
   - `assets/theme-init.js`: Script sinkron sebelum render untuk mencegah kedipan mode terang/gelap serta menetapkan `data-device="mobile" | "desktop"` (deteksi User Agent PC/Android terlebih dahulu dengan fallback DPI/pointer).
 - `writable/uploads/tasks/`: Penyimpanan privat lampiran tugas (tidak boleh diakses langsung dari `public/`).
@@ -69,14 +70,14 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 
 ## Konvensi Frontend & Catatan Penting
 
-- **Tanpa Build Step Wajib**: Edit langsung `.html` di `public/templates/` atau `public/app.html`, `.css` di `public/assets/css/`, dan `.js` di `public/assets/js/`, lalu refresh browser (atau biarkan `dev-reload.js` me-refresh otomatis saat `CI_ENVIRONMENT=development`).
+- **Tanpa Build Step Wajib**: Edit langsung pasangan `page.html` / `page.js` di `public/modules/<nama>/`, komponen `.html` di `public/templates/components/`, shell `public/app.html`, CSS bersama di `public/assets/css/`, dan JS bersama di `public/assets/js/`, lalu refresh browser (atau biarkan `dev-reload.js` me-refresh otomatis saat `CI_ENVIRONMENT=development`).
 - **Dilarang memakai inline `<script>`, `<style>`, atau inline event handler** di HTML karena diblokir oleh CSP `script-src 'self'`.
 - **Anti-XSS Template Binding**: Selalu isi data dinamis ke node template menggunakan `textContent` / `setMultilineText()` / `setAttribute()`, jangan merangkai string HTML dari input pengguna.
 - **Material 3 Web Components (`material` v3.15.1)**:
   - Shadow DOM pada elemen seperti `m-button`, `m-icon-button`, dan `m-card` tidak mewarisi CSS dokumen global. Gaya ikon `.material-symbols-outlined` dan penyesuaian kartu disuntikkan melalui `registerStyles()` di `public/assets/js/core/material.js` memakai `s_ripple` dan `s_card` dari `public/assets/vendor/material/elements/styles.js`.
   - **Aturan `m-dialog`**: `m-dialog:not([open])::part(dialog)` wajib mempertahankan `display: none; pointer-events: none;`, dan `display: flex` hanya diterapkan pada `m-dialog[open]::part(dialog)`.
   - **Aturan `m-chips`**: Gunakan hanya event `change` pada `m-chips[data-filter-chips]` (jangan pasang listener `click` terpisah pada `m-chip`) agar `history.pushState` dan fetch API tidak berjalan ganda.
-  - **Helper Connected Shape (`data-connected` & `modules/connected-shape.js`)**: Kelompok 1D cukup memakai atribut `data-connected="row" | "col"` (`connected-shape.css`), sedangkan grid responsif 2D (`.kpi-grid`, `.task-list` desktop 2–3 kolom / mobile 1 kolom) memakai `data-connected="grid"` + `observeConnectedShapes(container)` agar sudut luar tetap `20px` dan sudut dalam bersebelahan `6px` secara otomatis.
+  - **Helper Connected Shape (`data-connected` & `shared/connected-shape.js`)**: Kelompok 1D cukup memakai atribut `data-connected="row" | "col"` (`connected-shape.css`), sedangkan grid responsif 2D (`.kpi-grid`, `.task-list` desktop 2–3 kolom / mobile 1 kolom) memakai `data-connected="grid"` + `observeConnectedShapes(container)` agar sudut luar tetap `20px` dan sudut dalam bersebelahan `6px` secara otomatis.
 - **Gaya Visual & Copywriting**:
   - Tata letak adaptif berbasis perangkat (`data-device="mobile" | "desktop"` dari `theme-init.js` via UA PC/Android lalu fallback DPI): `480px` app shell + bottom bar pada mobile (atau viewport sempit `< 720px`), serta penuh satu layar browser pada desktop PC (`>= 720px` dengan sidebar navigasi kiri + grid kartu 2–3 kolom), dengan dukungan mode terang dan gelap (`data-theme="ocean"`, `data-theme-mode="light" | "dark"`).
   - Seluruh teks UI berbahasa Indonesia yang jelas. Hindari penggunaan emoji dekoratif dan karakter em dash.
@@ -95,6 +96,6 @@ docker exec tugasmot-app bash -c "cd /var/www/html && find app -name '*.php' -pr
 # Lihat daftar rute aktif
 docker exec tugasmot-app bash -c "cd /var/www/html && php spark routes"
 
-# Jalankan unit test kesehatan aplikasi
-docker exec tugasmot-app bash -c "cd /var/www/html && vendor/bin/phpunit tests/unit/HealthTest.php"
+# Jalankan unit test kesehatan dan struktur frontend (tanpa laporan coverage)
+docker exec tugasmot-app bash -c "cd /var/www/html && vendor/bin/phpunit --no-coverage tests/unit"
 ```

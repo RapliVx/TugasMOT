@@ -4,14 +4,14 @@ import { initMaterialComponents } from './core/material.js';
 import { preloadForRole } from './core/preload.js';
 import { appState } from './core/state.js';
 import { preloadTemplates } from './core/templates.js';
-import { initShellActions } from './modules/shell.js';
-import { initThemeToggleDelegation } from './modules/theme.js';
-import { renderAdminMonitorPage } from './pages/admin-monitor.js';
-import { renderErrorPage } from './pages/error.js';
-import { renderLoginPage } from './pages/login.js';
-import { renderProfilePage } from './pages/profile.js';
-import { renderTaskFormPage } from './pages/task-form.js';
-import { renderTasksPage } from './pages/tasks.js';
+import { initShellActions } from './shared/shell.js';
+import { initThemeToggleDelegation } from './shared/theme.js';
+import { renderAdminMonitorPage } from '../../modules/admin-monitor/page.js';
+import { renderErrorPage } from '../../modules/error/page.js';
+import { renderLoginPage } from '../../modules/login/page.js';
+import { renderProfilePage } from '../../modules/profile/page.js';
+import { renderTaskFormPage } from '../../modules/task-form/page.js';
+import { renderTasksPage } from '../../modules/tasks/page.js';
 
 let currentOwnerRole = null;
 

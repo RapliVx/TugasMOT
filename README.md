@@ -38,6 +38,40 @@ docker exec tugasmot-app bash -c "cd /var/www/html && php spark migrate && php s
 - **Anggota 1 (`user`)**: username `anggota1` / email `anggota1@tugasmot.local` / sandi `user123`
 - **Anggota 2 (`user`)**: username `anggota2` / email `anggota2@tugasmot.local` / sandi `user123`
 
+## Struktur Frontend
+
+```text
+public/
+├── app.html                  # Shell aplikasi
+├── modules/                  # HTML dan JavaScript per halaman
+│   ├── login/
+│   ├── tasks/
+│   ├── task-form/
+│   ├── admin-monitor/
+│   ├── profile/
+│   └── error/
+│       ├── page.html
+│       └── page.js
+├── templates/components/     # Template komponen bersama
+└── assets/
+    ├── css/                  # CSS bersama dan gaya halaman
+    ├── js/
+    │   ├── app.js            # Entry point dan router
+    │   ├── core/             # API, state, template loader, dan preload
+    │   └── shared/           # Shell, dialog, tema, dan renderer bersama
+    ├── theme-init.js
+    └── vendor/material/
+```
+
+Setiap folder di `public/modules/` berisi pasangan `page.html` dan `page.js`.
+Backend tetap PHP di `app/`, dengan rute dan kontrak API yang tidak berubah.
+Shell PHP menyisipkan template dari `templates/` dan `modules/`; loader JavaScript
+memakai template tersebut terlebih dahulu, lalu fetch dari lokasi aslinya bila belum tersedia.
+Gunakan `renderTemplate('modules/tasks/page.html')` untuk halaman dan
+`renderTemplate('components/task-card.html')` untuk komponen bersama.
+Perubahan file modul juga dipantau oleh dev hot-reload. Penataan ini tidak menambahkan
+lazy loading JavaScript atau registrasi rute otomatis; halaman tetap diimpor di `assets/js/app.js`.
+
 ## Verifikasi
 
 ```bash
@@ -47,6 +81,6 @@ docker exec tugasmot-app bash -c "cd /var/www/html && find app -name '*.php' -pr
 # Daftar rute aktif
 docker exec tugasmot-app bash -c "cd /var/www/html && php spark routes"
 
-# Unit test kesehatan aplikasi
-docker exec tugasmot-app bash -c "cd /var/www/html && vendor/bin/phpunit tests/unit/HealthTest.php"
+# Unit test kesehatan dan struktur frontend (tanpa laporan coverage)
+docker exec tugasmot-app bash -c "cd /var/www/html && vendor/bin/phpunit --no-coverage tests/unit"
 ```

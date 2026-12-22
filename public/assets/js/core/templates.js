@@ -1,8 +1,12 @@
 const templateCache = new Map();
 const pendingLoads = new Map();
 
+function templatePathFor(relativePath) {
+  return relativePath.startsWith('modules/') ? relativePath : `templates/${relativePath}`;
+}
+
 function templateIdFor(relativePath) {
-  return `tpl-${relativePath.replace(/\.html$/i, '').replace(/[^a-zA-Z0-9]+/g, '-')}`;
+  return `tpl-${templatePathFor(relativePath).replace(/\.html$/i, '').replace(/[^a-zA-Z0-9]+/g, '-')}`;
 }
 
 function getInlineTemplate(relativePath) {
@@ -23,7 +27,7 @@ export async function loadTemplate(relativePath) {
   if (!template) {
     let promise = pendingLoads.get(relativePath);
     if (!promise) {
-      promise = fetch(`/templates/${relativePath}`, {
+      promise = fetch(`/${templatePathFor(relativePath)}`, {
         headers: { Accept: 'text/html' },
       })
         .then(async (response) => {

@@ -1,9 +1,9 @@
-import { apiRequest, getCachedResponse } from '../core/api.js';
-import { ref, renderTemplate } from '../core/templates.js';
-import { observeConnectedShapes } from '../modules/connected-shape.js';
-import { setupDeleteDialog, setupFilterDialog, setupVerifyDialog } from '../modules/dialogs.js';
-import { renderPageIntro, renderShell } from '../modules/shell.js';
-import { renderTaskList } from '../modules/task-list.js';
+import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
+import { ref, renderTemplate } from '../../assets/js/core/templates.js';
+import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
+import { setupDeleteDialog, setupFilterDialog, setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
+import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+import { renderTaskList } from '../../assets/js/shared/task-list.js';
 
 function todayLocalYmd() {
   const now = new Date();
@@ -34,7 +34,7 @@ export async function renderAdminMonitorPage(panel, url) {
     panel.dataset.mounted = '1';
 
     const [pageFrag, filterFrag, verifyFrag, deleteFrag] = await Promise.all([
-      renderTemplate('pages/admin-monitor.html'),
+      renderTemplate('modules/admin-monitor/page.html'),
       renderTemplate('components/filter-dialog.html'),
       renderTemplate('components/verify-dialog.html'),
       renderTemplate('components/delete-dialog.html'),

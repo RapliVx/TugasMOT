@@ -1,8 +1,8 @@
-import { apiRequest, getCachedResponse } from '../core/api.js';
-import { ref, renderTemplate } from '../core/templates.js';
-import { setupDeleteDialog } from '../modules/dialogs.js';
-import { renderPageIntro, renderShell } from '../modules/shell.js';
-import { renderTaskList } from '../modules/task-list.js';
+import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
+import { ref, renderTemplate } from '../../assets/js/core/templates.js';
+import { setupDeleteDialog } from '../../assets/js/shared/dialogs.js';
+import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+import { renderTaskList } from '../../assets/js/shared/task-list.js';
 
 export async function renderTasksPage(panel, url) {
   await renderShell({ pageTitle: 'Tugas Saya', activeNav: 'tasks', hasFab: true });
@@ -11,7 +11,7 @@ export async function renderTasksPage(panel, url) {
     panel.dataset.mounted = '1';
 
     const [pageFrag, fabFrag, deleteDialogFrag] = await Promise.all([
-      renderTemplate('pages/tasks.html'),
+      renderTemplate('modules/tasks/page.html'),
       renderTemplate('components/fab-create.html'),
       renderTemplate('components/delete-dialog.html'),
     ]);

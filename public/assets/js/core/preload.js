@@ -11,18 +11,18 @@ const SHARED_TEMPLATES = [
   'components/task-card.html',
   'components/delete-dialog.html',
   'components/profile-info-row.html',
-  'pages/profile.html',
-  'pages/error.html',
+  'modules/profile/page.html',
+  'modules/error/page.html',
 ];
 
 const USER_TEMPLATES = [
-  'pages/tasks.html',
-  'pages/task-form.html',
+  'modules/tasks/page.html',
+  'modules/task-form/page.html',
   'components/fab-create.html',
 ];
 
 const ADMIN_TEMPLATES = [
-  'pages/admin-monitor.html',
+  'modules/admin-monitor/page.html',
   'components/kpi-card.html',
   'components/filter-dialog.html',
   'components/verify-dialog.html',
@@ -43,7 +43,7 @@ export function preloadForRole(role) {
     return;
   }
 
-  preloadTemplates(['components/topbar.html', 'components/alert-banner.html', 'pages/login.html']);
+  preloadTemplates(['components/topbar.html', 'components/alert-banner.html', 'modules/login/page.html']);
 }
 
 export function prefetchRoute(href) {
@@ -51,15 +51,15 @@ export function prefetchRoute(href) {
   const path = new URL(href, window.location.origin).pathname;
 
   if (path === '/tasks') {
-    preloadTemplates(['pages/tasks.html', 'components/task-card.html', 'components/status-tile.html']);
+    preloadTemplates(['modules/tasks/page.html', 'components/task-card.html', 'components/status-tile.html']);
     prefetchApi('/api/tasks');
   } else if (path === '/tasks/create') {
-    preloadTemplates(['pages/task-form.html']);
+    preloadTemplates(['modules/task-form/page.html']);
   } else if (path === '/admin/monitor') {
-    preloadTemplates(['pages/admin-monitor.html', 'components/kpi-card.html', 'components/task-card.html']);
+    preloadTemplates(['modules/admin-monitor/page.html', 'components/kpi-card.html', 'components/task-card.html']);
     prefetchApi('/api/admin/monitor');
   } else if (path === '/profile') {
-    preloadTemplates(['pages/profile.html', 'components/profile-info-row.html', 'components/status-tile.html']);
+    preloadTemplates(['modules/profile/page.html', 'components/profile-info-row.html', 'components/status-tile.html']);
     prefetchApi('/api/profile');
   }
 }

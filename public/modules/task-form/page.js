@@ -1,8 +1,8 @@
-import { apiRequest, getCachedResponse } from '../core/api.js';
-import { navigate, setFlash } from '../core/state.js';
-import { renderTemplate } from '../core/templates.js';
-import { initExternalSubmitButtons, setFormLoading } from '../modules/dialogs.js';
-import { renderAlertBanner, renderPageIntro, renderShell } from '../modules/shell.js';
+import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
+import { navigate, setFlash } from '../../assets/js/core/state.js';
+import { renderTemplate } from '../../assets/js/core/templates.js';
+import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
+import { renderAlertBanner, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'pdf']);
@@ -39,7 +39,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
-    const frag = await renderTemplate('pages/task-form.html');
+    const frag = await renderTemplate('modules/task-form/page.html');
     panel.replaceChildren(frag);
     initExternalSubmitButtons(panel);
 

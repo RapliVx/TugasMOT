@@ -42,6 +42,7 @@ class AppController extends BaseController
         $watchPaths = [
             FCPATH . 'app.html',
             FCPATH . 'templates',
+            FCPATH . 'modules',
             FCPATH . 'assets/css',
             FCPATH . 'assets/js',
             FCPATH . 'assets/theme-init.js',
@@ -80,28 +81,29 @@ class AppController extends BaseController
 
     private function collectHtmlTemplates(): string
     {
-        $templatesDir = FCPATH . 'templates';
-        if (! is_dir($templatesDir)) {
-            return '';
-        }
+        $chunks = [];
 
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($templatesDir, FilesystemIterator::SKIP_DOTS)
-        );
-
-        $chunks   = [];
-        $baseLen  = strlen(rtrim($templatesDir, '/\\')) + 1;
-
-        foreach ($iterator as $file) {
-            if (! $file->isFile() || strtolower($file->getExtension()) !== 'html') {
+        foreach (['templates', 'modules'] as $directory) {
+            $templatesDir = FCPATH . $directory;
+            if (! is_dir($templatesDir)) {
                 continue;
             }
 
-            $relPath = str_replace('\\', '/', substr($file->getPathname(), $baseLen));
-            $tplId   = 'tpl-' . preg_replace('/[^a-zA-Z0-9]+/', '-', substr($relPath, 0, -5));
-            $content = file_get_contents($file->getPathname());
-            if ($content !== false) {
-                $chunks[] = '<template id="' . htmlspecialchars($tplId, ENT_QUOTES, 'UTF-8') . '">' . trim($content) . '</template>';
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($templatesDir, FilesystemIterator::SKIP_DOTS)
+            );
+
+            foreach ($iterator as $file) {
+                if (! $file->isFile() || strtolower($file->getExtension()) !== 'html') {
+                    continue;
+                }
+
+                $relPath = str_replace('\\', '/', substr($file->getPathname(), strlen(FCPATH)));
+                $tplId   = 'tpl-' . preg_replace('/[^a-zA-Z0-9]+/', '-', substr($relPath, 0, -5));
+                $content = file_get_contents($file->getPathname());
+                if ($content !== false) {
+                    $chunks[] = '<template id="' . htmlspecialchars($tplId, ENT_QUOTES, 'UTF-8') . '">' . trim($content) . '</template>';
+                }
             }
         }
 

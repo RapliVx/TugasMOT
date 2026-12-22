@@ -1,16 +1,16 @@
-import { apiRequest, refreshSession } from '../core/api.js';
-import { preloadForRole } from '../core/preload.js';
-import { appState, navigate } from '../core/state.js';
-import { renderTemplate } from '../core/templates.js';
-import { setFormLoading } from '../modules/dialogs.js';
-import { renderAlertBanner, renderShell } from '../modules/shell.js';
+import { apiRequest, refreshSession } from '../../assets/js/core/api.js';
+import { preloadForRole } from '../../assets/js/core/preload.js';
+import { appState, navigate } from '../../assets/js/core/state.js';
+import { renderTemplate } from '../../assets/js/core/templates.js';
+import { setFormLoading } from '../../assets/js/shared/dialogs.js';
+import { renderAlertBanner, renderShell } from '../../assets/js/shared/shell.js';
 
 export async function renderLoginPage(panel, url) {
   await renderShell({ pageTitle: 'Masuk' });
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
-    const frag = await renderTemplate('pages/login.html');
+    const frag = await renderTemplate('modules/login/page.html');
     panel.replaceChildren(frag);
 
     const errorSlot = panel.querySelector('[data-ref="error-slot"]');

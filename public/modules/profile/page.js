@@ -1,13 +1,13 @@
-import { apiRequest, getCachedResponse } from '../core/api.js';
-import { ref, renderTemplate } from '../core/templates.js';
-import { renderPageIntro, renderShell } from '../modules/shell.js';
+import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
+import { ref, renderTemplate } from '../../assets/js/core/templates.js';
+import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 export async function renderProfilePage(panel) {
   await renderShell({ pageTitle: 'Profil', activeNav: 'profile' });
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
-    const frag = await renderTemplate('pages/profile.html');
+    const frag = await renderTemplate('modules/profile/page.html');
     panel.replaceChildren(frag);
 
     await renderPageIntro(
