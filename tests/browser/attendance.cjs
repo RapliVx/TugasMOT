@@ -30,7 +30,7 @@ const assert = require('node:assert/strict');
     if (await page.locator('.attendance-card').getByRole('button', { name: 'Riwayat', exact: true }).count() === 0) {
       await page.getByRole('button', { name: 'Tambah Absensi', exact: true }).click();
       await editor.locator('[name="type"]').selectOption('leave');
-      await editor.locator('[name="reason"]').fill('Fixture riwayat browser');
+      await editor.locator('m-text-field[name="reason"] textarea').fill('Fixture riwayat browser');
       await editor.getByRole('button', { name: 'Simpan Absensi', exact: true }).click();
     }
     await page.locator('.attendance-card').getByRole('button', { name: 'Riwayat', exact: true }).first().click();

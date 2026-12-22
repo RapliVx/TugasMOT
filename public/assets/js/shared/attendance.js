@@ -25,45 +25,88 @@ export function displayDate(value) {
   return `${day}/${month}/${year}${time ? ` ${time} WIB` : ''}`;
 }
 
-export function action(label, handler) {
-  const button = node('button', label);
-  button.type = 'button';
+export function action(label, handler, variant = 'tonal') {
+  const button = node('m-button', label);
+  button.setAttribute('type', 'button');
+  button.setAttribute('variant', variant);
   button.addEventListener('click', handler);
   return button;
 }
 
+function icon(name) {
+  const element = node('span', name, 'material-symbols-outlined');
+  element.setAttribute('aria-hidden', 'true');
+  return element;
+}
+
 export function attendanceCard(entry, { history, edit, decision } = {}) {
-  const card = node('article', '', 'attendance-surface attendance-card');
-  card.append(node('h3', entry.member_name || displayDate(entry.attendance_date)));
+  const card = node('m-card', '', 'task-card attendance-card');
+  card.setAttribute('variant', 'filled');
+  card.setAttribute('full-width', '');
+  card.setAttribute('actions-align', 'end');
+  card.setAttribute('headline', entry.member_name || displayDate(entry.attendance_date));
+  card.setAttribute('subhead', `${entry.id ? (entry.type === 'present' ? 'Masuk' : 'Izin') : 'Absensi anggota'} | ${displayDate(entry.attendance_date)}`);
+  if (entry.member_name) {
+    const avatar = node('span', entry.member_name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(), 'avatar-initials');
+    avatar.slot = 'avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    card.append(avatar);
+  }
+  const body = node('div', '', 'task-card__body');
+  const modifier = entry.status === 'rejected' ? 'revision' : (entry.status || 'missing');
+  const status = node('span', '', `status-pill status-pill--${modifier}`);
+  status.append(icon(!entry.id ? 'event_busy' : entry.status === 'approved' ? 'check_circle' : entry.status === 'rejected' ? 'cancel' : 'schedule'), node('span', entry.id ? attendanceLabel(entry.type, entry.status) : 'Belum Absen'));
+  body.append(status);
+  if (entry.check_in_at) {
+    const time = node('p', '', 'attendance-card-time');
+    time.append(icon('schedule'), node('span', `Waktu masuk: ${displayDate(entry.check_in_at)}`));
+    body.append(time);
+  }
+  if (entry.reason) body.append(node('p', `Alasan: ${entry.reason}`, 'task-card__desc attendance-text'));
+  if (entry.admin_note) {
+    const note = node('div', '', 'admin-note-box');
+    const title = node('span', '', 'admin-note-box__title');
+    title.append(icon('comment'), node('span', 'Catatan Pengurus'));
+    note.append(title, node('span', entry.admin_note, 'attendance-text'));
+    body.append(note);
+  }
+  const actions = node('div', '', 'card-action-group');
+  actions.slot = 'actions';
+  actions.dataset.connected = 'row';
   if (!entry.id) {
-    card.append(node('p', 'Belum Absen'));
-    if (edit) card.append(action('Catat Absensi', () => edit(entry)));
-    return card;
-  }
-  const status = node('span', attendanceLabel(entry.type, entry.status), `attendance-badge attendance-badge--${entry.status}`);
-  card.append(status, node('p', `${entry.type === 'present' ? 'Masuk' : 'Izin'} | ${displayDate(entry.attendance_date)}`));
-  if (entry.check_in_at) card.append(node('p', `Waktu masuk: ${displayDate(entry.check_in_at)}`));
-  if (entry.reason) card.append(node('p', `Alasan: ${entry.reason}`, 'attendance-text'));
-  if (entry.admin_note) card.append(node('p', `Catatan pengurus: ${entry.admin_note}`, 'attendance-text'));
-  const actions = node('div', '', 'attendance-actions');
-  if (decision && entry.type === 'present') {
-    const label = node('label');
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = entry.status === 'approved';
-    checkbox.addEventListener('change', () => {
-      const next = checkbox.checked ? 'approved' : 'pending';
+    body.append(node('p', 'Belum ada catatan kehadiran atau izin untuk tanggal ini.', 'field-hint'));
+    if (edit) actions.append(action('Catat Absensi', () => edit(entry)));
+  } else {
+    if (decision && entry.type === 'present') {
+      const label = node('label', '', 'attendance-confirm');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
       checkbox.checked = entry.status === 'approved';
-      decision(entry, next);
-    });
-    label.append(checkbox, document.createTextNode(' Konfirmasi hadir'));
-    actions.append(label);
-  } else if (decision && entry.type === 'leave' && entry.status === 'pending') {
-    actions.append(action('Setujui Izin', () => decision(entry, 'approved')), action('Tolak Izin', () => decision(entry, 'rejected')));
+      checkbox.addEventListener('change', async () => {
+        const next = checkbox.checked ? 'approved' : 'pending';
+        checkbox.checked = entry.status === 'approved';
+        checkbox.disabled = true;
+        try {
+          await decision(entry, next);
+        } finally {
+          checkbox.disabled = false;
+        }
+      });
+      label.append(checkbox, node('span', 'Konfirmasi hadir'));
+      body.append(label);
+    } else if (decision && entry.type === 'leave' && entry.status === 'pending') {
+      const decisions = node('div', '', 'card-action-group attendance-decisions');
+      decisions.dataset.connected = 'row';
+      const reject = action('Tolak Izin', () => decision(entry, 'rejected'));
+      reject.className = 'card-action-group__danger';
+      decisions.append(action('Setujui Izin', () => decision(entry, 'approved')), reject);
+      body.append(decisions);
+    }
+    if (edit) actions.append(action('Edit', () => edit(entry)));
+    if (history) actions.append(action('Riwayat', () => history(entry.id)));
   }
-  if (edit) actions.append(action('Edit', () => edit(entry)));
-  if (history) actions.append(action('Riwayat', () => history(entry.id)));
-  card.append(actions);
+  card.append(body);
+  if (actions.childElementCount) card.append(actions);
   return card;
 }
 

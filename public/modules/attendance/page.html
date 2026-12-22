@@ -1,40 +1,65 @@
-<div class="attendance-page">
+<div class="page-stack attendance-page">
     <div data-ref="intro-slot"></div>
-    <p data-attendance-message role="status" aria-live="polite"></p>
-    <section class="attendance-surface" aria-labelledby="attendance-today-heading">
-        <h2 id="attendance-today-heading">Absensi Hari Ini</h2>
-        <p data-today-date></p>
+    <p class="alert-banner alert-banner--info" data-attendance-message role="status" aria-live="polite"></p>
+
+    <section class="form-surface attendance-today" aria-labelledby="attendance-today-heading">
+        <div class="attendance-heading">
+            <h2 id="attendance-today-heading" class="attendance-section-title">
+                <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+                <span>Absensi Hari Ini</span>
+            </h2>
+            <p class="field-hint" data-today-date></p>
+        </div>
         <div data-today></div>
-        <form data-member-form class="attendance-form">
-            <fieldset>
-                <legend>Jenis absensi</legend>
-                <label><input type="radio" name="type" value="present" checked> Masuk</label>
-                <label><input type="radio" name="type" value="leave"> Ajukan Izin</label>
+        <form id="attendance-member-form" data-member-form class="stack-form">
+            <fieldset class="attendance-type-picker">
+                <legend class="field-label">Jenis absensi</legend>
+                <div class="attendance-type-options" data-connected="row">
+                    <label class="attendance-choice">
+                        <input type="radio" name="type" value="present" checked>
+                        <span class="material-symbols-outlined" aria-hidden="true">how_to_reg</span>
+                        <span>Masuk</span>
+                    </label>
+                    <label class="attendance-choice">
+                        <input type="radio" name="type" value="leave">
+                        <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
+                        <span>Ajukan Izin</span>
+                    </label>
+                </div>
             </fieldset>
-            <label data-reason-wrap hidden>Alasan izin
-                <textarea name="reason" maxlength="2000" rows="3"></textarea>
+            <label class="field-group" data-reason-wrap hidden>
+                <span class="field-label">Alasan izin</span>
+                <textarea class="native-input" name="reason" maxlength="2000" rows="3"></textarea>
             </label>
-            <p>Waktu masuk dicatat dari server dalam WIB. Koreksi hanya melalui pengurus.</p>
-            <button class="attendance-primary" type="submit">Kirim Absensi</button>
+            <p class="field-hint">Waktu masuk dicatat dari server dalam WIB. Koreksi hanya melalui pengurus.</p>
+            <div class="form-actions">
+                <m-button type="button" variant="filled" data-submit-form="attendance-member-form">Kirim Absensi</m-button>
+            </div>
         </form>
     </section>
-    <section aria-labelledby="attendance-history-heading">
+
+    <section class="attendance-history-section" aria-labelledby="attendance-history-heading">
         <div class="attendance-heading">
-            <h2 id="attendance-history-heading">Riwayat Absensi</h2>
-            <form data-attendance-filters class="attendance-filters">
-                <label>Bulan <input type="month" name="month" required></label>
-                <button type="submit">Terapkan</button>
+            <h2 id="attendance-history-heading" class="attendance-section-title">Riwayat Absensi</h2>
+            <form id="attendance-month-filter" data-attendance-filters class="attendance-month-filter">
+                <label class="field-group">
+                    <span class="field-label">Bulan</span>
+                    <input class="native-input" type="month" name="month" required>
+                </label>
+                <m-button type="button" variant="tonal" data-submit-form="attendance-month-filter">Terapkan</m-button>
             </form>
         </div>
-        <div data-attendance-list class="attendance-list"></div>
+        <div data-attendance-list class="task-list attendance-list" data-connected="grid" aria-live="polite"></div>
     </section>
     <nav class="attendance-pagination" aria-label="Halaman absensi">
-        <button type="button" data-page-prev>Sebelumnya</button>
-        <span data-page-label></span>
-        <button type="button" data-page-next>Berikutnya</button>
+        <span class="field-hint" data-page-label></span>
+        <div class="toolbar-actions" data-connected="row">
+            <m-button type="button" variant="tonal" data-page-prev>Sebelumnya</m-button>
+            <m-button type="button" variant="tonal" data-page-next>Berikutnya</m-button>
+        </div>
     </nav>
     <m-dialog data-attendance-history headline="Riwayat Perubahan Absensi" divider>
-        <div data-history-content class="attendance-history"></div>
+        <div data-history-content class="attendance-history" data-connected="col"></div>
         <m-button slot="actions" type="button" data-history-close>Tutup</m-button>
     </m-dialog>
 </div>

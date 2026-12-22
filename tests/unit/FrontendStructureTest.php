@@ -33,6 +33,23 @@ final class FrontendStructureTest extends CIUnitTestCase
         }
     }
 
+    public function testAttendanceUsesSharedMaterialAndConnectedShapes(): void
+    {
+        foreach (['attendance', 'admin-attendance'] as $module) {
+            $path = FCPATH . 'modules/' . $module . '/';
+            $html = file_get_contents($path . 'page.html');
+            $script = file_get_contents($path . 'page.js');
+
+            $this->assertStringContainsString('class="page-stack attendance-page"', $html);
+            $this->assertStringContainsString('class="task-list attendance-list" data-connected="grid"', $html);
+            $this->assertStringContainsString('class="native-input"', $html);
+            $this->assertStringContainsString('data-submit-form=', $html);
+            $this->assertStringNotContainsString('<button', $html);
+            $this->assertStringContainsString('initExternalSubmitButtons(panel)', $script);
+            $this->assertStringContainsString('observeConnectedShapes(list)', $script);
+        }
+    }
+
     public function testLocalJavaScriptImportsAndTemplatePathsExist(): void
     {
         foreach (['assets/js', 'modules'] as $directory) {

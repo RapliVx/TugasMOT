@@ -1,6 +1,8 @@
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { navigate } from '../../assets/js/core/state.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
+import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, displayDate, node, pageControls } from '../../assets/js/shared/attendance.js';
 
 export async function renderAttendancePage(panel, url) {
@@ -16,6 +18,7 @@ export async function renderAttendancePage(panel, url) {
 
 async function mount(panel) {
   panel.replaceChildren(await renderTemplate('modules/attendance/page.html'));
+  initExternalSubmitButtons(panel);
   await renderPageIntro(panel.querySelector('[data-ref="intro-slot"]'), 'Absensi Saya', 'Catat kehadiran atau ajukan izin untuk hari ini.');
   const form = panel.querySelector('[data-member-form]');
   const filters = panel.querySelector('[data-attendance-filters]');
@@ -25,6 +28,7 @@ async function mount(panel) {
   const setMessage = (text, error = false) => {
     message.textContent = text;
     message.setAttribute('role', error ? 'alert' : 'status');
+    message.className = `alert-banner alert-banner--${error ? 'error' : 'info'}`;
   };
   form.addEventListener('change', () => {
     const leave = form.elements.type.value === 'leave';
@@ -48,7 +52,7 @@ async function mount(panel) {
       state.date = data.server_date;
       filters.elements.month.value = data.month;
       panel.querySelector('[data-today-date]').textContent = `${displayDate(data.server_date)} WIB`;
-      panel.querySelector('[data-today]').replaceChildren(data.today ? attendanceCard(data.today, { history }) : node('p', 'Belum Absen'));
+      panel.querySelector('[data-today]').replaceChildren(data.today ? attendanceCard(data.today, { history }) : node('p', 'Belum Absen', 'field-hint'));
       form.hidden = Boolean(data.today);
       if (dateChanged) {
         form.reset();
@@ -58,7 +62,8 @@ async function mount(panel) {
       }
       const list = panel.querySelector('[data-attendance-list]');
       list.replaceChildren(...data.entries.map((entry) => attendanceCard(entry, { history })));
-      if (!data.entries.length) list.append(node('p', 'Belum ada absensi pada bulan ini.', 'attendance-surface'));
+      if (!data.entries.length) list.append(node('p', 'Belum ada absensi pada bulan ini.', 'empty-state'));
+      observeConnectedShapes(list);
       pageControls(panel, data, target);
     } catch (error) {
       if (request === state.generation && !panel.hidden) setMessage(error.message, true);
@@ -71,7 +76,7 @@ async function mount(panel) {
     if (state.sending || !state.date || !form.reportValidity()) return;
     state.sending = true;
     const expectedDate = state.date;
-    const submit = form.querySelector('[type="submit"]');
+    const submit = form.querySelector('[data-submit-form]');
     submit.disabled = true;
     setMessage('Menyimpan absensi...');
     try {
