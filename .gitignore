@@ -18,6 +18,7 @@ out/
 *.zip
 
 # Writable runtime files
+/writable/backups/
 /writable/cache/*
 !/writable/cache/index.html
 !/writable/cache/.htaccess

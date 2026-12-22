@@ -79,11 +79,13 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       const navItems = role === 'admin'
         ? [
             { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Monitoring', spa: true },
+            { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: 'Absensi', spa: true },
             { value: 'export', href: `/admin/monitor/export${qs}`, icon: 'download', label: 'Ekspor', spa: false },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ]
         : [
             { value: 'tasks', href: '/tasks', icon: 'task_alt', label: 'Tugas Saya', spa: true },
+            { value: 'attendance', href: '/attendance', icon: 'event_available', label: 'Absensi', spa: true },
             { value: 'create', href: '/tasks/create', icon: 'add_circle', label: 'Setor Tugas', spa: true },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ];

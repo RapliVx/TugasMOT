@@ -12,8 +12,17 @@ import { renderLoginPage } from '../../modules/login/page.js';
 import { renderProfilePage } from '../../modules/profile/page.js';
 import { renderTaskFormPage } from '../../modules/task-form/page.js';
 import { renderTasksPage } from '../../modules/tasks/page.js';
+import { renderAttendancePage } from '../../modules/attendance/page.js';
+import { renderAdminAttendancePage } from '../../modules/admin-attendance/page.js';
 
 let currentOwnerRole = null;
+
+function closePanelDialogs(panel) {
+  panel.querySelectorAll('m-dialog[open]').forEach((dialog) => {
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  });
+}
 
 function activatePanel(panelKey) {
   const pageSlot = document.getElementById('page-slot');
@@ -21,6 +30,7 @@ function activatePanel(panelKey) {
 
   if (currentOwnerRole !== ownerRole) {
     currentOwnerRole = ownerRole;
+    closePanelDialogs(pageSlot);
     pageSlot.replaceChildren();
   }
 
@@ -28,6 +38,7 @@ function activatePanel(panelKey) {
   for (const child of pageSlot.children) {
     const key = child.getAttribute('data-tab-panel');
     const isTarget = key === panelKey;
+    if (!isTarget) closePanelDialogs(child);
     child.hidden = !isTarget;
     if (isTarget) {
       targetPanel = child;
@@ -92,6 +103,14 @@ async function routeTo(href, { replace = false, push = true } = {}) {
 
   if (!isAuth) {
     return routeTo('/login', { replace: true, push: true });
+  }
+
+  if (path === '/attendance' || path === '/admin/attendance') {
+    const admin = path.startsWith('/admin/');
+    if (role !== (admin ? 'admin' : 'user')) {
+      return renderErrorPage(activatePanel('error'), { status: 403, title: 'Akses Ditolak (403)', body: 'Halaman absensi ini tidak tersedia untuk peran akun Anda.' });
+    }
+    return admin ? renderAdminAttendancePage(activatePanel('admin-attendance'), url) : renderAttendancePage(activatePanel('attendance'), url);
   }
 
   if (path === '/profile') {

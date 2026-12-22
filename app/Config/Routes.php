@@ -13,6 +13,8 @@ $routes->get('tasks', 'AppController::shell');
 $routes->get('tasks/create', 'AppController::shell');
 $routes->get('tasks/edit/(:num)', 'AppController::shell');
 $routes->get('admin/monitor', 'AppController::shell');
+$routes->get('attendance', 'AppController::shell');
+$routes->get('admin/attendance', 'AppController::shell');
 
 // Binary attachment serving & CSV export
 $routes->get('files/task/(:num)', 'FileController::task/$1', ['filter' => 'auth']);
@@ -36,7 +38,17 @@ $routes->group('api', static function (RouteCollection $routes): void {
         $routes->post('(:num)/delete', 'Api\TaskApiController::delete/$1');
     });
 
+    $routes->group('attendance', ['filter' => ['auth', 'role:user']], static function (RouteCollection $routes): void {
+        $routes->get('/', 'Api\AttendanceApiController::index');
+        $routes->post('/', 'Api\AttendanceApiController::store');
+        $routes->get('(:num)/history', 'Api\AttendanceApiController::history/$1');
+    });
+
     $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function (RouteCollection $routes): void {
+        $routes->get('attendance', 'Api\AdminAttendanceApiController::index');
+        $routes->post('attendance', 'Api\AdminAttendanceApiController::store');
+        $routes->post('attendance/(:num)', 'Api\AdminAttendanceApiController::update/$1');
+        $routes->get('attendance/(:num)/history', 'Api\AdminAttendanceApiController::history/$1');
         $routes->get('monitor', 'Api\AdminMonitorApiController::index');
         $routes->post('monitor/verify/(:num)', 'Api\AdminMonitorApiController::verify/$1');
         $routes->post('monitor/delete/(:num)', 'Api\AdminMonitorApiController::delete/$1');

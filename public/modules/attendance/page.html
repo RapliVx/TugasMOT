@@ -1,0 +1,40 @@
+<div class="attendance-page">
+    <div data-ref="intro-slot"></div>
+    <p data-attendance-message role="status" aria-live="polite"></p>
+    <section class="attendance-surface" aria-labelledby="attendance-today-heading">
+        <h2 id="attendance-today-heading">Absensi Hari Ini</h2>
+        <p data-today-date></p>
+        <div data-today></div>
+        <form data-member-form class="attendance-form">
+            <fieldset>
+                <legend>Jenis absensi</legend>
+                <label><input type="radio" name="type" value="present" checked> Masuk</label>
+                <label><input type="radio" name="type" value="leave"> Ajukan Izin</label>
+            </fieldset>
+            <label data-reason-wrap hidden>Alasan izin
+                <textarea name="reason" maxlength="2000" rows="3"></textarea>
+            </label>
+            <p>Waktu masuk dicatat dari server dalam WIB. Koreksi hanya melalui pengurus.</p>
+            <button class="attendance-primary" type="submit">Kirim Absensi</button>
+        </form>
+    </section>
+    <section aria-labelledby="attendance-history-heading">
+        <div class="attendance-heading">
+            <h2 id="attendance-history-heading">Riwayat Absensi</h2>
+            <form data-attendance-filters class="attendance-filters">
+                <label>Bulan <input type="month" name="month" required></label>
+                <button type="submit">Terapkan</button>
+            </form>
+        </div>
+        <div data-attendance-list class="attendance-list"></div>
+    </section>
+    <nav class="attendance-pagination" aria-label="Halaman absensi">
+        <button type="button" data-page-prev>Sebelumnya</button>
+        <span data-page-label></span>
+        <button type="button" data-page-next>Berikutnya</button>
+    </nav>
+    <m-dialog data-attendance-history headline="Riwayat Perubahan Absensi" divider>
+        <div data-history-content class="attendance-history"></div>
+        <m-button slot="actions" type="button" data-history-close>Tutup</m-button>
+    </m-dialog>
+</div>

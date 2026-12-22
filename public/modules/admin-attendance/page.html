@@ -1,0 +1,57 @@
+<div class="attendance-page">
+    <div data-ref="intro-slot"></div>
+    <div class="attendance-heading">
+        <p>Catatan kehadiran dan pengajuan izin anggota, dalam WIB.</p>
+        <button type="button" class="attendance-primary" data-attendance-add>Tambah Absensi</button>
+    </div>
+    <p data-attendance-message role="status" aria-live="polite"></p>
+    <form data-attendance-filters class="attendance-filters attendance-surface">
+        <label>Tanggal <input type="date" name="attendance_date" required></label>
+        <label>Anggota <select name="user_id"><option value="">Semua anggota</option></select></label>
+        <label>Status
+            <select name="status">
+                <option value="all">Semua status</option>
+                <option value="missing">Belum Absen</option>
+                <option value="pending">Menunggu</option>
+                <option value="approved">Dikonfirmasi / Disetujui</option>
+                <option value="rejected">Izin Ditolak</option>
+            </select>
+        </label>
+        <label>Jenis
+            <select name="type"><option value="all">Semua jenis</option><option value="present">Masuk</option><option value="leave">Izin</option></select>
+        </label>
+        <button type="submit">Terapkan</button>
+    </form>
+    <div data-attendance-list class="attendance-list"></div>
+    <nav class="attendance-pagination" aria-label="Halaman absensi anggota">
+        <button type="button" data-page-prev>Sebelumnya</button>
+        <span data-page-label></span>
+        <button type="button" data-page-next>Berikutnya</button>
+    </nav>
+    <m-dialog data-attendance-editor headline="Catat Absensi" divider>
+        <form id="attendance-editor-form" class="attendance-form">
+            <p data-editor-member></p>
+            <label data-editor-user>Anggota <select name="user_id" required></select></label>
+            <label>Tanggal absensi <input type="date" name="attendance_date" required></label>
+            <label>Jenis <select name="type"><option value="present">Masuk</option><option value="leave">Izin</option></select></label>
+            <label data-editor-time>Waktu masuk (WIB) <input type="datetime-local" name="check_in_at" step="1"></label>
+            <label data-editor-reason>Alasan izin <textarea name="reason" maxlength="2000" rows="3"></textarea></label>
+            <label>Keputusan
+                <select name="status" required>
+                    <option value="pending">Menunggu</option>
+                    <option value="approved">Dikonfirmasi / Disetujui</option>
+                    <option value="rejected">Izin Ditolak</option>
+                </select>
+            </label>
+            <label>Catatan pengurus <textarea name="admin_note" maxlength="2000" rows="3"></textarea></label>
+            <p>Catatan wajib untuk setiap koreksi atau penolakan. Keputusan berlaku untuk seluruh isian yang disimpan.</p>
+            <p data-editor-error role="alert" hidden></p>
+            <button class="attendance-primary" type="submit">Simpan Absensi</button>
+        </form>
+        <m-button slot="actions" type="button" data-editor-close>Batal</m-button>
+    </m-dialog>
+    <m-dialog data-attendance-history headline="Riwayat Perubahan Absensi" divider>
+        <div data-history-content class="attendance-history"></div>
+        <m-button slot="actions" type="button" data-history-close>Tutup</m-button>
+    </m-dialog>
+</div>

@@ -16,12 +16,14 @@ const SHARED_TEMPLATES = [
 ];
 
 const USER_TEMPLATES = [
+  'modules/attendance/page.html',
   'modules/tasks/page.html',
   'modules/task-form/page.html',
   'components/fab-create.html',
 ];
 
 const ADMIN_TEMPLATES = [
+  'modules/admin-attendance/page.html',
   'modules/admin-monitor/page.html',
   'components/kpi-card.html',
   'components/filter-dialog.html',
@@ -50,7 +52,9 @@ export function prefetchRoute(href) {
   if (!href) return;
   const path = new URL(href, window.location.origin).pathname;
 
-  if (path === '/tasks') {
+  if (path === '/attendance' || path === '/admin/attendance') {
+    preloadTemplates([path === '/attendance' ? 'modules/attendance/page.html' : 'modules/admin-attendance/page.html']);
+  } else if (path === '/tasks') {
     preloadTemplates(['modules/tasks/page.html', 'components/task-card.html', 'components/status-tile.html']);
     prefetchApi('/api/tasks');
   } else if (path === '/tasks/create') {

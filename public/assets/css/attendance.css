@@ -1,0 +1,34 @@
+.attendance-page { display: grid; gap: 20px; min-width: 0; }
+.attendance-page h2 { font-size: 1.2rem; margin: 0 0 12px; }
+.attendance-page h3 { font-size: 1.05rem; margin: 0 0 12px; }
+.attendance-page p { line-height: 1.6; }
+.attendance-surface { padding: 20px; border-radius: var(--tm-shape-outer); background: var(--mtrl-sys-color-surface-container-low); }
+.attendance-list { display: grid; gap: 12px; }
+.attendance-card { min-width: 0; }
+.attendance-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.attendance-heading, .attendance-filters, .attendance-actions, .attendance-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.attendance-heading { justify-content: space-between; }
+.attendance-actions { margin-top: 16px; }
+.attendance-pagination { justify-content: center; }
+.attendance-form { display: grid; gap: 16px; min-width: 0; }
+.attendance-page label { display: flex; flex-direction: column; gap: 8px; font-size: .95rem; }
+.attendance-page label:has(input[type="checkbox"]), .attendance-page label:has(input[type="radio"]) { flex-direction: row; align-items: center; min-height: 44px; }
+.attendance-page fieldset { display: flex; gap: 20px; border: 1px solid var(--mtrl-sys-color-outline-variant); border-radius: 12px; }
+.attendance-page :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--mtrl-sys-color-outline); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--tm-input-bg); color: var(--mtrl-sys-color-on-surface); }
+.attendance-page textarea { resize: vertical; }
+.attendance-page :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--mtrl-sys-color-primary); width: 20px; height: 20px; }
+.attendance-page button { min-height: 44px; padding: 10px 16px; border-radius: 24px; border: 1px solid var(--mtrl-sys-color-outline); background: transparent; color: var(--mtrl-sys-color-primary); font: inherit; font-weight: 500; }
+.attendance-page button.attendance-primary { background: var(--mtrl-sys-color-primary); color: var(--mtrl-sys-color-on-primary); border-color: transparent; }
+.attendance-page button:disabled { opacity: .5; }
+.attendance-filters label { flex: 1 1 140px; }
+.attendance-filters button { align-self: end; }
+.attendance-badge { display: inline-block; padding: 6px 12px; border-radius: 12px; font-size: .85rem; background: var(--tm-status-pending-bg); color: var(--tm-status-pending-fg); }
+.attendance-badge--approved { background: var(--tm-status-approved-bg); color: var(--tm-status-approved-fg); }
+.attendance-badge--rejected { background: var(--tm-status-revision-bg); color: var(--tm-status-revision-fg); }
+.attendance-page [role="alert"] { color: var(--mtrl-sys-color-error); }
+.attendance-page [data-attendance-message]:empty { display: none; }
+.attendance-page [aria-busy="true"] { opacity: .7; }
+.attendance-history { display: grid; gap: 16px; }
+.attendance-history-entry { border-bottom: 1px solid var(--mtrl-sys-color-outline-variant); padding-bottom: 16px; }
+@media (min-width: 1000px) { :root[data-device="desktop"] .attendance-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .attendance-surface { padding: 16px; } .attendance-pagination { gap: 8px; } .attendance-pagination span { flex-basis: 100%; text-align: center; order: -1; } }
