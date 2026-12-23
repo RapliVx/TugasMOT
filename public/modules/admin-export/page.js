@@ -1,3 +1,4 @@
+import { isSupervisor } from '../../assets/js/core/access.js';
 import { apiRequest } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { applyConnectedShapes, observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
@@ -169,6 +170,7 @@ function initPage(panel) {
   });
 
   const importForm = find('[data-import-form]');
+  importForm.closest('section').hidden = !isSupervisor();
   const fileInput = importForm.elements.namedItem('csv_file');
   const importMessage = find('[data-import-message]');
   const importProgress = find('[data-import-progress]');

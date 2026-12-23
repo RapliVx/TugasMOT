@@ -1,29 +1,25 @@
 <div class="page-stack audit-page">
     <div data-ref="intro-slot"></div>
 
-    <section class="audit-toolbar" aria-label="Filter riwayat audit">
-        <div class="audit-toolbar__fields">
-            <label class="field-group">
-                <span class="field-label">Jenis aktivitas</span>
-                <select class="native-input" data-audit-type>
-                    <option value="all">Semua aktivitas</option>
-                    <option value="task">Tugas</option>
-                    <option value="attendance">Absensi</option>
-                </select>
-            </label>
-            <label class="field-group">
-                <span class="field-label">Dari tanggal</span>
-                <input class="native-input" type="date" data-audit-from>
-            </label>
-            <label class="field-group">
-                <span class="field-label">Sampai tanggal</span>
-                <input class="native-input" type="date" data-audit-to>
-            </label>
+    <section class="filter-row" aria-label="Filter riwayat audit">
+        <div class="chips-scroll-wrap">
+            <m-chips scrollable selection="single" selection-required value="all" data-audit-chips aria-label="Filter jenis aktivitas audit">
+                <m-chip variant="filter" value="all">Semua</m-chip>
+                <m-chip variant="filter" value="task">Tugas</m-chip>
+                <m-chip variant="filter" value="attendance">Absensi</m-chip>
+            </m-chips>
         </div>
+
         <div class="toolbar-actions" data-connected="row">
-            <m-button type="button" variant="filled" data-audit-apply>Terapkan Filter</m-button>
-            <m-button type="button" variant="text" data-audit-reset>Reset</m-button>
+            <m-button
+                type="button"
+                variant="outlined"
+                data-audit-open-filter
+                icon='<span class="material-symbols-outlined" aria-hidden="true">tune</span>'
+            >Filter Lanjutan</m-button>
         </div>
+
+        <div class="active-filter-pills" data-audit-active-filters aria-label="Filter aktif" hidden></div>
     </section>
 
     <p class="alert-banner alert-banner--info" data-audit-message role="status" aria-live="polite"></p>
@@ -37,4 +33,22 @@
             <m-button type="button" variant="tonal" data-audit-next>Berikutnya</m-button>
         </div>
     </nav>
+
+    <m-dialog data-audit-filter-dialog headline="Filter Lanjutan Audit" divider>
+        <form id="audit-filter-form" class="dialog-stack" data-audit-filter-form>
+            <div class="date-range-grid">
+                <div class="field-group">
+                    <label class="field-label" for="audit_filter_date_from">Dari Tanggal</label>
+                    <input id="audit_filter_date_from" name="date_from" type="date" class="native-input">
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="audit_filter_date_to">Sampai Tanggal</label>
+                    <input id="audit_filter_date_to" name="date_to" type="date" class="native-input">
+                </div>
+            </div>
+        </form>
+        <m-button slot="actions" type="button" variant="text" data-audit-filter-reset>Reset</m-button>
+        <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
+        <m-button slot="actions" type="button" variant="filled" data-submit-form="audit-filter-form">Terapkan</m-button>
+    </m-dialog>
 </div>

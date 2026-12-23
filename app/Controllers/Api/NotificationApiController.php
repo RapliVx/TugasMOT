@@ -18,8 +18,8 @@ class NotificationApiController extends BaseApiController
         $db     = Database::connect();
         $items  = [];
 
-        if ($role === 'admin') {
-            $pendingTasks = $db->table('tasks t')
+        if (\App\Libraries\PklAccess::isStaff()) {
+            $pendingTasks = \App\Libraries\PklAccess::scope($db->table('tasks t'), 't.user_id')
                 ->select('t.id, t.title, t.user_id, u.name AS member_name, t.updated_at')
                 ->join('users u', 'u.id = t.user_id')
                 ->where('t.status', 'pending')
@@ -39,11 +39,11 @@ class NotificationApiController extends BaseApiController
                 ];
             }
 
-            $pendingAttendance = $db->table('attendances a')
+            $pendingAttendance = \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
                 ->select('a.id, a.attendance_date, a.type, a.status, a.updated_at, u.name AS member_name')
                 ->join('users u', 'u.id = a.user_id')
                 ->where('a.status', 'pending')
-                ->where('u.role', 'user')
+                ->whereIn('u.role', ['student', 'user'])
                 ->where('u.is_active', 1)
                 ->orderBy('a.updated_at', 'DESC')
                 ->limit(10)

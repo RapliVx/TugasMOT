@@ -18,6 +18,7 @@ final class AttendanceApiTest extends CIUnitTestCase
         AttendanceFixture::prepare();
         $db = Database::connect();
         $this->assertSame('attendance_test', $db->database);
+        $db->table('attendance_signatures')->emptyTable();
         $db->table('attendance_logs')->emptyTable();
         $db->table('attendances')->emptyTable();
         $db->table('users')->where('id', 3)->update(['is_active' => 1]);
@@ -27,14 +28,14 @@ final class AttendanceApiTest extends CIUnitTestCase
     {
         $hash = csrf_hash();
         $this->withHeaders([csrf_header() => $hash]);
-        return $this->withSession([csrf_token() => $hash, 'user_id' => $id, 'role' => 'user', 'user_name' => 'Anggota Uji', 'is_logged_in' => true]);
+        return $this->withSession([csrf_token() => $hash, 'user_id' => $id, 'role' => 'student', 'auth_version' => 0, 'user_name' => 'Anggota Uji', 'is_logged_in' => true]);
     }
 
     private function admin(): self
     {
         $hash = csrf_hash();
         $this->withHeaders([csrf_header() => $hash]);
-        return $this->withSession([csrf_token() => $hash, 'user_id' => 1, 'role' => 'admin', 'user_name' => 'Pengurus Uji', 'is_logged_in' => true]);
+        return $this->withSession([csrf_token() => $hash, 'user_id' => 1, 'role' => 'supervisor', 'auth_version' => 0, 'user_name' => 'Pengurus Uji', 'is_logged_in' => true]);
     }
 
     public function testMemberCreationIgnoresForgedOwnershipAndDecision(): void

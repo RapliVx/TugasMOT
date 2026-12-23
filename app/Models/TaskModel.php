@@ -142,7 +142,7 @@ class TaskModel extends Model
 
     public function getStatusSummaryForUser(int $userId): array
     {
-        $rows = $this->db->table($this->table)
+        $rows = \App\Libraries\PklAccess::scope($this->db->table($this->table), 'user_id')
             ->select('status, COUNT(*) AS total')
             ->where('user_id', $userId)
             ->groupBy('status')
@@ -174,6 +174,8 @@ class TaskModel extends Model
             ->select('tasks.*, member.name AS member_name, member.email AS member_email, verifier.name AS verifier_name')
             ->join('users AS member', 'member.id = tasks.user_id', 'inner')
             ->join('users AS verifier', 'verifier.id = tasks.verified_by', 'left');
+
+        \App\Libraries\PklAccess::scope($builder, 'tasks.user_id');
 
         if (! empty($filters['status']) && in_array($filters['status'], ['pending', 'approved', 'revision'], true)) {
             $builder->where('tasks.status', $filters['status']);
@@ -211,12 +213,12 @@ class TaskModel extends Model
         $todayStart = date('Y-m-d 00:00:00');
         $todayEnd   = date('Y-m-d 23:59:59');
 
-        $todayCount = (int) $this->db->table($this->table)
+        $todayCount = (int) \App\Libraries\PklAccess::scope($this->db->table($this->table), 'user_id')
             ->where('completed_at >=', $todayStart)
             ->where('completed_at <=', $todayEnd)
             ->countAllResults();
 
-        $rows = $this->db->table($this->table)
+        $rows = \App\Libraries\PklAccess::scope($this->db->table($this->table), 'user_id')
             ->select('status, COUNT(*) AS total')
             ->groupBy('status')
             ->get()
@@ -245,11 +247,11 @@ class TaskModel extends Model
             ->where('verified_by', $adminId)
             ->countAllResults();
 
-        $pendingQueue = (int) $this->db->table($this->table)
+        $pendingQueue = (int) \App\Libraries\PklAccess::scope($this->db->table($this->table), 'user_id')
             ->where('status', 'pending')
             ->countAllResults();
 
-        $totalTasks = (int) $this->db->table($this->table)->countAllResults();
+        $totalTasks = (int) \App\Libraries\PklAccess::scope($this->db->table($this->table), 'user_id')->countAllResults();
 
         return [
             'verified_by_me' => $verifiedByMe,

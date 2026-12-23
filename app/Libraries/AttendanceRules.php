@@ -96,4 +96,15 @@ final class AttendanceRules
             default => $type === 'present' ? 'Menunggu Konfirmasi' : 'Menunggu Persetujuan',
         };
     }
+
+    /**
+     * Single source for the signable state. Mirrors the guard in AttendanceModel::signEntry:
+     * rejected or unapproved leave cannot be signed; present pending may be signed (and approved).
+     */
+    public static function canSign(array $entry): bool
+    {
+        $type = (string) ($entry['type'] ?? '');
+        $status = (string) ($entry['status'] ?? '');
+        return $status === 'approved' || ($type === 'present' && $status === 'pending');
+    }
 }

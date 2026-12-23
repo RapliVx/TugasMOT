@@ -64,7 +64,7 @@ final class AttendanceRecap
 
         $memberBuilder = $db->table('users u')
             ->select('u.id, u.name, u.username, u.is_active')
-            ->where('u.role', 'user')
+            ->whereIn('u.role', ['student', 'user'])
             ->groupStart()
                 ->where('u.is_active', 1)
                 ->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id AND a.attendance_date >= ' . $db->escape($monthStart) . ' AND a.attendance_date <= ' . $db->escape($endYmd) . ')', null, false)
@@ -74,6 +74,7 @@ final class AttendanceRecap
         if ($userId !== null) {
             $memberBuilder->where('u.id', $userId);
         }
+        PklAccess::scope($memberBuilder, 'u.id');
         $membersRaw = $memberBuilder->get()->getResultArray();
 
         $recordBuilder = $db->table('attendances')
@@ -83,6 +84,7 @@ final class AttendanceRecap
         if ($userId !== null) {
             $recordBuilder->where('user_id', $userId);
         }
+        PklAccess::scope($recordBuilder, 'user_id');
         $recordsByUser = [];
         foreach ($recordBuilder->get()->getResultArray() as $record) {
             $recordsByUser[(int) $record['user_id']][(string) $record['attendance_date']] = $record;

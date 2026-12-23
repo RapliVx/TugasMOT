@@ -71,7 +71,8 @@ final class AttendanceImport
                 if ($raw === null || $data['username'] === '' || mb_strlen($data['username']) > 100) {
                     $errors[] = 'Username wajib diisi dan maksimal 100 karakter.';
                 } else {
-                    $member = $db->table('users')->select('id, name, is_active')->where('username', $data['username'])->where('role', 'user')->get()->getRowArray();
+                    $member = $db->table('users')->select('id, name, is_active')->where('username', $data['username'])->whereIn('role', ['student', 'user'])->get()->getRowArray();
+                    if ($member !== null && ! PklAccess::canViewStudent((int) $member['id'])) $member = null;
                     if ($member === null || (int) $member['is_active'] !== 1) {
                         $errors[] = 'Username tidak ditemukan atau anggota tidak aktif.';
                     }

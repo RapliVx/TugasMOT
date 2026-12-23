@@ -7,7 +7,7 @@ use InvalidArgumentException;
 /** Shared validation for administrator user management. */
 final class UserRules
 {
-    public const ROLES = ['admin', 'user'];
+    public const ROLES = ['teacher', 'supervisor', 'student'];
     public const MIN_PASSWORD = 8;
     public const MAX_PASSWORD = 72;
 
@@ -41,10 +41,20 @@ final class UserRules
             $errors['email'] = 'Format email tidak valid.';
         }
 
-        $role = trim((string) ($input['role'] ?? 'user'));
+        $role = trim((string) ($input['role'] ?? 'student'));
         if (! in_array($role, self::ROLES, true)) {
             $errors['role'] = 'Peran akun tidak valid.';
         }
+
+        $assignment = [];
+        foreach (['teacher_id', 'supervisor_id'] as $field) {
+            $raw = $input[$field] ?? '';
+            if ($raw === null || $raw === '') { $assignment[$field] = null; }
+            elseif ((! is_string($raw) && ! is_int($raw)) || ! preg_match('/^[1-9]\d{0,8}$/D', (string) $raw)) { $errors[$field] = 'Pembimbing tidak valid.'; $assignment[$field] = null; }
+            else { $assignment[$field] = (int) $raw; }
+        }
+        $coordinator = in_array($input['is_coordinator'] ?? false, [true, 1, '1', 'true', 'on'], true) ? 1 : 0;
+        if ($role === 'student' && $coordinator) $errors['is_coordinator'] = 'Siswa tidak dapat menjadi koordinator.';
 
         $isActiveRaw = $input['is_active'] ?? '1';
         $isActive = in_array(strtolower(trim((string) $isActiveRaw)), ['1', 'true', 'yes', 'on'], true) ? 1 : 0;
@@ -65,6 +75,9 @@ final class UserRules
                 'username'  => $username,
                 'email'     => $email,
                 'role'      => $role,
+                'teacher_id' => $role === 'student' ? $assignment['teacher_id'] : null,
+                'supervisor_id' => $role === 'student' ? $assignment['supervisor_id'] : null,
+                'is_coordinator' => $coordinator,
                 'is_active' => $isActive,
                 'password'  => $password !== '' ? $password : null,
             ],

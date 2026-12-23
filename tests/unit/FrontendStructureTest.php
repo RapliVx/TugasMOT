@@ -15,7 +15,7 @@ final class FrontendStructureTest extends CIUnitTestCase
 
         $html = (string) $controller->shell()->getBody();
 
-        foreach (['login', 'tasks', 'task-form', 'admin-monitor', 'profile', 'error', 'attendance', 'admin-attendance', 'admin-dashboard', 'admin-users', 'admin-recap', 'admin-audit', 'admin-settings', 'announcements'] as $module) {
+        foreach (['login', 'tasks', 'task-form', 'admin-monitor', 'profile', 'journal', 'error', 'attendance', 'admin-attendance', 'admin-dashboard', 'admin-users', 'admin-recap', 'admin-audit', 'admin-settings', 'announcements'] as $module) {
             $modulePath = FCPATH . 'modules/' . $module . '/';
             $this->assertFileExists($modulePath . 'page.js');
             $this->assertStringContainsString(

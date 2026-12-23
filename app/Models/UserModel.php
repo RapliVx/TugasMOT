@@ -75,8 +75,9 @@ class UserModel extends Model
 
     public function findActiveMembers(): array
     {
-        return $this->select('id, name, email')
-            ->where('role', 'user')
+        $ids = \App\Libraries\PklAccess::studentIds();
+        return $this->select('id, name, email')->whereIn('id', $ids === [] ? [0] : $ids)
+            ->where('role', 'student')
             ->where('is_active', 1)
             ->orderBy('name', 'ASC')
             ->findAll();
@@ -98,7 +99,7 @@ class UserModel extends Model
     public function listForAdmin(?string $search = null, ?string $role = null, ?int $active = null): array
     {
         $builder = $this->db->table($this->table . ' u')
-            ->select('u.id, u.name, u.username, u.email, u.role, u.is_active, u.last_login_at, u.created_at,
+            ->select('u.id, u.name, u.username, u.email, u.role, u.teacher_id, u.supervisor_id, u.is_coordinator, u.is_active, u.last_login_at, u.created_at,
                 (SELECT COUNT(*) FROM tasks t WHERE t.user_id = u.id) AS task_count,
                 (SELECT COUNT(*) FROM attendances a WHERE a.user_id = u.id) AS attendance_count');
 
@@ -110,7 +111,7 @@ class UserModel extends Model
                 ->orLike('u.email', $like, 'both', true, true)
                 ->groupEnd();
         }
-        if ($role !== null && in_array($role, ['admin', 'user'], true)) {
+        if ($role !== null && in_array($role, ['teacher', 'supervisor', 'student'], true)) {
             $builder->where('u.role', $role);
         }
         if ($active !== null) {
@@ -128,7 +129,7 @@ class UserModel extends Model
     public function findWithStats(int $id): ?array
     {
         $row = $this->db->table($this->table . ' u')
-            ->select('u.id, u.name, u.username, u.email, u.role, u.is_active, u.last_login_at, u.created_at, u.updated_at,
+            ->select('u.id, u.name, u.username, u.email, u.role, u.teacher_id, u.supervisor_id, u.is_coordinator, u.is_active, u.last_login_at, u.created_at, u.updated_at,
                 (SELECT COUNT(*) FROM tasks t WHERE t.user_id = u.id) AS task_count,
                 (SELECT COUNT(*) FROM attendances a WHERE a.user_id = u.id) AS attendance_count')
             ->where('u.id', $id)
@@ -160,7 +161,7 @@ class UserModel extends Model
 
     public function countActiveAdmins(?int $exceptId = null): int
     {
-        $builder = $this->db->table($this->table)->where('role', 'admin')->where('is_active', 1);
+        $builder = $this->db->table($this->table)->where('is_coordinator', 1)->whereIn('role', ['teacher', 'supervisor'])->where('is_active', 1);
         if ($exceptId !== null) {
             $builder->where('id !=', $exceptId);
         }

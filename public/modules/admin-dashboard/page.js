@@ -1,3 +1,4 @@
+import { isCoordinator } from '../../assets/js/core/access.js';
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
 import { renderLineChart } from '../../assets/js/shared/charts.js';
@@ -29,7 +30,7 @@ export async function renderAdminDashboardPage(panel) {
       const cards = [
         { label: 'Antrean Tugas', icon: 'schedule', value: kpi.pending_tasks ?? 0, modifier: 'highlight', href: '/admin/monitor?status=pending' },
         { label: 'Absensi Menunggu', icon: 'event_available', value: kpi.pending_attendance ?? 0, modifier: '', href: '/admin/attendance?status=pending' },
-        { label: 'Anggota Aktif', icon: 'group', value: kpi.active_members ?? 0, modifier: '', href: '/admin/users?role=user&active=1' },
+        { label: 'Siswa Aktif', icon: 'group', value: kpi.active_members ?? 0, modifier: '', href: isCoordinator() ? '/admin/users?role=student&active=1' : '/journal' },
         { label: 'Tingkat Disetujui', icon: 'task_alt', value: `${Number(kpi.approved_rate ?? 0).toLocaleString('id-ID')}%`, modifier: 'approved', href: '/admin/monitor?status=approved' },
       ];
 

@@ -14,7 +14,8 @@ class DatabaseSeeder extends Seeder
             ->getRowArray();
 
         if ($existingAdmin !== null) {
-            $this->seedMembers(date('Y-m-d H:i:s'));
+            $memberIds = $this->seedMembers(date('Y-m-d H:i:s'), (int) $existingAdmin['id']);
+            $this->seedTeacher($memberIds);
             return;
         }
 
@@ -31,14 +32,16 @@ class DatabaseSeeder extends Seeder
             'username'      => 'admin',
             'email'         => 'admin@tugasmot.local',
             'password_hash' => password_hash('admin123', PASSWORD_ARGON2ID),
-            'role'          => 'admin',
+            'role'          => 'supervisor',
+            'is_coordinator' => 1,
             'is_active'     => 1,
             'created_at'    => $twoDays,
             'updated_at'    => $twoDays,
         ]);
         $adminId = (int) $this->db->insertID();
 
-        $memberIds = $this->seedMembers($twoDays);
+        $memberIds = $this->seedMembers($twoDays, $adminId);
+        $this->seedTeacher($memberIds);
         $user1Id = $memberIds[0];
         $user2Id = $memberIds[1];
 
@@ -181,7 +184,7 @@ class DatabaseSeeder extends Seeder
      *
      * @return list<int>
      */
-    private function seedMembers(string $createdAt): array
+    private function seedMembers(string $createdAt, int $supervisorId): array
     {
         $memberSeeds = [
             ['Rusdi', 'rusdi', 'rusdi@tugasmot.local'],
@@ -201,7 +204,7 @@ class DatabaseSeeder extends Seeder
                 ->get()
                 ->getRowArray();
             if ($existing !== null) {
-                if (($existing['role'] ?? '') === 'user') {
+                if (in_array($existing['role'] ?? '', ['student', 'user'], true)) {
                     $memberIds[] = (int) $existing['id'];
                 }
                 continue;
@@ -212,7 +215,8 @@ class DatabaseSeeder extends Seeder
                 'username'      => $username,
                 'email'         => $email,
                 'password_hash' => password_hash('user123', PASSWORD_ARGON2ID),
-                'role'          => 'user',
+                'role'          => 'student',
+                'supervisor_id' => $supervisorId,
                 'is_active'     => 1,
                 'created_at'    => $createdAt,
                 'updated_at'    => $createdAt,
@@ -221,6 +225,41 @@ class DatabaseSeeder extends Seeder
         }
 
         return $memberIds;
+    }
+
+    /** @param list<int> $memberIds */
+    private function seedTeacher(array $memberIds): void
+    {
+        $teacher = $this->db->table('users')->groupStart()
+            ->where('username', 'guru')
+            ->orWhere('email', 'guru@tugasmot.local')
+            ->groupEnd()->get()->getRowArray();
+
+        if ($teacher === null) {
+            $now = date('Y-m-d H:i:s');
+            $this->db->table('users')->insert([
+                'name' => 'Guru Pembimbing Demo',
+                'username' => 'guru',
+                'email' => 'guru@tugasmot.local',
+                'password_hash' => password_hash('guru123', PASSWORD_ARGON2ID),
+                'role' => 'teacher',
+                'is_coordinator' => 0,
+                'is_active' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $teacher = ['id' => (int) $this->db->insertID(), 'role' => 'teacher', 'is_active' => 1];
+        }
+
+        // Do not repurpose existing accounts or replace an existing assignment.
+        if ($teacher['role'] !== 'teacher' || (int) $teacher['is_active'] !== 1 || $memberIds === []) {
+            return;
+        }
+        $this->db->table('users')->whereIn('id', $memberIds)
+            ->whereIn('role', ['student', 'user'])->where('teacher_id', null)
+            ->set('teacher_id', (int) $teacher['id'])
+            ->set('auth_version', 'auth_version + 1', false)
+            ->set('updated_at', date('Y-m-d H:i:s'))->update();
     }
 
     private function createSamplePng(string $uploadDir): ?string

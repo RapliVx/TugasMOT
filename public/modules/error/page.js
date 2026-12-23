@@ -1,3 +1,4 @@
+import { homeForRole } from '../../assets/js/core/access.js';
 import { appState } from '../../assets/js/core/state.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
 import { renderShell } from '../../assets/js/shared/shell.js';
@@ -6,7 +7,7 @@ export async function renderErrorPage(panel, { status = 404, title = 'Halaman Ti
   await renderShell({ pageTitle: String(status) });
 
   const homePath = appState.authenticated
-    ? (appState.user?.role === 'admin' ? '/admin/monitor' : '/tasks')
+    ? homeForRole(appState.user?.role)
     : '/login';
 
   const frag = await renderTemplate('modules/error/page.html', (f) => {

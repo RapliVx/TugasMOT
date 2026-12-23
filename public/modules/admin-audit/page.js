@@ -1,15 +1,25 @@
-import { apiRequest } from '../../assets/js/core/api.js';
+import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
+import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+
+function buildAuditUrl(filters, page = 1) {
+  const params = new URLSearchParams();
+  if (filters.type && filters.type !== 'all') params.set('type', filters.type);
+  if (filters.date_from) params.set('date_from', filters.date_from);
+  if (filters.date_to) params.set('date_to', filters.date_to);
+  if (page > 1) params.set('page', String(page));
+  const qs = params.toString();
+  return `/admin/audit${qs ? `?${qs}` : ''}`;
+}
 
 export async function renderAdminAuditPage(panel, url) {
   await renderShell({ pageTitle: 'Riwayat Audit', activeNav: 'audit' });
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
-    const frag = await renderTemplate('modules/admin-audit/page.html');
-    panel.replaceChildren(frag);
+    panel.replaceChildren(await renderTemplate('modules/admin-audit/page.html'));
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
@@ -17,32 +27,58 @@ export async function renderAdminAuditPage(panel, url) {
       'Jejak perubahan tugas dan absensi beserta pelaku, waktu, dan catatannya.'
     );
 
-    const typeSelect = panel.querySelector('[data-audit-type]');
-    const fromInput = panel.querySelector('[data-audit-from]');
-    const toInput = panel.querySelector('[data-audit-to]');
+    const chipsEl = panel.querySelector('m-chips[data-audit-chips]');
+    const openFilterBtn = panel.querySelector('[data-audit-open-filter]');
+    const pillsWrap = panel.querySelector('[data-audit-active-filters]');
     const listEl = panel.querySelector('[data-audit-list]');
     const messageEl = panel.querySelector('[data-audit-message]');
     const pageLabel = panel.querySelector('[data-audit-page-label]');
     const prevBtn = panel.querySelector('[data-audit-prev]');
     const nextBtn = panel.querySelector('[data-audit-next]');
+    const filterDialog = panel.querySelector('[data-audit-filter-dialog]');
+    const filterForm = panel.querySelector('[data-audit-filter-form]');
+    const resetBtn = panel.querySelector('[data-audit-filter-reset]');
 
-    let state = { page: 1, totalPages: 1, generation: 0, busy: false };
+    filterDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => filterDialog.close?.()));
+    filterDialog.addEventListener('cancel', () => filterDialog.close?.());
+    initExternalSubmitButtons(filterDialog);
 
-    const readFilters = () => ({
-      type: typeSelect.value || 'all',
-      date_from: fromInput.value || '',
-      date_to: toInput.value || '',
-    });
+    let filters = { type: 'all', date_from: '', date_to: '' };
+    let state = { page: 1, totalPages: 1, generation: 0 };
 
-    const syncUrl = (page) => {
-      const filters = readFilters();
-      const params = new URLSearchParams();
-      if (filters.type !== 'all') params.set('type', filters.type);
-      if (filters.date_from) params.set('date_from', filters.date_from);
-      if (filters.date_to) params.set('date_to', filters.date_to);
-      if (page > 1) params.set('page', String(page));
-      const qs = params.toString();
-      window.history.replaceState({}, '', `/admin/audit${qs ? `?${qs}` : ''}`);
+    const syncChips = () => {
+      const val = filters.type || 'all';
+      chipsEl.value = val;
+      chipsEl.setAttribute('value', val);
+      chipsEl.querySelectorAll('m-chip').forEach((chip) => {
+        const selected = chip.getAttribute('value') === val;
+        if ('selected' in chip) chip.selected = selected;
+        chip.toggleAttribute('selected', selected);
+      });
+    };
+
+    const syncPills = () => {
+      pillsWrap.replaceChildren();
+      const hasAdvanced = Boolean(filters.date_from || filters.date_to);
+      const label = filters.date_from || filters.date_to
+        ? `Tanggal: ${filters.date_from || 'Awal'} s/d ${filters.date_to || 'Akhir'}`
+        : '';
+      if (hasAdvanced) {
+        const pill = document.createElement('span');
+        pill.className = 'active-filter-pill';
+        pill.textContent = label;
+        const reset = document.createElement('a');
+        reset.className = 'btn-link btn-link--text';
+        reset.href = buildAuditUrl({ type: filters.type });
+        reset.setAttribute('data-reset-advanced', '');
+        reset.textContent = 'Reset Lanjutan';
+        reset.addEventListener('click', (event) => {
+          event.preventDefault();
+          load({ ...filters, date_from: '', date_to: '' }, 1, { push: true });
+        });
+        pillsWrap.append(pill, reset);
+      }
+      pillsWrap.hidden = !hasAdvanced;
     };
 
     const renderList = (entries) => {
@@ -50,7 +86,9 @@ export async function renderAdminAuditPage(panel, url) {
       if (!entries.length) {
         const empty = document.createElement('p');
         empty.className = 'empty-state';
-        empty.textContent = 'Belum ada riwayat audit yang cocok dengan filter.';
+        empty.textContent = filters.type !== 'all' || filters.date_from || filters.date_to
+          ? 'Tidak ada riwayat audit yang cocok dengan filter.'
+          : 'Belum ada riwayat audit.';
         listEl.appendChild(empty);
         return;
       }
@@ -88,38 +126,39 @@ export async function renderAdminAuditPage(panel, url) {
           note.textContent = entry.note;
           card.appendChild(note);
         }
-        if (entry.href) {
-          // Audit entries are informational; no navigation is required.
-        }
         listEl.appendChild(card);
       });
       observeConnectedShapes(listEl);
     };
 
-    const load = async (page = state.page) => {
+    const syncUrl = (page) => {
+      const next = buildAuditUrl(filters, page);
+      if (next !== window.location.pathname + window.location.search) {
+        window.history.replaceState({}, '', next);
+      }
+    };
+
+    const load = async (nextFilters, page = 1, { push = false, forceRefresh = false } = {}) => {
       const request = ++state.generation;
-      const filters = readFilters();
-      const params = new URLSearchParams();
-      if (filters.type !== 'all') params.set('type', filters.type);
-      if (filters.date_from) params.set('date_from', filters.date_from);
-      if (filters.date_to) params.set('date_to', filters.date_to);
-      if (page > 1) params.set('page', String(page));
-      syncUrl(page);
+      filters = { ...filters, ...nextFilters };
+      const endpoint = buildAuditUrl(filters, page).replace('/admin/audit', '/api/admin/audit');
+      if (push) window.history.pushState({}, '', buildAuditUrl(filters, page));
+      else syncUrl(page);
+      syncChips();
+      syncPills();
+      const cached = forceRefresh ? null : getCachedResponse(endpoint);
+      if (cached?.data) {
+        applyData(cached.data);
+        if (cached.isFresh) return;
+        apiRequest(endpoint).then((fresh) => { if (request === state.generation) applyData(fresh); }).catch(() => {});
+        return;
+      }
       messageEl.textContent = 'Memuat riwayat audit...';
       messageEl.className = 'alert-banner alert-banner--info';
       try {
-        const data = await apiRequest(`/api/admin/audit${params.size ? `?${params}` : ''}`, { noCache: true, skipDedup: true });
+        const data = await apiRequest(endpoint);
         if (request !== state.generation || panel.hidden) return;
-        state.page = data.page || 1;
-        const perPage = data.per_page || 20;
-        state.totalPages = Math.max(1, Math.ceil((data.total || 0) / perPage));
-        messageEl.textContent = data.total > 0
-          ? `${Number(data.total).toLocaleString('id-ID')} catatan audit ditemukan.`
-          : 'Belum ada catatan audit.';
-        renderList(data.entries || []);
-        pageLabel.textContent = `Halaman ${state.page} dari ${state.totalPages} (${data.total || 0} catatan)`;
-        prevBtn.disabled = state.page <= 1;
-        nextBtn.disabled = state.page >= state.totalPages;
+        applyData(data);
       } catch (error) {
         if (request === state.generation && !panel.hidden) {
           messageEl.textContent = error.message || 'Gagal memuat riwayat audit.';
@@ -128,24 +167,57 @@ export async function renderAdminAuditPage(panel, url) {
       }
     };
 
-    panel.querySelector('[data-audit-apply]').addEventListener('click', () => load(1));
-    panel.querySelector('[data-audit-reset]').addEventListener('click', () => {
-      typeSelect.value = 'all';
-      fromInput.value = '';
-      toInput.value = '';
-      load(1);
-    });
-    prevBtn.addEventListener('click', () => { if (state.page > 1) load(state.page - 1); });
-    nextBtn.addEventListener('click', () => { if (state.page < state.totalPages) load(state.page + 1); });
+    const applyData = (data) => {
+      state.page = data.page || 1;
+      const perPage = data.per_page || 20;
+      state.totalPages = Math.max(1, Math.ceil((data.total || 0) / perPage));
+      messageEl.textContent = data.total > 0
+        ? `${Number(data.total).toLocaleString('id-ID')} catatan audit ditemukan.`
+        : 'Belum ada catatan audit.';
+      messageEl.className = 'alert-banner alert-banner--info';
+      renderList(data.entries || []);
+      pageLabel.textContent = `Halaman ${state.page} dari ${state.totalPages} (${data.total || 0} catatan)`;
+      prevBtn.disabled = state.page <= 1;
+      nextBtn.disabled = state.page >= state.totalPages;
+    };
 
-    panel._loadAudit = (page = 1) => {
-      typeSelect.value = url.searchParams.get('type') || 'all';
-      fromInput.value = url.searchParams.get('date_from') || '';
-      toInput.value = url.searchParams.get('date_to') || '';
-      const requestedPage = Number(url.searchParams.get('page') || '1');
-      return load(Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1);
+    const openFilterDialog = () => {
+      filterForm.elements.date_from.value = filters.date_from || '';
+      filterForm.elements.date_to.value = filters.date_to || '';
+      filterDialog.show();
+    };
+
+    chipsEl.addEventListener('change', (event) => {
+      const raw = event.detail?.value ?? chipsEl.value;
+      const val = Array.isArray(raw) ? raw[0] : raw;
+      load({ type: val || 'all' }, 1, { push: true });
+    });
+    openFilterBtn.addEventListener('click', openFilterDialog);
+    filterForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      filterDialog.close?.();
+      load({
+        date_from: filterForm.elements.date_from.value.trim(),
+        date_to: filterForm.elements.date_to.value.trim(),
+      }, 1, { push: true });
+    });
+    resetBtn.addEventListener('click', () => {
+      filterDialog.close?.();
+      load({ date_from: '', date_to: '' }, 1, { push: true });
+    });
+    prevBtn.addEventListener('click', () => { if (state.page > 1) load({}, state.page - 1, { push: true }); });
+    nextBtn.addEventListener('click', () => { if (state.page < state.totalPages) load({}, state.page + 1, { push: true }); });
+
+    panel._loadAudit = (targetUrl) => {
+      const requestedPage = Number(targetUrl.searchParams.get('page') || '1');
+      const next = {
+        type: targetUrl.searchParams.get('type') || 'all',
+        date_from: targetUrl.searchParams.get('date_from') || '',
+        date_to: targetUrl.searchParams.get('date_to') || '',
+      };
+      return load(next, Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1);
     };
   }
 
-  await panel._loadAudit();
+  await panel._loadAudit(url);
 }

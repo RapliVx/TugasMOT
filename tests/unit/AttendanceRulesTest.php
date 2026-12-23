@@ -76,4 +76,14 @@ final class AttendanceRulesTest extends CIUnitTestCase
         $this->assertSame('Menunggu Persetujuan', AttendanceRules::statusLabel('leave', 'pending'));
         $this->assertSame('Izin Ditolak', AttendanceRules::statusLabel('leave', 'rejected'));
     }
+
+    public function testCanSignMatrixMatchesModelGuard(): void
+    {
+        $this->assertTrue(AttendanceRules::canSign(['type' => 'present', 'status' => 'pending']));
+        $this->assertTrue(AttendanceRules::canSign(['type' => 'present', 'status' => 'approved']));
+        $this->assertTrue(AttendanceRules::canSign(['type' => 'leave', 'status' => 'approved']));
+        foreach ([['present', 'rejected'], ['leave', 'pending'], ['leave', 'rejected'], ['present', ''], ['', '']] as [$type, $status]) {
+            $this->assertFalse(AttendanceRules::canSign(['type' => $type, 'status' => $status]), $type . '/' . $status);
+        }
+    }
 }

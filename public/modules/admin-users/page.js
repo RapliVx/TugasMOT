@@ -45,8 +45,13 @@ export async function renderAdminUsersPage(panel, url) {
     const deleteDialog = panel.querySelector('[data-user-delete-dialog]');
     const deleteName = panel.querySelector('[data-user-delete-name]');
     const deleteConfirm = panel.querySelector('[data-user-delete-confirm]');
+    const assignmentWrap = panel.querySelector('[data-user-assignment]');
+    const coordinatorWrap = panel.querySelector('[data-user-coordinator]');
+    const teacherSelect = form.elements.teacher_id;
+    const supervisorSelect = form.elements.supervisor_id;
+    const coordinatorSelect = form.elements.is_coordinator;
 
-    let state = { users: [], counts: {}, editingId: null, deletingId: null, generation: 0, busy: false };
+    let state = { users: [], counts: {}, teachers: [], supervisors: [], editingId: null, deletingId: null, generation: 0, busy: false };
     let searchTimer = null;
 
     const setMessage = (text, variant = 'info') => {
@@ -68,8 +73,9 @@ export async function renderAdminUsersPage(panel, url) {
       const counts = state.counts || {};
       const tiles = [
         { label: 'Total akun', value: counts.all ?? 0, modifier: 'info' },
-        { label: 'Pengurus', value: counts.admin ?? 0, modifier: '' },
-        { label: 'Anggota', value: counts.user ?? 0, modifier: 'approved' },
+        { label: 'Guru pembimbing', value: counts.teacher ?? 0, modifier: '' },
+        { label: 'Pembimbing PKL', value: counts.supervisor ?? 0, modifier: '' },
+        { label: 'Siswa', value: counts.student ?? 0, modifier: 'approved' },
         { label: 'Nonaktif', value: counts.inactive ?? 0, modifier: (counts.inactive ?? 0) > 0 ? 'attention' : '' },
       ];
       summaryEl.replaceChildren(...tiles.map((tile) => {
@@ -179,6 +185,8 @@ export async function renderAdminUsersPage(panel, url) {
         if (generation !== state.generation || panel.hidden) return;
         state.users = data.users || [];
         state.counts = data.counts || {};
+        state.teachers = data.teachers || [];
+        state.supervisors = data.supervisors || [];
         renderSummary();
         renderUsers();
       } catch (error) {
@@ -195,6 +203,22 @@ export async function renderAdminUsersPage(panel, url) {
       errorText.textContent = '';
     };
 
+    const syncRoleFields = () => {
+      const student = form.elements.role.value === 'student';
+      assignmentWrap.hidden = !student;
+      coordinatorWrap.hidden = student;
+      if (student) coordinatorSelect.value = '0';
+    };
+    form.elements.role.addEventListener('change', syncRoleFields);
+    const fillAssignments = (select, rows, selected) => {
+      const options = [new Option('Belum ditugaskan', '')];
+      rows.forEach(row => options.push(new Option(row.name, String(row.id))));
+      if (selected && !rows.some(row => Number(row.id) === Number(selected))) {
+        options.push(new Option(`Pembimbing #${selected} (nonaktif)`, String(selected)));
+      }
+      select.replaceChildren(...options);
+      select.value = selected ? String(selected) : '';
+    };
     const openEditor = (user = null) => {
       state.editingId = user ? user.id : null;
       form.reset();
@@ -206,8 +230,12 @@ export async function renderAdminUsersPage(panel, url) {
       setFieldValue(form.querySelector('m-text-field[name="username"]'), user?.username || '');
       setFieldValue(form.querySelector('m-text-field[name="email"]'), user?.email || '');
       setFieldValue(form.querySelector('m-text-field[name="password"]'), '');
-      form.elements.role.value = user?.role || 'user';
+      form.elements.role.value = user?.role || 'student';
       form.elements.is_active.value = user ? (user.is_active ? '1' : '0') : '1';
+      fillAssignments(teacherSelect, state.teachers, user?.teacher_id);
+      fillAssignments(supervisorSelect, state.supervisors, user?.supervisor_id);
+      coordinatorSelect.value = user?.is_coordinator ? '1' : '0';
+      syncRoleFields();
       dialog.show();
     };
 
@@ -221,6 +249,9 @@ export async function renderAdminUsersPage(panel, url) {
         email: getFieldValue(form.querySelector('m-text-field[name="email"]')).trim(),
         role: form.elements.role.value,
         is_active: form.elements.is_active.value,
+        teacher_id: teacherSelect.value,
+        supervisor_id: supervisorSelect.value,
+        is_coordinator: coordinatorSelect.value,
         password: getFieldValue(form.querySelector('m-text-field[name="password"]')),
       };
       if (!body.name || !body.username || !body.email) {

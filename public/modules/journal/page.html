@@ -1,0 +1,47 @@
+<div class="page-stack">
+  <div data-ref="intro-slot"></div>
+
+  <section class="filter-row" aria-label="Filter catatan harian">
+    <div class="toolbar-actions" data-connected="row">
+      <m-button
+        type="button"
+        variant="outlined"
+        data-journal-open-filter
+        icon='<span class="material-symbols-outlined" aria-hidden="true">tune</span>'
+      >Filter Lanjutan</m-button>
+      <a class="btn-link btn-link--tonal" data-journal-print target="_blank" rel="noopener" hidden>
+        <span class="material-symbols-outlined" aria-hidden="true">print</span>
+        <span>Cetak catatan harian</span>
+      </a>
+    </div>
+
+    <div class="active-filter-pills" data-journal-active-filters aria-label="Filter aktif" hidden></div>
+  </section>
+
+  <p class="alert-banner alert-banner--info" data-journal-message role="status" aria-live="polite" hidden></p>
+
+  <section class="form-surface"><h2>Absensi dan pengesahan</h2><div data-journal-attendance></div></section>
+  <section><div class="toolbar-actions"><h2>Kegiatan yang dikerjakan</h2><a class="btn-link btn-link--tonal" href="/tasks/create" data-link data-journal-create>Catat Kegiatan</a></div><div class="task-list" data-journal-tasks data-connected="grid"></div></section>
+  <section class="form-surface"><h2>Catatan bimbingan</h2><div class="attendance-history" data-journal-comments></div>
+    <form class="stack-form" data-journal-comment-form hidden>
+      <label class="field-group"><span class="field-label">Catatan untuk siswa</span><textarea class="native-input" name="body" rows="3" maxlength="2000" required></textarea></label>
+      <m-button type="button" variant="filled" data-journal-comment-save>Kirim catatan</m-button>
+    </form>
+  </section>
+
+  <m-dialog data-journal-filter-dialog headline="Filter Lanjutan" divider>
+    <form id="journal-filter-form" class="dialog-stack" data-journal-filter-form>
+      <m-select variant="outlined" label="Siswa" data-journal-student-select value="">
+        <m-select-option value="">Pilih siswa</m-select-option>
+      </m-select>
+
+      <div class="field-group">
+        <label class="field-label" for="journal_date">Tanggal</label>
+        <input id="journal_date" name="date" type="date" class="native-input" required>
+      </div>
+    </form>
+    <m-button slot="actions" type="button" variant="text" data-journal-filter-reset>Reset</m-button>
+    <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
+    <m-button slot="actions" type="button" variant="filled" data-submit-form="journal-filter-form">Terapkan</m-button>
+  </m-dialog>
+</div>

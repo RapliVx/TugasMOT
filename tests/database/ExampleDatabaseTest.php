@@ -14,6 +14,18 @@ final class ExampleDatabaseTest extends CIUnitTestCase
 
     protected $seed = ExampleSeeder::class;
 
+    // Refresh only support fixtures, never roll back irreversible application data migrations.
+    protected $refresh = false;
+    protected $seedOnce = true;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Reset this support table only. Never regress the application's migrations.
+        $this->db->table('factories')->emptyTable();
+        $this->seed(ExampleSeeder::class);
+    }
+
     public function testModelFindAll(): void
     {
         $model = new ExampleModel();

@@ -25,16 +25,17 @@ final class AttendanceTransferTest extends CIUnitTestCase
         AttendanceFixture::prepare();
         $db = Database::connect();
         $this->assertSame('attendance_test', $db->database);
+        $db->table('attendance_signatures')->emptyTable();
         $db->table('attendance_logs')->emptyTable();
         $db->table('attendances')->emptyTable();
         $db->table('users')->where('id', 3)->update(['is_active' => 1]);
     }
 
-    private function login(string $role = 'admin'): self
+    private function login(string $role = 'supervisor'): self
     {
         $hash = csrf_hash();
         $this->withHeaders([csrf_header() => $hash]);
-        return $this->withSession([csrf_token() => $hash, 'user_id' => $role === 'admin' ? 1 : 2, 'role' => $role, 'is_logged_in' => true]);
+        return $this->withSession([csrf_token() => $hash, 'user_id' => $role === 'supervisor' ? 1 : 2, 'role' => $role, 'auth_version' => 0, 'is_logged_in' => true]);
     }
 
     private function csv(array $rows, string $delimiter = ','): string
@@ -155,10 +156,10 @@ final class AttendanceTransferTest extends CIUnitTestCase
         }
         fclose($stream);
         foreach (['admin/attendance/export', 'admin/attendance/import-template', 'api/admin/attendance/export-preview', 'api/admin/monitor/export-preview'] as $path) {
-            $this->login('user')->get($path)->assertStatus(403);
+            $this->login('student')->get($path)->assertStatus(403);
         }
-        $this->login('user')->post('api/admin/attendance/import-preview', [])->assertStatus(403);
-        $this->login('user')->post('api/admin/attendance/import', [])->assertStatus(403);
+        $this->login('student')->post('api/admin/attendance/import-preview', [])->assertStatus(403);
+        $this->login('student')->post('api/admin/attendance/import', [])->assertStatus(403);
         $this->login()->post('api/admin/attendance/import-preview', [])->assertStatus(422);
     }
 

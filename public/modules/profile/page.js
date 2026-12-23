@@ -1,3 +1,4 @@
+import { isStaff, roleLabel } from '../../assets/js/core/access.js';
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { canInstall, promptInstall } from '../../assets/js/core/pwa.js';
 import { setFlash } from '../../assets/js/core/state.js';
@@ -113,7 +114,7 @@ export async function renderProfilePage(panel) {
     panel._applyProfile = async (data) => {
       const user = data.user || {};
       const stats = data.stats || {};
-      const isAdmin = user.role === 'admin';
+      const isAdmin = isStaff(user.role);
 
       panel.querySelector('[data-ref="avatar"]').textContent = user.initials || 'TM';
       panel.querySelector('[data-ref="name"]').textContent = user.name || '';
@@ -121,7 +122,7 @@ export async function renderProfilePage(panel) {
       const badge = panel.querySelector('[data-ref="role-badge"]');
       badge.className = `profile-role-badge profile-role-badge--${isAdmin ? 'admin' : 'user'}`;
       panel.querySelector('[data-ref="role-icon"]').textContent = isAdmin ? 'admin_panel_settings' : 'badge';
-      panel.querySelector('[data-ref="role-label"]').textContent = isAdmin ? 'Pengurus' : 'Anggota';
+      panel.querySelector('[data-ref="role-label"]').textContent = roleLabel(user.role);
 
       const profileStack = panel.querySelector('[data-ref="profile-stack"]');
       profileStack.querySelectorAll('.profile-info-row').forEach((row) => row.remove());

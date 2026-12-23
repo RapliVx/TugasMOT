@@ -114,8 +114,8 @@ class Demo30DaysSeeder extends Seeder
         // Remove prior demo rows recorded from an earlier run so the seeder is repeatable.
         $this->cleanupPreviousDemoRows($settings);
 
-        $admin = $db->table('users')->where('role', 'admin')->where('is_active', 1)->orderBy('id')->get()->getRowArray();
-        $members = $db->table('users')->where('role', 'user')->where('is_active', 1)->orderBy('id')->get()->getResultArray();
+        $admin = $db->table('users')->where('role', 'supervisor')->where('is_active', 1)->orderBy('id')->get()->getRowArray();
+        $members = $admin === null ? [] : $db->table('users')->where('role', 'student')->where('supervisor_id', (int) $admin['id'])->where('is_active', 1)->orderBy('id')->get()->getResultArray();
         if ($admin === null || count($members) < 1) {
             throw new RuntimeException('Seeder demo membutuhkan minimal satu pengurus aktif dan satu anggota aktif.');
         }

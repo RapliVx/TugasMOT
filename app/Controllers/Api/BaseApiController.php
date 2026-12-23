@@ -107,7 +107,8 @@ abstract class BaseApiController extends BaseController
             'member_email'       => (string) ($task['member_email'] ?? ''),
             'member_initials'    => isset($task['member_name']) ? user_initials((string) $task['member_name']) : '',
             'can_edit'           => $mode === 'user' && in_array($status, ['pending', 'revision'], true),
-            'can_delete'         => $mode === 'admin' || ($mode === 'user' && $status === 'pending'),
+            'can_verify'         => $mode === 'admin' && \App\Libraries\PklAccess::isSupervisor(),
+            'can_delete'         => ($mode === 'admin' && \App\Libraries\PklAccess::isSupervisor()) || ($mode === 'user' && $status === 'pending'),
         ];
     }
 }

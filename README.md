@@ -1,6 +1,6 @@
 # TugasMOT
 
-Aplikasi web untuk pelaporan tugas, verifikasi pengurus, dan absensi harian anggota. Antarmuka berbahasa Indonesia, memakai PHP dan CodeIgniter 4 di backend, MariaDB untuk basis data, serta HTML modular dan Web Components di frontend.
+Aplikasi web catatan harian PKL: jurnal kegiatan siswa, absensi dengan pengesahan dan gambar tanda tangan pembimbing PKL, serta catatan guru pembimbing. Antarmuka berbahasa Indonesia, memakai PHP dan CodeIgniter 4 di backend, MariaDB untuk basis data, serta HTML modular dan Web Components di frontend.
 
 ## Daftar Isi
 
@@ -21,17 +21,29 @@ Aplikasi web untuk pelaporan tugas, verifikasi pengurus, dan absensi harian angg
 
 ## Fitur dan Peran
 
-| Area | Anggota (`user`) | Pengurus (`admin`) |
-| --- | --- | --- |
-| Autentikasi | Login dengan email, username, atau nama akun, ubah kata sandi sendiri | Akses yang sama dengan peran pengurus |
-| Tugas | Menyetor laporan, memperbaiki revisi, menghapus tugas pending, melihat riwayat, mencari tugas | Memantau, memfilter, mencari, memverifikasi, menghapus tugas, dan melihat riwayat |
-| Absensi | Mencatat kehadiran hari ini dan mengajukan izin | Melihat roster, menambah catatan, menyetujui, menolak, mengoreksi, rekap bulanan, cetak PDF |
-| CSV | Tidak tersedia | Pratinjau dan unduh laporan tugas serta absensi, unduh template, impor absensi |
-| Pengumuman | Membaca pengumuman aktif dari pengurus | Membuat, mengubah, menonaktifkan, dan menghapus pengumuman |
-| Pengelolaan | Melihat profil, ganti kata sandi, memasang aplikasi (PWA) | Dashboard grafik, kelola pengguna, hari libur, audit gabungan, notifikasi, pengaturan |
-| Profil | Melihat identitas, peran, ringkasan aktivitas, ganti kata sandi | Nama dan statistik tugas sesuai peran |
+| Area | Siswa (`student`) | Guru pembimbing (`teacher`) | Pembimbing PKL (`supervisor`) |
+| --- | --- | --- | --- |
+| Catatan harian `/journal` | Melihat absensi, kegiatan, TTD, dan catatan pada satu tanggal | Memantau siswa bimbingan dan memberi catatan | Memantau siswa penugasan dan memberi catatan |
+| Jurnal kegiatan | Mencatat kegiatan dan lampiran, memperbaiki revisi | Membaca dan memantau | Menyetujui atau meminta revisi |
+| Absensi | Mengisi hadir/izin milik sendiri | Membaca, tanpa hak pengesahan | Mengelola dan menandatangani catatan siswa penugasan |
+| Cetak | Mencetak catatan harian sendiri beserta TTD yang masih berlaku | Mencetak siswa bimbingan | Mencetak siswa penugasan |
+| Dashboard, audit, rekap, CSV | Data pribadi pada halaman siswa | Data siswa bimbingan | Data siswa penugasan; impor absensi tanpa TTD |
 
-Aplikasi tidak menyediakan registrasi mandiri atau ubah profil. Manajemen pengguna (tambah, ubah, aktif/nonaktif, reset kata sandi, hapus akun tanpa riwayat) tersedia khusus pengurus melalui `/admin/users`. Setiap pengguna dapat mengganti kata sandinya sendiri di halaman profil; perubahan kata sandi atau penonaktifan akun mengakhiri sesi lain melalui kolom `users.auth_version`. Profil juga menyediakan tombol pasang aplikasi (PWA) bila browser mendukung.
+Koordinator adalah izin tambahan pada akun guru/pembimbing, bukan peran keempat. Hanya koordinator yang dapat mengelola akun, penugasan `teacher_id`/`supervisor_id`, pengaturan, dan pengumuman. Izin ini **tidak melewati batas penugasan siswa**, termasuk untuk penandatanganan. Tidak ada registrasi mandiri. Perubahan kata sandi, peran, penugasan, izin koordinator, atau penonaktifan menaikkan `users.auth_version` agar sesi lama berakhir.
+
+### Pengesahan dan tanda tangan absensi
+
+- Buka catatan harian siswa atau roster absensi. Pembimbing PKL yang ditugaskan memeriksa catatan, menggambar TTD baru pada canvas, mencentang pernyataan, lalu memilih **Sahkan dan tanda tangani**.
+- Gambar PNG, nama penanda tangan, waktu WIB, dan snapshot versi absensi disimpan atomik bersama audit. Gambar hanya dilayani melalui endpoint privat, bukan folder publik. TTD bukan tanda tangan digital tersertifikasi.
+- Tidak ada stempel massal atau penggunaan otomatis gambar TTD lama. Guru, siswa, dan pembimbing siswa lain tidak dapat menandatangani.
+- TTD hanya berlaku untuk versi absensi yang ditandatangani. Koreksi berikutnya membuat TTD lama tidak aktif dan memerlukan pengesahan baru; riwayatnya dipertahankan.
+- **Mengesahkan absensi tidak otomatis menyetujui jurnal kegiatan.** Catatan kedua pembimbing juga terpisah dari keputusan verifikasi.
+
+### Migrasi dari peran lama
+
+Setelah backup privat, jalankan `php spark migrate` tanpa seeder/reset. Migrasi `000008` sampai `000011` menambah penugasan siswa, komentar harian, dan penyimpanan TTD. Akun `admin` lama menjadi `supervisor` dengan izin koordinator, akun `user` menjadi `student`, dan sesi lama dibatalkan. Siswa lama yang belum memiliki pembimbing PKL ditautkan ke admin aktif pertama; koordinator perlu memeriksa serta menyesuaikan penugasan dan menambahkan guru pembimbing. Tugas, absensi, lampiran, dan riwayat lama tidak dihapus. Keputusan absensi lama tetap tersimpan tetapi **tidak memperoleh TTD otomatis**. Migrasi konversi peran tidak menyediakan rollback data otomatis.
+
+Bagian panduan lama di bawah masih memakai istilah anggota/pengurus untuk alur historis. Untuk hak akses, matriks tiga peran dan batas penugasan di atas menjadi acuan.
 
 ## Teknologi
 
@@ -75,7 +87,7 @@ Prasyarat: Docker Engine atau Docker Desktop dengan Compose v2, port `8080` ters
    docker exec tugasmot-app bash -c "cd /var/www/html && php spark db:seed DatabaseSeeder"
    ```
 
-   Seeder membuat tiga akun demo, beberapa tugas contoh, serta lampiran contoh PNG dan PDF. Seeder tidak membuat data absensi.
+   Seeder membuat satu pembimbing PKL dengan izin koordinator, satu guru pembimbing, dan lima siswa yang ditugaskan kepada keduanya, beberapa tugas contoh, serta lampiran contoh PNG dan PDF. Seeder tidak membuat data absensi atau gambar TTD. Pengulangan mempertahankan akun/password lama dan hanya mengisi penugasan guru yang masih kosong untuk lima siswa demo; perubahan penugasan mengakhiri sesi lama siswa tersebut.
 
 Untuk data demo 30 hari terakhir (tugas harian, absensi hari kerja, pengumuman, dan satu hari libur), jalankan seeder aditif yang tidak menghapus data lama:
 
@@ -112,12 +124,13 @@ Akun berikut berasal dari `DatabaseSeeder` dan hanya untuk pengembangan lokal at
 
 | Peran | Nama | Email | Username | Kata sandi |
 | --- | --- | --- | --- | --- |
-| Pengurus | Pengurus Utama | `admin@tugasmot.local` | `admin` | `admin123` |
-| Anggota | Rusdi | `rusdi@tugasmot.local` | `rusdi` | `user123` |
-| Anggota | Fuad | `fuad@tugasmot.local` | `fuad` | `user123` |
-| Anggota | Bima | `bima@tugasmot.local` | `bima` | `user123` |
-| Anggota | Rifqy | `rifqy@tugasmot.local` | `rifqy` | `user123` |
-| Anggota | Noval | `noval@tugasmot.local` | `noval` | `user123` |
+| Pembimbing PKL + koordinator | Pengurus Utama | `admin@tugasmot.local` | `admin` | `admin123` |
+| Guru pembimbing | Guru Pembimbing Demo | `guru@tugasmot.local` | `guru` | `guru123` |
+| Siswa | Rusdi | `rusdi@tugasmot.local` | `rusdi` | `user123` |
+| Siswa | Fuad | `fuad@tugasmot.local` | `fuad` | `user123` |
+| Siswa | Bima | `bima@tugasmot.local` | `bima` | `user123` |
+| Siswa | Rifqy | `rifqy@tugasmot.local` | `rifqy` | `user123` |
+| Siswa | Noval | `noval@tugasmot.local` | `noval` | `user123` |
 
 Login dapat memakai email, username, atau nama akun. Percobaan login dibatasi lima pemeriksaan per menit untuk kombinasi IP dan identifier, lalu dibersihkan setelah login berhasil. Kata sandi diverifikasi dengan `password_verify` dan sesi diperbarui saat login.
 
@@ -129,10 +142,11 @@ Login dapat memakai email, username, atau nama akun. Percobaan login dibatasi li
 | --- | --- | --- |
 | `/` | Pintu masuk, pengalihan sesuai sesi | Semua |
 | `/login` | Form login | Belum login |
-| `/tasks` | Daftar dan filter tugas anggota | Anggota |
-| `/tasks/create` | Form tugas baru | Anggota |
+| `/tasks` | Daftar dan filter tugas anggota | Siswa |
+| `/tasks/create` | Form tugas baru | Siswa |
 | `/tasks/edit/:id` | Form ubah tugas yang dapat diedit | Anggota pemilik |
-| `/attendance` | Absensi hari ini dan riwayat pribadi | Anggota |
+| `/attendance` | Absensi hari ini dan riwayat pribadi | Siswa |
+| `/journal` (alias `/daily-journal` dialihkan ke `/journal`) | Catatan harian: absensi, kegiatan, TTD, dan catatan bimbingan | Siswa sendiri atau pembimbing sesuai penugasan |
 | `/profile` | Identitas dan ringkasan aktivitas | Semua |
 | `/admin/dashboard` | Dashboard grafik tren tugas dan kehadiran | Pengurus |
 | `/admin/monitor` | KPI, filter, pencarian, verifikasi, riwayat, dan hapus tugas | Pengurus |
@@ -142,7 +156,7 @@ Login dapat memakai email, username, atau nama akun. Percobaan login dibatasi li
 | `/admin/users` | Kelola akun pengguna | Pengurus |
 | `/admin/audit` | Riwayat audit gabungan tugas dan absensi | Pengurus |
 | `/admin/settings` | Hari libur, opsi lewati akhir pekan/libur, pengumuman | Pengurus |
-| `/announcements` | Pengumuman aktif untuk anggota | Anggota |
+| `/announcements` | Pengumuman aktif untuk anggota | Siswa |
 
 Semua path halaman berupa shell HTML. Pemeriksaan sesi, peran, dan kepemilikan data tetap dilakukan oleh filter serta API atau controller terkait. Mengetahui URL untuk mengakses shell tidak memberi akses ke data terproteksi.
 
@@ -342,6 +356,18 @@ Endpoint JSON berada di bawah `/api/*`. Mutasi menerima form POST atau body JSON
 
 Gunakan HTTPS dan perilakukan token CSRF sebagai data sensitif. Jangan menyalin cookie atau token dari browser produksi ke log, issue, atau berkas repositori.
 
+### API catatan harian dan tanda tangan
+
+| Metode | Endpoint | Akses dan fungsi |
+| --- | --- | --- |
+| GET | `/api/daily-journal?date=YYYY-MM-DD&user_id=ID` | Siswa sendiri atau pembimbing sesuai penugasan; absensi, TTD aktif, kegiatan, dan catatan |
+| POST | `/api/daily-journal/comments` | Guru/pembimbing sesuai penugasan; `user_id`, `date`, `body` |
+| POST | `/api/admin/attendance/:id/sign` | Pembimbing PKL sesuai penugasan; `version`, `signature` (PNG data URL); konfirmasi eksplisit diminta oleh UI |
+| GET | `/files/attendance-signature/:id` | Gambar privat untuk pemilik atau pembimbing sesuai penugasan |
+| GET | `/journal/print?date=YYYY-MM-DD&user_id=ID` | Cetak/PDF browser dengan pemeriksaan akses yang sama dan TTD aktif |
+
+Rute `/api/tasks` dan `/api/attendance` kini memakai peran `student`. Rute baca `/api/admin/*` untuk `teacher` dan `supervisor` dibatasi siswa penugasan, mutasi absensi/verifikasi kegiatan hanya `supervisor`, dan pengelolaan akun/pengaturan hanya koordinator. Nama path `admin` dipertahankan agar tautan lama tetap berguna; bukan berarti tersedia peran `admin` baru.
+
 ### Sesi, autentikasi, dan profil
 
 | Metode | Endpoint | Akses | Fungsi |
@@ -474,7 +500,7 @@ Setelah container aplikasi uji dan database sementara tersedia serta konfigurasi
 docker exec tugasmot-attendance-test-app bash -c "cd /var/www/html && ATTENDANCE_TEST_DB=1 php tests/integration/prepare.php"
 ```
 
-Fixture menjalankan migrasi aplikasi pada grup `tests`, dapat diulang, dan membuat tiga pengguna fixture dengan ID tetap hanya jika tabel `users` kosong. Kredensial fixture hanya berlaku pada database sekali pakai dan tidak sama dengan akun demo. `prepare.php` tidak mengosongkan catatan absensi yang sudah ada.
+Fixture menjalankan migrasi aplikasi pada grup `tests`, dapat diulang, dan membuat atau memulihkan tiga akun fixture dengan ID tetap (pembimbing koordinator `1`, siswa `2` dan `3`). Penugasan akun browser tambahan ke pembimbing fixture dilepas agar roster deterministik, tanpa menghapus akun tersebut. Kredensial fixture hanya berlaku pada database sekali pakai dan tidak sama dengan akun demo. `prepare.php` tidak mengosongkan catatan absensi yang sudah ada.
 
 Jalankan seluruh suite pada isolated test container:
 
@@ -493,6 +519,7 @@ Skenario Playwright berada di `tests/browser/`. Pengujian ini memakai aplikasi u
 | `tests/browser/attendance.cjs` | Alur tombol Back browser, editor tersembunyi, dan navigasi profil |
 | `tests/browser/attendance-editor.cjs` | Validasi catatan, checklist, keputusan, dan koreksi absensi |
 | `tests/browser/attendance-ui.cjs` | Alur anggota dan pengurus pada lebar 320, 390, 1280, dan 1440px, filter, penyimpanan, serta mode gelap |
+| `tests/browser/pkl-workflow.cjs` | Tiga peran, gambar TTD per catatan, batas hak guru, catatan bimbingan, gambar privat, PDF, dan mobile |
 | `tests/browser/attendance-transfer.cjs` | Impor CSV, pratinjau ekspor, unduhan penuh, file berubah, konfirmasi, dan tampilan mobile gelap |
 
 Jalankan suite PHPUnit integrasi pada lingkungan uji yang sama sebelum skenario browser yang bergantung pada fixture bersih. Skenario browser tidak selalu membersihkan keadaan yang dihasilkannya, jadi pengulangan alur dapat mengubah hasil yang diharapkan. Beberapa skrip memakai Chromium bawaan Playwright dan tidak membaca `CHROMIUM_PATH`; skrip lain mendukung `CHROMIUM_PATH`. Screenshot pengujian ditulis ke `/tmp`. Jangan mengarahkan pengujian browser ke database aktif.

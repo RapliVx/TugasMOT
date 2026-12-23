@@ -46,7 +46,7 @@ final class AttendanceExport
 
     public static function members(): array
     {
-        return Database::connect()->table('users u')->select('u.id, u.name, u.username, u.is_active')->where('u.role', 'user')
+        return PklAccess::scope(Database::connect()->table('users u'), 'u.id')->select('u.id, u.name, u.username, u.is_active')->whereIn('u.role', ['student', 'user'])
             ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
             ->orderBy('u.name')->orderBy('u.id')->get()->getResultArray();
     }
@@ -68,7 +68,8 @@ final class AttendanceExport
             $builder = $db->table('users u')->select('u.id AS member_id, u.username, u.name AS member_name, u.email, u.is_active, a.*, c.name AS creator_name, r.name AS reviewer_name')
                 ->join('attendances a', 'a.user_id = u.id AND a.attendance_date = ' . $db->escape($ymd), 'left')
                 ->join('users c', 'c.id = a.created_by', 'left')->join('users r', 'r.id = a.reviewed_by', 'left')
-                ->where('u.role', 'user')->groupStart()->where('u.is_active', 1)->orWhere('a.id IS NOT NULL', null, false)->groupEnd();
+                ->whereIn('u.role', ['student', 'user'])->groupStart()->where('u.is_active', 1)->orWhere('a.id IS NOT NULL', null, false)->groupEnd();
+            PklAccess::scope($builder, 'u.id');
             // When skipping off-days, members without a record are omitted entirely.
             if ($isOffDay) {
                 $builder->where('a.id IS NOT NULL', null, false);

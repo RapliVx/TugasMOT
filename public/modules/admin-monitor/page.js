@@ -118,6 +118,10 @@ export async function renderAdminMonitorPage(panel, url) {
       const kpi = data.kpi || { pending: 0, today: 0, approved: 0, revision: 0 };
       currentFilters = data.filters || currentFilters;
       latestMembers = data.members || latestMembers;
+      const exportQs = data.exportQuery ? `?${data.exportQuery}` : '';
+      exportLink.setAttribute('href', `/admin/export${exportQs}`);
+      document.querySelectorAll('m-navigation-bar-item[value="export"], .side-nav-item[data-nav-value="export"]')
+        .forEach((el) => el.setAttribute('data-nav-href', `/admin/export${exportQs}`));
 
       const normalizedUrl = buildMonitorUrl(currentFilters);
       if (normalizedUrl !== window.location.pathname + window.location.search) {
@@ -158,17 +162,6 @@ export async function renderAdminMonitorPage(panel, url) {
 
       const advCount = Number(data.advancedCount || 0);
       filterBtn.textContent = advCount > 0 ? `Filter Lanjutan (${advCount})` : 'Filter Lanjutan';
-
-      const exportQs = data.exportQuery ? `?${data.exportQuery}` : '';
-      exportLink.setAttribute('href', `/admin/export${exportQs}`);
-      const bottomExport = document.querySelector('m-navigation-bar-item[value="export"]');
-      if (bottomExport) {
-        bottomExport.setAttribute('data-nav-href', `/admin/export${exportQs}`);
-      }
-      const sideExport = document.querySelector('.side-nav-item[data-nav-value="export"]');
-      if (sideExport) {
-        sideExport.setAttribute('data-nav-href', `/admin/export${exportQs}`);
-      }
 
       if (!openFilterDialog) {
         openFilterDialog = setupFilterDialog(panel, {
@@ -256,7 +249,7 @@ export async function renderAdminMonitorPage(panel, url) {
             data: {
               ...fullCached.data,
               filters: { ...filters },
-              exportQuery: `status=${encodeURIComponent(filters.status)}`,
+              exportQuery: buildMonitorUrl(filters).split('?')[1] || '',
               tasks: (fullCached.data.tasks || []).filter((t) => t.status === filters.status),
             },
           };

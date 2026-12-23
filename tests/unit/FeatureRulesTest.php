@@ -15,7 +15,7 @@ final class FeatureRulesTest extends CIUnitTestCase
             'name' => 'Anggota Baru',
             'username' => 'Anggota.Baru',
             'email' => 'anggota.baru@example.test',
-            'role' => 'user',
+            'role' => 'student',
             'is_active' => '1',
             'password' => '',
         ], true);
@@ -26,7 +26,7 @@ final class FeatureRulesTest extends CIUnitTestCase
             'name' => 'Anggota Baru',
             'username' => 'anggota.baru',
             'email' => 'anggota.baru@example.test',
-            'role' => 'user',
+            'role' => 'student',
             'is_active' => '1',
             'password' => '',
         ], false);

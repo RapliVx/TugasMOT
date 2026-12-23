@@ -1,6 +1,7 @@
 import { apiRequest, invalidateApiCache, refreshSession } from '../core/api.js';
 import { prefetchRoute } from '../core/preload.js';
 import { appState, consumeFlash, navigate, setFlash } from '../core/state.js';
+import { homeForRole, isCoordinator, isStaff, roleLabel } from '../core/access.js';
 import { ref, renderTemplate } from '../core/templates.js';
 import { initNotifications } from './notifications.js';
 import { syncThemeControls } from './theme.js';
@@ -50,15 +51,16 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
 
   const isAuth = Boolean(appState.authenticated && appState.user);
   const role = isAuth ? appState.user.role : 'guest';
-  const homePath = isAuth ? (role === 'admin' ? '/admin/monitor' : '/tasks') : '/login';
+  const homePath = isAuth ? homeForRole(role) : '/login';
+  const shellKey = `${appState.user?.id || ''}:${role}:${isCoordinator()}`;
 
   if (shellEl) {
     shellEl.className = `app-shell ${isAuth ? 'app-shell--auth' : 'app-shell--guest'}`;
   }
   mainEl.className = `app-main ${isAuth ? (hasFab ? 'app-main--has-fab' : '') : 'app-main--guest'}`.trim();
 
-  if (mountedShellKey !== role) {
-    mountedShellKey = role;
+  if (mountedShellKey !== shellKey) {
+    mountedShellKey = shellKey;
 
     const topbarFrag = await renderTemplate('components/topbar.html', (f) => {
       const homeLink = ref(f, 'home-link');
@@ -82,10 +84,11 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
 
     if (isAuth) {
       const qs = exportQuery ? `?${exportQuery}` : '';
-      const navItems = role === 'admin'
+      const navItems = isStaff(role)
         ? [
             { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard', spa: true },
-            { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Monitoring', spa: true },
+            { value: 'journal', href: '/journal', icon: 'menu_book', label: 'Jurnal Harian', spa: true },
+            { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Monitoring Jurnal', spa: true },
             { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: 'Absensi', spa: true },
             { value: 'recap', href: '/admin/recap', icon: 'calendar_view_month', label: 'Rekap', spa: true },
             { value: 'export', href: `/admin/export${qs}`, icon: 'download', label: 'Ekspor', spa: true },
@@ -95,20 +98,26 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ]
         : [
-            { value: 'tasks', href: '/tasks', icon: 'task_alt', label: 'Tugas Saya', spa: true },
+            { value: 'journal', href: '/journal', icon: 'menu_book', label: 'Catatan Harian', spa: true },
+            { value: 'tasks', href: '/tasks', icon: 'task_alt', label: 'Jurnal Kegiatan', spa: true },
             { value: 'attendance', href: '/attendance', icon: 'event_available', label: 'Absensi', spa: true },
-            { value: 'create', href: '/tasks/create', icon: 'add_circle', label: 'Setor Tugas', spa: true },
+            { value: 'create', href: '/tasks/create', icon: 'add_circle', label: 'Catat Kegiatan', spa: true },
             { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', spa: true },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ];
+      if (!isCoordinator()) {
+        for (let i = navItems.length - 1; i >= 0; i -= 1) {
+          if (['users', 'settings'].includes(navItems[i].value)) navItems.splice(i, 1);
+        }
+      }
 
       const navFrag = await renderTemplate('components/app-nav.html', (f) => {
         const bar = ref(f, 'nav-bar');
         bar.setAttribute('value', activeNav);
         // Mobile bottom bar keeps a focused set; desktop sidebar lists every destination.
-        const mobileNavItems = role === 'admin'
-          ? navItems.filter((item) => ['dashboard', 'monitor', 'attendance', 'export', 'profile'].includes(item.value))
-          : navItems.filter((item) => ['tasks', 'attendance', 'create', 'profile'].includes(item.value));
+        const mobileNavItems = isStaff(role)
+          ? navItems.filter((item) => ['dashboard', 'journal', 'attendance', 'export', 'profile'].includes(item.value))
+          : navItems.filter((item) => ['journal', 'tasks', 'attendance', 'create', 'profile'].includes(item.value));
         mobileNavItems.forEach((item) => {
           const el = document.createElement('m-navigation-bar-item');
           el.setAttribute('value', item.value);
@@ -140,7 +149,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
 
         ref(f, 'side-avatar').textContent = initials;
         ref(f, 'side-name').textContent = appState.user?.name || '';
-        ref(f, 'side-role').textContent = role === 'admin' ? 'Pengurus' : 'Anggota';
+        ref(f, 'side-role').textContent = `${roleLabel(role)}${isCoordinator() ? ' · Koordinator' : ''}`;
 
         const sideList = ref(f, 'side-list');
         const createSideNavContent = (iconName, labelText) => {
@@ -203,7 +212,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       }
     });
 
-    if (role === 'admin') {
+    if (isStaff(role)) {
       const exportQs = exportQuery ? `?${exportQuery}` : '';
       const exportItem = navSlot.querySelector('m-navigation-bar-item[value="export"]');
       if (exportItem) {

@@ -1,4 +1,24 @@
 /* Attendance uses the shared page, Material card, form, and connected-shape primitives. */
+.attendance-signature-canvas {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  aspect-ratio: 8 / 3;
+  background: #fff;
+  border: 2px solid var(--mtrl-sys-color-outline);
+  border-radius: 12px;
+  touch-action: none;
+}
+.attendance-signature-image {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  background: #fff;
+  border-radius: 8px;
+}
+.attendance-signature-status { min-width: 0; }
 .attendance-page > *,
 .attendance-history-section,
 .attendance-card {
@@ -107,25 +127,6 @@ html[data-device="desktop"] .attendance-today {
   resize: vertical;
 }
 
-.attendance-month-filter {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
-
-.attendance-filter-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.attendance-filter-fields > .field-group {
-  min-width: 0;
-  padding: 14px;
-  background-color: var(--mtrl-sys-color-surface-container-high);
-}
-
 .attendance-filter-row .chips-scroll-wrap {
   width: 100%;
 }
@@ -203,19 +204,38 @@ html[data-device="desktop"] .attendance-today {
   line-height: 1.5;
 }
 
-@media (min-width: 1000px) {
-  html[data-device="desktop"] .attendance-filter-fields {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 359px) {
-  .attendance-filter-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .attendance-choice {
     gap: 6px;
     padding-inline: 8px;
   }
+}
+
+.attendance-sign-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.attendance-sign-toolbar[hidden] {
+  display: none;
+}
+
+.attendance-select {
+  margin-bottom: 8px;
+}
+
+.attendance-confirm input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mtrl-sys-color-primary);
+}
+
+.attendance-signature-list {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 4px;
 }

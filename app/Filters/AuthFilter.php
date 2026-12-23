@@ -48,7 +48,7 @@ class AuthFilter implements FilterInterface
 
         $currentVersion = (int) ($user['auth_version'] ?? 0);
         $sessionVersion = $session->get('auth_version');
-        if ($sessionVersion !== null && (int) $sessionVersion !== $currentVersion) {
+        if (($sessionVersion === null || (int) $sessionVersion !== $currentVersion)) {
             $session->destroy();
             if ($isApi) {
                 return service('response')
@@ -67,7 +67,8 @@ class AuthFilter implements FilterInterface
             'user_name'     => $user['name'],
             'user_username' => $user['username'] ?? '',
             'user_email'    => $user['email'],
-            'role'          => $user['role'],
+            'role'          => \App\Libraries\PklAccess::role($user['role']),
+            'is_coordinator' => (int) ($user['is_coordinator'] ?? 0),
             'auth_version'  => $currentVersion,
         ]);
 

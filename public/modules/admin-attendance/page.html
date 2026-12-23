@@ -2,9 +2,16 @@
     <div data-ref="intro-slot"></div>
     <div class="attendance-heading">
         <p class="field-hint">Catatan kehadiran dan pengajuan izin anggota, dalam WIB.</p>
-        <m-button type="button" variant="filled" data-attendance-add icon='<span class="material-symbols-outlined" aria-hidden="true">add</span>'>Tambah Absensi</m-button>
+        <div class="toolbar-actions" data-connected="row">
+            <m-button type="button" variant="filled" data-attendance-sign-selected hidden icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Paraf terpilih</m-button>
+            <m-button type="button" variant="filled" data-attendance-add icon='<span class="material-symbols-outlined" aria-hidden="true">add</span>'>Tambah Absensi</m-button>
+        </div>
     </div>
     <p class="alert-banner alert-banner--info" data-attendance-message role="status" aria-live="polite"></p>
+    <div class="attendance-sign-toolbar" data-attendance-sign-toolbar hidden>
+        <p class="field-hint" data-attendance-selected-count></p>
+        <m-button type="button" variant="text" data-attendance-clear-selection>Bersihkan pilihan</m-button>
+    </div>
     <section class="filter-row attendance-filter-row" aria-label="Filter dan ekspor absensi">
         <div class="chips-scroll-wrap">
             <m-chips scrollable selection="single" selection-required value="all" data-attendance-filter-chips aria-label="Filter status absensi">

@@ -88,7 +88,7 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
       verifyBtn.setAttribute('data-file-name', task.attachment_name || '');
       verifyBtn.setAttribute('data-file-mime', task.attachment_mime || '');
       verifyBtn.textContent = 'Verifikasi';
-      actions.appendChild(verifyBtn);
+      if (task.can_verify) actions.appendChild(verifyBtn);
 
       const historyBtn = document.createElement('m-button');
       historyBtn.setAttribute('type', 'button');
@@ -107,7 +107,7 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
       delBtn.setAttribute('data-action', `/api/admin/monitor/delete/${task.id}`);
       delBtn.setAttribute('data-title', task.title);
       delBtn.textContent = 'Hapus';
-      actions.appendChild(delBtn);
+      if (task.can_delete) actions.appendChild(delBtn);
     } else {
       // Members always get a history action, even for final approved tasks.
       actions.hidden = false;

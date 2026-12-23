@@ -14,8 +14,134 @@ class AttendanceModel extends Model
 
     public function getEntry(int $id): ?array
     {
-        return $this->db->table($this->table)->select('attendances.*, users.name AS member_name')
+        $entry = $this->db->table($this->table)->select('attendances.*, users.name AS member_name')
             ->join('users', 'users.id = attendances.user_id')->where('attendances.id', $id)->get()->getRowArray();
+        return $entry === null ? null : $this->withSignature($entry);
+    }
+
+    /** Active signatures of several attendance rows in one query. */
+    public function withSignatures(array $entries): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(static fn ($e) => (int) ($e['id'] ?? 0), $entries))));
+        if ($ids === [] || ! $this->db->tableExists('attendance_signatures')) {
+            return array_map(fn (array $e) => $this->withSignature($e), $entries);
+        }
+        $rows = $this->db->table('attendance_signatures s')
+            ->select('s.id, s.attendance_id, s.attendance_version, s.signer_name, s.signed_at')
+            ->join('attendances a', 'a.id = s.attendance_id AND a.version = s.attendance_version')
+            ->whereIn('s.attendance_id', $ids)->get()->getResultArray();
+        $byAttendance = [];
+        foreach ($rows as $row) {
+            $byAttendance[(int) $row['attendance_id']] = $row;
+        }
+        foreach ($entries as &$entry) {
+            $signature = $entry['id'] ? ($byAttendance[(int) $entry['id']] ?? null) : null;
+            $entry = array_merge($entry, [
+                'signature_id' => $signature === null ? null : (int) $signature['id'],
+                'signature_valid' => $signature !== null,
+                'signature_url' => $signature === null ? null : '/files/attendance-signature/' . $signature['id'],
+                'signed_by_name' => $signature['signer_name'] ?? null,
+                'signed_at' => $signature['signed_at'] ?? null,
+            ]);
+        }
+        return $entries;
+    }
+
+    /** Only a signature of the current immutable attendance revision is active. */
+    public function withSignature(array $entry): array
+    {
+        $signature = null;
+        if (! empty($entry['id']) && $this->db->tableExists('attendance_signatures')) {
+            $signature = $this->db->table('attendance_signatures')
+                ->select('id, signer_name, signed_at')
+                ->where('attendance_id', (int) $entry['id'])
+                ->where('attendance_version', (int) $entry['version'])
+                ->get()->getRowArray();
+        }
+        return array_merge($entry, [
+            'signature_id' => $signature === null ? null : (int) $signature['id'],
+            'signature_valid' => $signature !== null,
+            'signature_url' => $signature === null ? null : '/files/attendance-signature/' . $signature['id'],
+            'signed_by_name' => $signature['signer_name'] ?? null,
+            'signed_at' => $signature['signed_at'] ?? null,
+        ]);
+    }
+
+    /** Explicit per-record approval/signing; record, image and audit commit atomically. */
+    public function signEntry(int $id, int $actorId, int $version, string $png): array
+    {
+        return $this->write(function () use ($id, $actorId, $version, $png): array {
+            $before = $this->getEntry($id);
+            if ($before === null) {
+                throw new RuntimeException('Absensi tidak ditemukan.', 404);
+            }
+            // Lock the student assignment and signer so reassignment/deactivation cannot race approval.
+            $student = $this->db->query('SELECT id, supervisor_id FROM users WHERE id = ? FOR UPDATE', [$before['user_id']])->getRowArray();
+            $actor = $this->db->query('SELECT id, name, role, is_active FROM users WHERE id = ? FOR UPDATE', [$actorId])->getRowArray();
+            if ($actor === null || ! (int) $actor['is_active'] || $actor['role'] !== 'supervisor' || (int) ($student['supervisor_id'] ?? 0) !== $actorId) {
+                throw new RuntimeException('Hanya pembimbing PKL yang ditugaskan dapat menandatangani absensi.', 403);
+            }
+            if ((int) $before['version'] !== $version || $before['signature_valid']) {
+                throw new RuntimeException('Absensi berubah atau sudah ditandatangani. Muat ulang catatan.', 409);
+            }
+            if (! AttendanceRules::canSign($before)) {
+                throw new RuntimeException('Putuskan pengajuan izin sebelum membubuhkan tanda tangan.', 422);
+            }
+            $now = AttendanceRules::now()->format('Y-m-d H:i:s');
+            // Paraf never approves: only an approved record or a pending present is signable.
+            $payload = ['version' => $version + 1, 'updated_at' => $now];
+            if ($before['status'] === 'pending' && $before['type'] === 'present') {
+                $payload += ['status' => 'approved', 'reviewed_by' => $actorId, 'reviewed_at' => $now];
+            }
+            if (! $this->db->table($this->table)->where('id', $id)->where('version', $version)->update($payload)) {
+                $this->databaseFailure();
+            }
+            if ($this->db->affectedRows() !== 1) {
+                throw new RuntimeException('Absensi berubah. Muat ulang sebelum menandatangani.', 409);
+            }
+            $after = $this->getEntry($id);
+            $snapshot = array_intersect_key($after, array_flip(['id', 'user_id', 'attendance_date', 'type', 'status', 'check_in_at', 'reason', 'admin_note', 'version']));
+            if (! $this->db->table('attendance_signatures')->insert([
+                'attendance_id' => $id, 'signer_id' => $actorId, 'signer_name' => $actor['name'],
+                'signed_at' => $now, 'attendance_version' => $version + 1,
+                'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'signature_png' => $png,
+            ])) {
+                $this->databaseFailure();
+            }
+            $after = $this->getEntry($id);
+            $this->audit($id, $actorId, 'signed', $before, $after, $now);
+            return $after;
+        });
+    }
+
+    /**
+     * Explicit multi-select paraf. Every record still runs signEntry() with its own
+     * transaction, snapshot, and audit row. A changed, already-signed, or undecided item is
+     * reported in failed[] instead of aborting the rest of the selection.
+     *
+     * @param array<int, array{id: int, version: int}> $items
+     * @return array{signed: list<array<string, mixed>>, failed: list<array<string, mixed>>}
+     */
+    public function signEntries(array $items, int $actorId, string $png): array
+    {
+        $signed = [];
+        $failed = [];
+        foreach ($items as $item) {
+            try {
+                $signed[] = $this->signEntry((int) $item['id'], $actorId, (int) $item['version'], $png);
+            } catch (RuntimeException $exception) {
+                if (! in_array((int) $exception->getCode(), [403, 404, 409, 422], true)) {
+                    throw $exception;
+                }
+                $failed[] = [
+                    'id' => (int) $item['id'],
+                    'code' => (int) $exception->getCode(),
+                    'message' => $exception->getMessage(),
+                ];
+            }
+        }
+        return ['signed' => $signed, 'failed' => $failed];
     }
 
     public function history(int $id): array
@@ -50,7 +176,7 @@ class AttendanceModel extends Model
 
     private function insertEntry(int $userId, int $actorId, array $data, bool $admin): array
     {
-        $member = $this->db->table('users')->where('id', $userId)->where('role', 'user')->where('is_active', 1)->get()->getRowArray();
+        $member = $this->db->table('users')->where('id', $userId)->whereIn('role', ['student', 'user'])->where('is_active', 1)->get()->getRowArray();
         if ($member === null) {
             throw new RuntimeException('Pilih anggota aktif untuk absensi baru.', 422);
         }
@@ -105,7 +231,7 @@ class AttendanceModel extends Model
     private function audit(int $id, int $actor, string $action, ?array $before, array $after, string $now): void
     {
         // Exclude joined display names and all unrelated account/session fields from snapshots.
-        $fields = array_flip(['id', 'user_id', 'attendance_date', 'type', 'status', 'check_in_at', 'reason', 'admin_note', 'created_by', 'reviewed_by', 'reviewed_at', 'version', 'created_at', 'updated_at']);
+        $fields = array_flip(['id', 'user_id', 'attendance_date', 'type', 'status', 'check_in_at', 'reason', 'admin_note', 'created_by', 'reviewed_by', 'reviewed_at', 'version', 'created_at', 'updated_at', 'signature_id', 'signed_by_name', 'signed_at']);
         if (! $this->db->table('attendance_logs')->insert([
             'attendance_id' => $id, 'actor_id' => $actor, 'action' => $action,
             'before_data' => $before === null ? null : json_encode(array_intersect_key($before, $fields), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
@@ -148,7 +274,7 @@ class AttendanceModel extends Model
             if ($code === 1062 || (int) $exception->getCode() === 1062) {
                 throw new RuntimeException('Anggota sudah memiliki absensi pada tanggal tersebut.', 409, $exception);
             }
-            if ($exception instanceof RuntimeException && in_array($exception->getCode(), [404, 409, 422, 500], true)) {
+            if ($exception instanceof RuntimeException && in_array($exception->getCode(), [403, 404, 409, 422, 500], true)) {
                 throw $exception;
             }
             log_message('error', 'Attendance transaction failed: {message}', ['message' => $exception->getMessage()]);

@@ -83,7 +83,7 @@ class AdminMonitorApiController extends BaseApiController
     {
         $taskModel = new TaskModel();
         $task      = $taskModel->find($id);
-        if (! is_array($task)) {
+        if (! is_array($task) || ! \App\Libraries\PklAccess::canViewStudent((int) $task['user_id'])) {
             return $this->jsonError('Tugas tidak ditemukan.', 404, ['code' => 'NOT_FOUND']);
         }
 
@@ -118,7 +118,7 @@ class AdminMonitorApiController extends BaseApiController
         $taskModel = new TaskModel();
         $task      = $taskModel->find($id);
 
-        if (! is_array($task)) {
+        if (! is_array($task) || ! \App\Libraries\PklAccess::canViewStudent((int) $task['user_id'])) {
             return $this->jsonError('Tugas tidak ditemukan.', 404, ['code' => 'NOT_FOUND']);
         }
 
@@ -179,7 +179,7 @@ class AdminMonitorApiController extends BaseApiController
         $taskModel = new TaskModel();
         $task      = $taskModel->find($id);
 
-        if (! is_array($task)) {
+        if (! is_array($task) || ! \App\Libraries\PklAccess::canViewStudent((int) $task['user_id'])) {
             return $this->jsonError('Tugas tidak ditemukan.', 404, ['code' => 'NOT_FOUND']);
         }
 

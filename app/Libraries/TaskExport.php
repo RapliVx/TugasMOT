@@ -44,7 +44,7 @@ final class TaskExport
 
     public static function members(): array
     {
-        return Database::connect()->table('users u')->select('u.id, u.name, u.is_active')->where('u.role', 'user')
+        return PklAccess::scope(Database::connect()->table('users u'), 'u.id')->select('u.id, u.name, u.is_active')->whereIn('u.role', ['student', 'user'])
             ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM tasks t WHERE t.user_id = u.id)', null, false)->groupEnd()
             ->orderBy('u.name')->orderBy('u.id')->get()->getResultArray();
     }

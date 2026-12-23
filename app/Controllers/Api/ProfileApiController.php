@@ -16,7 +16,7 @@ class ProfileApiController extends BaseApiController
         $user      = (new UserModel())->findActiveById($userId);
         $taskModel = new TaskModel();
 
-        $stats = $role === 'admin'
+        $stats = \App\Libraries\PklAccess::isStaff()
             ? $taskModel->getAdminProfileStats($userId)
             : $taskModel->getStatusSummaryForUser($userId);
 

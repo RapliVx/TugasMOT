@@ -13,8 +13,9 @@
                 <span class="field-label">Peran</span>
                 <select class="native-input" name="role" data-users-role>
                     <option value="">Semua peran</option>
-                    <option value="admin">Pengurus</option>
-                    <option value="user">Anggota</option>
+                    <option value="teacher">Guru pembimbing</option>
+                    <option value="supervisor">Pembimbing PKL</option>
+                    <option value="student">Siswa</option>
                 </select>
             </label>
             <label class="field-group">
@@ -45,9 +46,18 @@
                 <label class="field-group">
                     <span class="field-label">Peran</span>
                     <select class="native-input" name="role">
-                        <option value="user">Anggota</option>
-                        <option value="admin">Pengurus</option>
+                        <option value="student">Siswa</option>
+                        <option value="teacher">Guru pembimbing</option>
+                        <option value="supervisor">Pembimbing PKL</option>
                     </select>
+                </label>
+                <div data-user-assignment>
+                    <label class="field-group"><span class="field-label">Guru pembimbing</span><select class="native-input" name="teacher_id"></select></label>
+                    <label class="field-group"><span class="field-label">Pembimbing PKL</span><select class="native-input" name="supervisor_id"></select></label>
+                </div>
+                <label class="field-group" data-user-coordinator>
+                    <span class="field-label">Hak kelola akun dan pengaturan</span>
+                    <select class="native-input" name="is_coordinator"><option value="0">Bukan koordinator</option><option value="1">Koordinator</option></select>
                 </label>
                 <label class="field-group">
                     <span class="field-label">Status akun</span>

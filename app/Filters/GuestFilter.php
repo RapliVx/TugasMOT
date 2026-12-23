@@ -14,7 +14,7 @@ class GuestFilter implements FilterInterface
         $session = session();
 
         if ($session->get('is_logged_in') === true) {
-            $redirect = $session->get('role') === 'admin' ? '/admin/monitor' : '/tasks';
+            $redirect = \App\Libraries\PklAccess::isStaff() ? '/admin/dashboard' : '/journal';
             $path     = ltrim($request->getUri()->getPath(), '/');
             $isApi    = str_starts_with($path, 'api/') || ($request instanceof IncomingRequest && $request->isAJAX());
 

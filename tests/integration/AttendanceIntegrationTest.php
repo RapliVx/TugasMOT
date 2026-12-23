@@ -21,6 +21,7 @@ final class AttendanceIntegrationTest extends CIUnitTestCase
         AttendanceFixture::prepare();
         $this->db = Database::connect();
         $this->assertSame('attendance_test', $this->db->database);
+        $this->db->query('DELETE FROM attendance_signatures');
         $this->db->query('DELETE FROM attendance_logs');
         $this->db->query('DELETE FROM attendances');
         $this->db->table('users')->where('id', 3)->update(['is_active' => 1]);

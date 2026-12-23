@@ -26,7 +26,7 @@ class AttendanceApiController extends BaseApiController
                 if (mb_strlen($search) > 100) {
                     $search = mb_substr($search, 0, 100);
                 }
-                $members = $db->table('users u')->select('u.id, u.name, u.is_active')->where('u.role', 'user')
+                $members = \App\Libraries\PklAccess::scope($db->table('users u'), 'u.id')->select('u.id, u.name, u.is_active')->whereIn('u.role', ['student', 'user'])
                     ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
                     ->orderBy('u.id')->get()->getResultArray();
                 $total = 0;
@@ -41,7 +41,7 @@ class AttendanceApiController extends BaseApiController
                         if ($row['missing']) {
                             $roster[] = ['id' => null, 'user_id' => $row['user_id'], 'member_name' => $row['member_name'], 'is_active' => $row['is_active'], 'attendance_date' => $row['attendance_date'], 'status_label' => 'Belum Absen', 'missing' => true];
                         } else {
-                            $entry = $this->serializeEntry($row);
+                            $entry = $this->serializeEntry($row, false);
                             $entry['member_name'] = $row['member_name'];
                             $entry['is_active'] = $row['is_active'];
                             $entry['missing'] = false;
@@ -50,6 +50,7 @@ class AttendanceApiController extends BaseApiController
                     }
                     $total++;
                 }
+                $roster = (new AttendanceModel())->withSignatures($roster);
                 $selectedMemberName = null;
                 if ($filters['user_id'] !== null) {
                     foreach ($members as $member) {
@@ -86,6 +87,7 @@ class AttendanceApiController extends BaseApiController
             $data = AttendanceRules::normalize($this->payload(), $this->admin, false);
             $actor = (int) session()->get('user_id');
             $target = $this->admin ? $this->positive($this->inputValue('user_id', '')) : $actor;
+            \App\Libraries\PklAccess::assertStudent($target, $this->admin);
             $entry = (new AttendanceModel())->createEntry($target, $actor, $data, $this->admin);
             return ['attendance' => $this->serializeEntry($entry), 'message' => 'Absensi berhasil dicatat.'];
         }, 201);
@@ -94,6 +96,9 @@ class AttendanceApiController extends BaseApiController
     public function update(int $id): ResponseInterface
     {
         return $this->respond(function () use ($id): array {
+            $existing = (new AttendanceModel())->getEntry($id);
+            if ($existing === null) throw new RuntimeException('Absensi tidak ditemukan.', 404);
+            \App\Libraries\PklAccess::assertStudent((int) $existing['user_id'], true);
             $data = AttendanceRules::normalize($this->payload(), true, true);
             $version = $this->positive($this->inputValue('version', ''));
             $entry = (new AttendanceModel())->updateEntry($id, (int) session()->get('user_id'), $version, $data);
@@ -109,6 +114,7 @@ class AttendanceApiController extends BaseApiController
             if ($entry === null || (! $this->admin && (int) $entry['user_id'] !== (int) session()->get('user_id'))) {
                 throw new RuntimeException('Absensi tidak ditemukan.', 404);
             }
+            \App\Libraries\PklAccess::assertStudent((int) $entry['user_id']);
             return ['history' => $model->history($id)];
         });
     }
@@ -130,9 +136,10 @@ class AttendanceApiController extends BaseApiController
         return (int) $value;
     }
 
-    private function serializeEntry(array $row): array
+    private function serializeEntry(array $row, bool $withSignature = true): array
     {
-        $row = array_intersect_key($row, array_flip(['id', 'user_id', 'attendance_date', 'type', 'status', 'check_in_at', 'reason', 'admin_note', 'created_by', 'reviewed_by', 'reviewed_at', 'version', 'created_at', 'updated_at', 'member_name']));
+        $row = $withSignature ? (new AttendanceModel())->withSignature($row) : $row;
+        $row = array_intersect_key($row, array_flip(['id', 'user_id', 'attendance_date', 'type', 'status', 'check_in_at', 'reason', 'admin_note', 'created_by', 'reviewed_by', 'reviewed_at', 'version', 'created_at', 'updated_at', 'member_name', 'signature_id', 'signed_by_name', 'signed_at', 'signature_valid', 'signature_url']));
         foreach (['id', 'user_id', 'version', 'created_by', 'reviewed_by'] as $key) {
             if (isset($row[$key])) {
                 $row[$key] = (int) $row[$key];
@@ -149,7 +156,7 @@ class AttendanceApiController extends BaseApiController
         } catch (InvalidArgumentException $exception) {
             return $this->jsonError($exception->getMessage(), 422);
         } catch (RuntimeException $exception) {
-            if (! in_array($exception->getCode(), [404, 409, 422, 500], true)) {
+            if (! in_array($exception->getCode(), [403, 404, 409, 422, 500], true)) {
                 throw $exception;
             }
             return $this->jsonError($exception->getMessage(), $exception->getCode());

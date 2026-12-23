@@ -39,7 +39,12 @@ function icon(name) {
   return element;
 }
 
-export function attendanceCard(entry, { history, edit, decision } = {}) {
+export function canSignAttendance(entry) {
+  return Boolean(entry?.id && entry.version && !entry.signature_valid
+    && (entry.status === 'approved' || (entry.type === 'present' && entry.status === 'pending')));
+}
+
+export function attendanceCard(entry, { history, edit, decision, sign, select } = {}) {
   const card = node('m-card', '', 'task-card attendance-card');
   card.setAttribute('variant', 'filled');
   card.setAttribute('full-width', '');
@@ -53,6 +58,16 @@ export function attendanceCard(entry, { history, edit, decision } = {}) {
     card.append(avatar);
   }
   const body = node('div', '', 'task-card__body');
+  if (select && canSignAttendance(entry)) {
+    const pick = node('label', '', 'attendance-confirm attendance-select');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.attendanceSelect = String(entry.id);
+    box.checked = Boolean(select.selected?.has?.(entry.id));
+    box.addEventListener('change', () => select.onChange(entry, box.checked));
+    pick.append(box, node('span', 'Pilih untuk diparaf'));
+    body.append(pick);
+  }
   const modifier = entry.status === 'rejected' ? 'revision' : (entry.status || 'missing');
   const status = node('span', '', `status-pill status-pill--${modifier}`);
   status.append(icon(!entry.id ? 'event_busy' : entry.status === 'approved' ? 'check_circle' : entry.status === 'rejected' ? 'cancel' : 'schedule'), node('span', entry.id ? attendanceLabel(entry.type, entry.status) : 'Belum Absen'));
@@ -70,6 +85,18 @@ export function attendanceCard(entry, { history, edit, decision } = {}) {
     note.append(title, node('span', entry.admin_note, 'attendance-text'));
     body.append(note);
   }
+  if (entry.id) {
+    const signature = node('section', '', 'attendance-signature-status');
+    signature.append(node('p', entry.signature_valid ? `Disahkan oleh ${entry.signed_by_name || 'Pembimbing PKL'} | ${displayDate(entry.signed_at)}` : 'Belum disahkan dengan tanda tangan pembimbing.', 'field-hint'));
+    if (entry.signature_valid && entry.signature_url) {
+      const image = node('img', '', 'attendance-signature-image');
+      image.src = entry.signature_url;
+      image.alt = `Tanda tangan ${entry.signed_by_name || 'Pembimbing PKL'}`;
+      image.loading = 'lazy';
+      signature.append(image);
+    }
+    body.append(signature);
+  }
   const actions = node('div', '', 'card-action-group');
   actions.slot = 'actions';
   actions.dataset.connected = 'row';
@@ -82,6 +109,7 @@ export function attendanceCard(entry, { history, edit, decision } = {}) {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = entry.status === 'approved';
+      checkbox.disabled = entry.status === 'approved' && Boolean(entry.signature_valid);
       checkbox.addEventListener('change', async () => {
         const next = checkbox.checked ? 'approved' : 'pending';
         checkbox.checked = entry.status === 'approved';
@@ -101,6 +129,11 @@ export function attendanceCard(entry, { history, edit, decision } = {}) {
       reject.className = 'card-action-group__danger';
       decisions.append(action('Setujui Izin', () => decision(entry, 'approved')), reject);
       body.append(decisions);
+    }
+    if (sign && canSignAttendance(entry)) {
+      const button = action('Paraf', () => sign.onSign(entry), 'filled');
+      button.dataset.attendanceSign = String(entry.id);
+      actions.append(button);
     }
     if (edit) actions.append(action('Edit', () => edit(entry)));
     if (history) actions.append(action('Riwayat', () => history(entry.id)));
@@ -132,7 +165,7 @@ export function bindHistory(panel, admin) {
       };
       content.replaceChildren(...data.history.map((log) => {
         const item = node('section', '', 'attendance-history-entry');
-        item.append(node('h3', `${log.action === 'created' ? 'Dicatat' : 'Dikoreksi'} oleh ${log.actor_name}`), node('p', displayDate(log.created_at)));
+        item.append(node('h3', `${({ created: 'Dicatat', signed: 'Ditandatangani', updated: 'Dikoreksi', imported: 'Diimpor' })[log.action] || 'Dikoreksi'} oleh ${log.actor_name}`), node('p', displayDate(log.created_at)));
         for (const [key, label] of Object.entries(fields)) {
           if (!log.before_data || log.before_data[key] !== log.after_data[key]) {
             const before = log.before_data ? `${value(key, log.before_data[key], log.before_data)} → ` : '';

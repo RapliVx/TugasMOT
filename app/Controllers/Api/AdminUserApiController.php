@@ -14,14 +14,14 @@ class AdminUserApiController extends BaseApiController
     {
         $search = trim((string) $this->request->getGet('search'));
         $roleRaw = trim((string) $this->request->getGet('role'));
-        $role = in_array($roleRaw, ['admin', 'user'], true) ? $roleRaw : null;
+        $role = in_array($roleRaw, UserRules::ROLES, true) ? $roleRaw : null;
         $activeRaw = trim((string) $this->request->getGet('active'));
         $active = $activeRaw === '1' ? 1 : ($activeRaw === '0' ? 0 : null);
 
         $rows = (new UserModel())->listForAdmin($search, $role, $active);
         $users = array_map(fn (array $row): array => $this->serializeUser($row), $rows);
 
-        $counts = ['all' => count($users), 'admin' => 0, 'user' => 0, 'inactive' => 0];
+        $counts = ['all' => count($users), 'teacher' => 0, 'supervisor' => 0, 'student' => 0, 'inactive' => 0];
         foreach ($users as $user) {
             $counts[$user['role']] = ($counts[$user['role']] ?? 0) + 1;
             if (! $user['is_active']) {
@@ -32,6 +32,8 @@ class AdminUserApiController extends BaseApiController
         return $this->jsonOk([
             'users'  => $users,
             'counts' => $counts,
+            'teachers' => Database::connect()->table('users')->select('id,name')->where('role','teacher')->where('is_active',1)->orderBy('name')->get()->getResultArray(),
+            'supervisors' => Database::connect()->table('users')->select('id,name')->where('role','supervisor')->where('is_active',1)->orderBy('name')->get()->getResultArray(),
             'filters'=> ['search' => $search, 'role' => $role ?? '', 'active' => $active === null ? '' : (string) $active],
         ]);
     }
@@ -52,14 +54,22 @@ class AdminUserApiController extends BaseApiController
             'name'      => $this->inputValue('name', ''),
             'username'  => $this->inputValue('username', ''),
             'email'     => $this->inputValue('email', ''),
-            'role'      => $this->inputValue('role', 'user'),
+            'role'      => $this->inputValue('role', 'student'),
             'is_active' => $this->inputValue('is_active', '1'),
             'password'  => $this->inputValue('password', ''),
+            'teacher_id' => $this->inputValue('teacher_id', ''),
+            'supervisor_id' => $this->inputValue('supervisor_id', ''),
+            'is_coordinator' => $this->inputValue('is_coordinator', 0),
         ];
 
         $result = UserRules::validate($payload, true);
         $errors = $result['errors'];
         $data = $result['data'];
+        foreach (['teacher_id' => 'teacher', 'supervisor_id' => 'supervisor'] as $field => $requiredRole) {
+            if ($data[$field] !== null && Database::connect()->table('users')->where('id', $data[$field])->where('role', $requiredRole)->where('is_active', 1)->countAllResults() !== 1) {
+                $errors[$field] = 'Pilih pembimbing aktif dengan peran yang sesuai.';
+            }
+        }
 
         $model = new UserModel();
         if (! isset($errors['username']) && $model->usernameTaken($data['username'])) {
@@ -82,6 +92,7 @@ class AdminUserApiController extends BaseApiController
                 'email'         => $data['email'],
                 'password_hash' => UserRules::hashPassword((string) $data['password']),
                 'role'          => $data['role'],
+                'teacher_id' => $data['teacher_id'], 'supervisor_id' => $data['supervisor_id'], 'is_coordinator' => $data['is_coordinator'],
                 'is_active'     => $data['is_active'],
                 'created_at'    => $now,
                 'updated_at'    => $now,
@@ -120,11 +131,19 @@ class AdminUserApiController extends BaseApiController
             'role'      => $this->inputValue('role', $existing['role']),
             'is_active' => $this->inputValue('is_active', (string) $existing['is_active']),
             'password'  => $this->inputValue('password', ''),
+            'teacher_id' => $this->inputValue('teacher_id', $existing['teacher_id'] ?? ''),
+            'supervisor_id' => $this->inputValue('supervisor_id', $existing['supervisor_id'] ?? ''),
+            'is_coordinator' => $this->inputValue('is_coordinator', $existing['is_coordinator'] ?? 0),
         ];
 
         $result = UserRules::validate($payload, false);
         $errors = $result['errors'];
         $data = $result['data'];
+        foreach (['teacher_id' => 'teacher', 'supervisor_id' => 'supervisor'] as $field => $requiredRole) {
+            if ($data[$field] !== null && Database::connect()->table('users')->where('id', $data[$field])->where('role', $requiredRole)->where('is_active', 1)->countAllResults() !== 1) {
+                $errors[$field] = 'Pilih pembimbing aktif dengan peran yang sesuai.';
+            }
+        }
 
         if (! isset($errors['username']) && $model->usernameTaken($data['username'], $id)) {
             $errors['username'] = 'Username sudah digunakan akun lain.';
@@ -135,12 +154,12 @@ class AdminUserApiController extends BaseApiController
 
         $wasActive = (int) $existing['is_active'] === 1;
         $becomesInactive = $wasActive && $data['is_active'] === 0;
-        $roleDowngrade = $existing['role'] === 'admin' && ($data['role'] !== 'admin' || $data['is_active'] === 0);
+        $roleDowngrade = (int) ($existing['is_coordinator'] ?? 0) === 1 && ($data['is_coordinator'] !== 1 || $data['is_active'] === 0 || $data['role'] === 'student');
 
         if ($roleDowngrade && $model->countActiveAdmins($id) === 0) {
             $errors['role'] = 'Harus tersisa minimal satu pengurus aktif.';
         }
-        if ($id === $actorId && ($data['role'] !== 'admin' || $data['is_active'] === 0)) {
+        if ($id === $actorId && ($data['role'] !== $existing['role'] || $data['is_active'] === 0 || $data['is_coordinator'] !== (int) ($existing['is_coordinator'] ?? 0))) {
             $errors['role'] = 'Anda tidak dapat menonaktifkan atau menurunkan peran akun sendiri.';
         }
 
@@ -153,6 +172,7 @@ class AdminUserApiController extends BaseApiController
             'username'   => $data['username'],
             'email'      => $data['email'],
             'role'       => $data['role'],
+            'teacher_id' => $data['teacher_id'], 'supervisor_id' => $data['supervisor_id'], 'is_coordinator' => $data['is_coordinator'],
             'is_active'  => $data['is_active'],
             'updated_at' => date('Y-m-d H:i:s'),
         ];
@@ -164,7 +184,7 @@ class AdminUserApiController extends BaseApiController
         $db->transBegin();
         try {
             $db->table('users')->where('id', $id)->update($update);
-            if ($data['password'] !== null || $becomesInactive) {
+            if ($data['password'] !== null || $becomesInactive || $data['role'] !== $existing['role'] || $data['teacher_id'] != ($existing['teacher_id'] ?? null) || $data['supervisor_id'] != ($existing['supervisor_id'] ?? null) || $data['is_coordinator'] !== (int) ($existing['is_coordinator'] ?? 0)) {
                 $db->query('UPDATE `users` SET `auth_version` = `auth_version` + 1 WHERE `id` = ?', [$id]);
             }
             if ($db->transStatus() === false) {
@@ -198,7 +218,7 @@ class AdminUserApiController extends BaseApiController
         if ($id === $actorId) {
             return $this->jsonError('Anda tidak dapat menghapus akun sendiri.', 422);
         }
-        if ($existing['role'] === 'admin' && $model->countActiveAdmins($id) === 0) {
+        if ((int) ($existing['is_coordinator'] ?? 0) === 1 && $model->countActiveAdmins($id) === 0) {
             return $this->jsonError('Harus tersisa minimal satu pengurus aktif.', 422);
         }
 
@@ -209,6 +229,9 @@ class AdminUserApiController extends BaseApiController
             return $this->jsonError('Akun yang memiliki riwayat tugas atau absensi tidak dapat dihapus. Nonaktifkan akun ini sebagai gantinya.', 409);
         }
 
+        if ($db->table('users')->groupStart()->where('teacher_id', $id)->orWhere('supervisor_id', $id)->groupEnd()->countAllResults() > 0) {
+            return $this->jsonError('Alihkan penugasan siswa sebelum menghapus pembimbing.', 409);
+        }
         $model->delete($id);
 
         return $this->jsonOk(['message' => 'Akun berhasil dihapus.']);
@@ -222,7 +245,10 @@ class AdminUserApiController extends BaseApiController
             'username'         => (string) ($row['username'] ?? ''),
             'email'            => (string) $row['email'],
             'role'             => (string) $row['role'],
-            'role_label'       => $row['role'] === 'admin' ? 'Pengurus' : 'Anggota',
+            'role_label'       => \App\Libraries\PklAccess::label($row['role']),
+            'teacher_id' => isset($row['teacher_id']) ? (int) $row['teacher_id'] : null,
+            'supervisor_id' => isset($row['supervisor_id']) ? (int) $row['supervisor_id'] : null,
+            'is_coordinator' => (int) ($row['is_coordinator'] ?? 0) === 1,
             'is_active'        => (int) $row['is_active'] === 1,
             'last_login_at'    => $row['last_login_at'] ?? null,
             'last_login_label' => format_id_datetime($row['last_login_at'] ?? null),

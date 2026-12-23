@@ -1,3 +1,4 @@
+import { homeForRole } from '../../assets/js/core/access.js';
 import { apiRequest, refreshSession } from '../../assets/js/core/api.js';
 import { preloadForRole } from '../../assets/js/core/preload.js';
 import { appState, navigate } from '../../assets/js/core/state.js';
@@ -76,13 +77,13 @@ export async function renderLoginPage(panel, url) {
         appState.user = res.user;
         appState.sessionLoaded = true;
         preloadForRole(res.user?.role);
-        await navigate(res.redirect || '/tasks', { replace: true });
+        await navigate(res.redirect || homeForRole(res.user?.role), { replace: true });
       } catch (err) {
         if (err.status === 409 && err.data?.code === 'ALREADY_AUTHENTICATED') {
           const session = await refreshSession().catch(() => null);
           if (session?.authenticated) {
             preloadForRole(session.user?.role);
-            await navigate(err.data.redirect || (session.user?.role === 'admin' ? '/admin/monitor' : '/tasks'), { replace: true });
+            await navigate(err.data.redirect || homeForRole(session.user?.role), { replace: true });
             return;
           }
         }

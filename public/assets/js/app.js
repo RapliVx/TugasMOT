@@ -4,6 +4,8 @@ import { initMaterialComponents } from './core/material.js';
 import { preloadForRole } from './core/preload.js';
 import { initPwa } from './core/pwa.js';
 import { appState } from './core/state.js';
+import { homeForRole, isCoordinator, isStaff, isStudent } from './core/access.js';
+import { renderJournalPage } from '../../modules/journal/page.js';
 import { preloadTemplates } from './core/templates.js';
 import { initShellActions } from './shared/shell.js';
 import { destroyAllCharts } from './shared/charts.js';
@@ -99,13 +101,13 @@ async function routeTo(href, { replace = false, push = true } = {}) {
   const role = appState.user?.role || '';
 
   if (path === '/' || path === '/app.html') {
-    const dest = isAuth ? (role === 'admin' ? '/admin/monitor' : '/tasks') : '/login';
+    const dest = isAuth ? homeForRole(role) : '/login';
     return routeTo(dest, { replace: true, push: true });
   }
 
   if (path === '/login') {
     if (isAuth) {
-      const dest = role === 'admin' ? '/admin/monitor' : '/tasks';
+      const dest = homeForRole(role);
       return routeTo(dest, { replace: true, push: true });
     }
     return renderLoginPage(activatePanel('login'), url);
@@ -117,10 +119,18 @@ async function routeTo(href, { replace = false, push = true } = {}) {
 
   if (path === '/attendance' || path === '/admin/attendance') {
     const admin = path.startsWith('/admin/');
-    if (role !== (admin ? 'admin' : 'user')) {
+    if (admin ? !isStaff(role) : !isStudent(role)) {
       return renderErrorPage(activatePanel('error'), { status: 403, title: 'Akses Ditolak (403)', body: 'Halaman absensi ini tidak tersedia untuk peran akun Anda.' });
     }
     return admin ? renderAdminAttendancePage(activatePanel('admin-attendance'), url) : renderAttendancePage(activatePanel('attendance'), url);
+  }
+
+  if (path === '/journal' || path === '/daily-journal') {
+    // Legacy /daily-journal is redirected server-side; keep canonicalization for in-app/SPA navigation.
+    if (path === '/daily-journal') {
+      window.history.replaceState({}, '', '/journal' + url.search);
+    }
+    return renderJournalPage(activatePanel('journal'), url);
   }
 
   if (path === '/profile') {
@@ -128,7 +138,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
   }
 
   if (path === '/tasks') {
-    if (role !== 'user') {
+    if (!isStudent(role)) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
@@ -139,7 +149,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
   }
 
   if (path === '/tasks/create') {
-    if (role !== 'user') {
+    if (!isStudent(role)) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
@@ -151,7 +161,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
 
   const editMatch = path.match(/^\/tasks\/edit\/(\d+)$/);
   if (editMatch) {
-    if (role !== 'user') {
+    if (!isStudent(role)) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
@@ -163,7 +173,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
 
   if (path === '/admin/dashboard' || path === '/admin/monitor' || path === '/admin/export'
     || path === '/admin/users' || path === '/admin/recap' || path === '/admin/audit' || path === '/admin/settings') {
-    if (role !== 'admin') {
+    if (!isStaff(role) || (['/admin/users', '/admin/settings'].includes(path) && !isCoordinator())) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
@@ -189,13 +199,6 @@ async function routeTo(href, { replace = false, push = true } = {}) {
   }
 
   if (path === '/announcements') {
-    if (role !== 'user') {
-      return renderErrorPage(activatePanel('error'), {
-        status: 403,
-        title: 'Akses Ditolak (403)',
-        body: 'Halaman ini hanya tersedia untuk akun anggota.',
-      });
-    }
     return renderAnnouncementsPage(activatePanel('announcements'), url);
   }
 

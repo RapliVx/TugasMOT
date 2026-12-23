@@ -289,24 +289,15 @@
   min-width: 0;
 }
 
-.users-toolbar,
-.audit-toolbar,
-.recap-toolbar {
+.users-toolbar {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.users-filter-grid,
-.recap-toolbar__fields {
+.users-filter-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.audit-toolbar__fields {
-  display: grid;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -654,40 +645,13 @@
     gap: var(--tm-shape-gap, 8px);
   }
 
-  html[data-device="desktop"] .recap-toolbar {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-
-  html[data-device="desktop"] .recap-toolbar__fields {
-    flex: 1 1 auto;
-    max-width: 520px;
-  }
-
-  html[data-device="desktop"] .audit-toolbar__fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  html[data-device="desktop"] .audit-toolbar {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-
-  html[data-device="desktop"] .audit-toolbar__fields {
-    flex: 1 1 auto;
-    max-width: 720px;
+  .users-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 420px) {
-  .users-filter-grid,
-  .recap-toolbar__fields {
+  .users-filter-grid {
     grid-template-columns: 1fr;
-  }
-
-  .users-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

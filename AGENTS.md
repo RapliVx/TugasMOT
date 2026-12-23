@@ -6,8 +6,10 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 
 **TugasMOT** adalah aplikasi web pelaporan dan verifikasi tugas berbasis mobile-first (`480px` app shell) berbahasa Indonesia dengan arsitektur **Frontend HTML Modular + Backend PHP JSON API**.
 
-- **Anggota (`role: user`)**: menyetor laporan tugas selesai beserta lampiran bukti opsional, memfilter dan mencari tugas, memperbaiki tugas berstatus revisi, menghapus tugas yang masih pending, melihat riwayat tugas, membaca pengumuman, dan mengganti kata sandi sendiri.
-- **Pengurus (`role: admin`)**: memantau dashboard grafik dan KPI, memverifikasi (`approved` / `revision`), menghapus tugas, memfilter/mencari data, mengelola pengguna dan hari libur, melihat rekap absensi bulanan (cetak PDF), audit gabungan, notifikasi, pengumuman, pengaturan, dan mengekspor laporan ke CSV.
+- **Siswa (`role: student`)**: mencatat jurnal kegiatan, absensi sendiri, membaca hasil pengesahan/TTD dan catatan bimbingan pada `/journal`, memperbaiki revisi, serta mengelola tugas pending.
+- **Guru pembimbing (`role: teacher`)**: membaca dan memantau siswa dengan `teacher_id` yang sesuai, memberi catatan; tidak dapat mengesahkan absensi atau memverifikasi kegiatan.
+- **Pembimbing PKL (`role: supervisor`)**: memantau siswa dengan `supervisor_id` yang sesuai, memverifikasi kegiatan, mengelola absensi, menggambar TTD per catatan, dan memberi catatan.
+- **Koordinator (`is_coordinator`)**: izin tambahan guru/pembimbing untuk mengelola akun, penugasan, pengaturan, dan pengumuman; bukan peran keempat dan tidak melewati batas penugasan siswa. `PklAccess` menjadi acuan otorisasi. Peran lama `admin`/`user` dikonversi migrasi `000009`; istilah anggota/pengurus pada bagian historis di bawah tidak berarti akses global.
 
 ---
 
@@ -89,6 +91,16 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
   - Seluruh teks UI berbahasa Indonesia yang jelas. Hindari penggunaan emoji dekoratif dan karakter em dash.
 
 ---
+
+## Catatan Harian PKL dan TTD
+
+- `/journal` (alias `/daily-journal`), API `DailyJournalApiController`, modul `public/modules/journal/`, cetak `DailyJournalPrintController` dengan stylesheet eksternal `journal-print.css`.
+- Gabungkan absensi, kegiatan, TTD aktif, dan komentar `pkl_comments` per siswa/tanggal; kegiatan dan absensi tetap domain/status terpisah. Pengesahan absensi tidak otomatis menyetujui kegiatan.
+- TTD gambar baru per catatan melalui `shared/attendance-signature.js`, `AttendanceSignatureApiController`, `AttendanceSignature::png`, dan `AttendanceModel::signEntry`. Simpan PNG privat di `attendance_signatures` bersama identitas, waktu WIB, snapshot, versi absensi, serta audit dalam satu transaksi. Jangan membuat stempel massal atau memakai ulang gambar tersimpan.
+- TTD hanya aktif pada versi absensi yang cocok; koreksi mengharuskan penandatanganan baru tanpa menghapus riwayat lama. `/files/attendance-signature/:id` memeriksa akses penugasan dan mengirim `private, no-store`.
+- Gunakan `PklAccess::scope`/`assertStudent` pada semua daftar, detail, lampiran, ekspor, audit, dan mutasi. Guru read-only selain catatan; penandatanganan/verifikasi hanya pembimbing PKL siswa tersebut.
+- Migrasi `000008` sampai `000011` menambah peran/penugasan, konversi peran lama, komentar, dan TTD. Jangan seed/reset database aktif. `000009` menolak rollback data otomatis.
+- Tes `PklWorkflowTest`, `AttendanceSignatureTest`, dan browser `tests/browser/pkl-workflow.cjs` hanya pada lingkungan uji sekali pakai; PHP fixture melepas penugasan akun browser tambahan dari pembimbing fixture agar roster deterministik.
 
 ## Absensi Harian
 

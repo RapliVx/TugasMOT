@@ -25,7 +25,7 @@ class FileController extends BaseController
         $sessionRole   = (string) session()->get('role');
         $sessionUserId = (int) session()->get('user_id');
 
-        if ($sessionRole !== 'admin' && (int) $task['user_id'] !== $sessionUserId) {
+        if (! \App\Libraries\PklAccess::canViewStudent((int) $task['user_id'])) {
             return $this->response
                 ->setStatusCode(403)
                 ->setBody(view('errors/html/error_403'));

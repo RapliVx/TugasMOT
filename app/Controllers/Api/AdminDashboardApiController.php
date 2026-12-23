@@ -15,7 +15,7 @@ class AdminDashboardApiController extends BaseApiController
         $now = AttendanceRules::now();
         $today = $now->format('Y-m-d');
 
-        $statusRows = $db->table('tasks')->select('status, COUNT(*) AS total')->groupBy('status')->get()->getResultArray();
+        $statusRows = \App\Libraries\PklAccess::scope($db->table('tasks'), 'user_id')->select('status, COUNT(*) AS total')->groupBy('status')->get()->getResultArray();
         $taskStatus = ['pending' => 0, 'approved' => 0, 'revision' => 0];
         foreach ($statusRows as $row) {
             if (array_key_exists($row['status'], $taskStatus)) {
@@ -28,7 +28,7 @@ class AdminDashboardApiController extends BaseApiController
             $date = (new DateTimeImmutable($today))->modify("-{$i} days")->format('Y-m-d');
             $taskTrend[$date] = ['date' => $date, 'completed' => 0, 'verified' => 0];
         }
-        $trendRows = $db->table('tasks')
+        $trendRows = \App\Libraries\PklAccess::scope($db->table('tasks'), 'user_id')
             ->select("DATE(completed_at) AS d, COUNT(*) AS total")
             ->where('completed_at >=', array_key_first($taskTrend) . ' 00:00:00')
             ->groupBy('DATE(completed_at)')
@@ -38,7 +38,7 @@ class AdminDashboardApiController extends BaseApiController
                 $taskTrend[$row['d']]['completed'] = (int) $row['total'];
             }
         }
-        $verifiedRows = $db->table('tasks')
+        $verifiedRows = \App\Libraries\PklAccess::scope($db->table('tasks'), 'user_id')
             ->select("DATE(verified_at) AS d, COUNT(*) AS total")
             ->where('verified_at IS NOT NULL', null, false)
             ->where('verified_at >=', array_key_first($taskTrend) . ' 00:00:00')
@@ -51,11 +51,11 @@ class AdminDashboardApiController extends BaseApiController
         }
 
         $attendanceToday = ['approved' => 0, 'pending' => 0, 'leave' => 0, 'missing' => 0, 'total_members' => 0];
-        $attendanceToday['total_members'] = (int) $db->table('users')->where('role', 'user')->where('is_active', 1)->countAllResults();
-        $todayRows = $db->table('attendances a')
+        $attendanceToday['total_members'] = (int) \App\Libraries\PklAccess::scope($db->table('users'), 'id')->whereIn('role', ['student', 'user'])->where('is_active', 1)->countAllResults();
+        $todayRows = \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
             ->select('a.type, a.status, COUNT(*) AS total')
             ->join('users u', 'u.id = a.user_id')
-            ->where('u.role', 'user')->where('u.is_active', 1)
+            ->whereIn('u.role', ['student', 'user'])->where('u.is_active', 1)
             ->where('a.attendance_date', $today)
             ->groupBy('a.type, a.status')
             ->get()->getResultArray();
@@ -78,10 +78,10 @@ class AdminDashboardApiController extends BaseApiController
             $date = (new DateTimeImmutable($today))->modify("-{$i} days")->format('Y-m-d');
             $attendanceTrend[$date] = ['date' => $date, 'present' => 0, 'leave' => 0];
         }
-        $attRows = $db->table('attendances a')
+        $attRows = \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
             ->select('a.attendance_date AS d, a.type, COUNT(*) AS total')
             ->join('users u', 'u.id = a.user_id')
-            ->where('u.role', 'user')->where('u.is_active', 1)
+            ->whereIn('u.role', ['student', 'user'])->where('u.is_active', 1)
             ->where('a.attendance_date >=', array_key_first($attendanceTrend))
             ->whereIn('a.status', ['approved', 'pending'])
             ->groupBy('a.attendance_date, a.type')
@@ -97,8 +97,8 @@ class AdminDashboardApiController extends BaseApiController
             }
         }
 
-        $pendingAttendance = (int) $db->table('attendances')->where('status', 'pending')->countAllResults();
-        $activeMembers = (int) $db->table('users')->where('role', 'user')->where('is_active', 1)->countAllResults();
+        $pendingAttendance = (int) \App\Libraries\PklAccess::scope($db->table('attendances'), 'user_id')->where('status', 'pending')->countAllResults();
+        $activeMembers = (int) \App\Libraries\PklAccess::scope($db->table('users'), 'id')->whereIn('role', ['student', 'user'])->where('is_active', 1)->countAllResults();
         $totalTasks = array_sum($taskStatus);
         $approvedRate = $totalTasks > 0 ? round(($taskStatus['approved'] / $totalTasks) * 100, 1) : 0.0;
 

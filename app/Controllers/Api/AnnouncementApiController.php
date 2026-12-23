@@ -11,9 +11,8 @@ class AnnouncementApiController extends BaseApiController
 {
     public function index(): ResponseInterface
     {
-        $role = (string) session()->get('role');
         $model = new AnnouncementModel();
-        if ($role === 'admin') {
+        if (\App\Libraries\PklAccess::isCoordinator()) {
             $rows = $model->listForAdmin();
             return $this->jsonOk(['announcements' => array_map($this->serialize(...), $rows)]);
         }

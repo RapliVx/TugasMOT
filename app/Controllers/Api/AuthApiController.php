@@ -19,7 +19,7 @@ class AuthApiController extends BaseApiController
         }
 
         $user = (new UserModel())->findActiveById((int) $session->get('user_id'));
-        if ($user === null) {
+        if ($user === null || (int) ($session->get('auth_version') ?? -1) !== (int) ($user['auth_version'] ?? 0)) {
             $session->destroy();
 
             return $this->jsonOk([
@@ -32,7 +32,8 @@ class AuthApiController extends BaseApiController
             'user_name'     => $user['name'],
             'user_username' => $user['username'] ?? '',
             'user_email'    => $user['email'],
-            'role'          => $user['role'],
+            'role'          => \App\Libraries\PklAccess::role($user['role']),
+            'is_coordinator' => (int) ($user['is_coordinator'] ?? ($user['role'] === 'admin' ? 1 : 0)),
             'auth_version'  => (int) ($user['auth_version'] ?? 0),
         ]);
 
@@ -43,7 +44,9 @@ class AuthApiController extends BaseApiController
                 'name'     => (string) $user['name'],
                 'username' => (string) ($user['username'] ?? ''),
                 'email'    => (string) $user['email'],
-                'role'     => (string) $user['role'],
+                'role'     => \App\Libraries\PklAccess::role($user['role']),
+                'is_coordinator' => \App\Libraries\PklAccess::isCoordinator(),
+                'capabilities' => \App\Libraries\PklAccess::capabilities(),
             ],
         ]);
     }
@@ -93,13 +96,14 @@ class AuthApiController extends BaseApiController
             'user_name'     => (string) $user['name'],
             'user_username' => (string) ($user['username'] ?? ''),
             'user_email'    => (string) $user['email'],
-            'role'          => (string) $user['role'],
+            'role'          => \App\Libraries\PklAccess::role($user['role']),
+            'is_coordinator' => (int) ($user['is_coordinator'] ?? ($user['role'] === 'admin' ? 1 : 0)),
             'auth_version'  => (int) ($user['auth_version'] ?? 0),
         ]);
 
         $userModel->touchLastLogin((int) $user['id']);
 
-        $redirect = $user['role'] === 'admin' ? '/admin/monitor' : '/tasks';
+        $redirect = \App\Libraries\PklAccess::role($user['role']) !== 'student' ? '/admin/dashboard' : '/journal';
 
         return $this->jsonOk([
             'message'  => 'Berhasil masuk ke TugasMOT.',
@@ -109,7 +113,9 @@ class AuthApiController extends BaseApiController
                 'name'     => (string) $user['name'],
                 'username' => (string) ($user['username'] ?? ''),
                 'email'    => (string) $user['email'],
-                'role'     => (string) $user['role'],
+                'role'     => \App\Libraries\PklAccess::role($user['role']),
+                'is_coordinator' => \App\Libraries\PklAccess::isCoordinator(),
+                'capabilities' => \App\Libraries\PklAccess::capabilities(),
             ],
         ]);
     }

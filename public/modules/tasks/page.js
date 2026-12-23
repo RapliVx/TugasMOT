@@ -292,6 +292,7 @@ export async function renderTasksPage(panel, url) {
     panel._refreshTodayShortcut = renderTodayShortcut;
   }
 
+  const searchInput = panel.querySelector('[data-task-search]');
   if (searchInput) searchInput.value = url.searchParams.get('search') || '';
   await panel._refreshTasks(url.searchParams.get('status'), url.searchParams.get('search') || '');
   panel._refreshTodayShortcut?.();

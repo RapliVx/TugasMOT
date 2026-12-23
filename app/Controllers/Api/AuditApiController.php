@@ -44,6 +44,7 @@ class AuditApiController extends BaseApiController
                 ->join('users u', 'u.id = l.actor_id', 'left')
                 ->join('users owner', 'owner.id = t.user_id', 'left')
                 ->where('l.task_id IS NOT NULL', null, false);
+            \App\Libraries\PklAccess::scope($builder, 't.user_id');
             if ($dateFrom !== null) {
                 $builder->where('l.created_at >=', $dateFrom . ' 00:00:00');
             }
@@ -77,6 +78,7 @@ class AuditApiController extends BaseApiController
                 ->join('users u', 'u.id = l.actor_id', 'left')
                 ->join('users owner', 'owner.id = a.user_id', 'left')
                 ->where('l.attendance_id IS NOT NULL', null, false);
+            \App\Libraries\PklAccess::scope($builder, 'a.user_id');
             if ($dateFrom !== null) {
                 $builder->where('l.created_at >=', $dateFrom . ' 00:00:00');
             }
@@ -95,7 +97,7 @@ class AuditApiController extends BaseApiController
                     'actor_name'  => (string) ($row['actor_name'] ?? 'Sistem'),
                     'owner_name'  => (string) ($row['owner_name'] ?? ''),
                     'action'      => (string) $row['action'],
-                    'action_label'=> (string) $row['action'] === 'created' ? 'Dicatat' : 'Dikoreksi',
+                    'action_label'=> self::attendanceActionLabel((string) $row['action']),
                     'old_status'  => is_array($before) ? ($before['status'] ?? null) : null,
                     'new_status'  => is_array($after) ? ($after['status'] ?? null) : null,
                     'note'        => is_array($after) ? ($after['admin_note'] ?? null) : null,
@@ -135,6 +137,16 @@ class AuditApiController extends BaseApiController
             'approved' => 'Disetujui',
             'revision' => 'Diminta revisi',
             default    => $action,
+        };
+    }
+
+    private static function attendanceActionLabel(string $action): string
+    {
+        return match ($action) {
+            'created' => 'Dicatat',
+            'signed'  => 'Ditandatangani',
+            'updated' => 'Dikoreksi',
+            default   => $action,
         };
     }
 }

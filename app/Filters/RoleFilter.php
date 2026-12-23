@@ -11,10 +11,13 @@ class RoleFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
-        $role         = (string) session()->get('role');
+        $role = \App\Libraries\PklAccess::role();
         $allowedRoles = is_array($arguments) ? $arguments : [];
+        $allowed = in_array('coordinator', $allowedRoles, true)
+            ? \App\Libraries\PklAccess::isCoordinator()
+            : in_array($role, array_map(\App\Libraries\PklAccess::role(...), $allowedRoles), true);
 
-        if (! in_array($role, $allowedRoles, true)) {
+        if (! $allowed) {
             $path  = ltrim($request->getUri()->getPath(), '/');
             $isApi = str_starts_with($path, 'api/') || ($request instanceof IncomingRequest && $request->isAJAX());
 

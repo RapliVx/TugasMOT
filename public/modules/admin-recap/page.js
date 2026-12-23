@@ -1,5 +1,6 @@
-import { apiRequest } from '../../assets/js/core/api.js';
+import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
+import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 const CODES = {
@@ -22,8 +23,7 @@ export async function renderAdminRecapPage(panel, url) {
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
-    const frag = await renderTemplate('modules/admin-recap/page.html');
-    panel.replaceChildren(frag);
+    panel.replaceChildren(await renderTemplate('modules/admin-recap/page.html'));
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
@@ -31,26 +31,73 @@ export async function renderAdminRecapPage(panel, url) {
       'Matriks kehadiran anggota per tanggal dalam satu bulan, lengkap dengan penanda hari libur dan akhir pekan.'
     );
 
-    const monthInput = panel.querySelector('[data-recap-month]');
-    const memberSelect = panel.querySelector('[data-recap-member]');
-    const applyBtn = panel.querySelector('[data-recap-apply]');
+    const openFilterBtn = panel.querySelector('[data-recap-open-filter]');
     const printLink = panel.querySelector('[data-recap-print]');
+    const pillsWrap = panel.querySelector('[data-recap-active-filters]');
     const messageEl = panel.querySelector('[data-recap-message]');
     const tableEl = panel.querySelector('[data-recap-table]');
     const hintEl = panel.querySelector('[data-recap-hint]');
+    const filterDialog = panel.querySelector('[data-recap-filter-dialog]');
+    const filterForm = panel.querySelector('[data-recap-filter-form]');
+    const monthInput = filterForm.elements.month;
+    const memberSelect = panel.querySelector('[data-recap-member-select]');
+    const resetBtn = panel.querySelector('[data-recap-filter-reset]');
+
+    filterDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => filterDialog.close?.()));
+    filterDialog.addEventListener('cancel', () => filterDialog.close?.());
+    initExternalSubmitButtons(filterDialog);
 
     let generation = 0;
-    let latestData = null;
+    let filters = { month: todayMonth(), user_id: '' };
+    let selectedMemberName = '';
+    let latestMembers = [];
 
-    const updateUrl = (month, userId) => {
-      const params = new URLSearchParams();
-      params.set('month', month);
-      if (userId) params.set('user_id', userId);
-      window.history.replaceState({}, '', `/admin/recap?${params}`);
+    const renderMemberOptions = (members = []) => {
+      const current = filters.user_id || '';
+      memberSelect.querySelectorAll('m-select-option:not([value=""])').forEach((option) => option.remove());
+      members.forEach((member) => {
+        const option = document.createElement('m-select-option');
+        option.setAttribute('value', String(member.id));
+        option.textContent = `${member.name}${member.is_active ? '' : ' (nonaktif)'}`;
+        memberSelect.appendChild(option);
+      });
+      if (current && !members.some((member) => String(member.id) === current)) {
+        const option = document.createElement('m-select-option');
+        option.setAttribute('value', current);
+        option.textContent = `Anggota #${current}`;
+        memberSelect.appendChild(option);
+      }
+      memberSelect.value = current;
+    };
+
+    const syncPills = () => {
+      pillsWrap.replaceChildren();
+      const hasAdvanced = Boolean(filters.user_id);
+      if (hasAdvanced) {
+        const pill = document.createElement('span');
+        pill.className = 'active-filter-pill';
+        pill.textContent = `Anggota: ${selectedMemberName || `#${filters.user_id}`}`;
+        const reset = document.createElement('a');
+        reset.className = 'btn-link btn-link--text';
+        reset.href = `/admin/recap?month=${encodeURIComponent(filters.month)}`;
+        reset.setAttribute('data-reset-advanced', '');
+        reset.textContent = 'Reset Lanjutan';
+        reset.addEventListener('click', (event) => {
+          event.preventDefault();
+          load({ month: filters.month, user_id: '' }, { push: true });
+        });
+        pillsWrap.append(pill, reset);
+      }
+      pillsWrap.hidden = !hasAdvanced;
+    };
+
+    const buildUrl = () => {
+      const params = new URLSearchParams({ month: filters.month });
+      if (filters.user_id) params.set('user_id', filters.user_id);
+      return `/admin/recap?${params}`;
     };
 
     const render = (data) => {
-      latestData = data;
       tableEl.replaceChildren();
 
       const head = document.createElement('thead');
@@ -128,28 +175,41 @@ export async function renderAdminRecapPage(panel, url) {
         + (data.skip_off_days ? ' Pengaturan saat ini melewati akhir pekan dan hari libur pada roster/ekspor.' : '');
     };
 
-    const load = async () => {
-      const month = monthInput.value || todayMonth();
-      const userId = memberSelect.value;
+    const applyData = (data) => {
+      latestMembers = data.members || [];
+      renderMemberOptions(latestMembers);
+      selectedMemberName = latestMembers.find((member) => String(member.id) === filters.user_id)?.name || '';
+      render(data);
+      syncPills();
+      messageEl.className = 'alert-banner alert-banner--info';
+      messageEl.textContent = `Rekap ${data.label} siap. Gunakan tombol Cetak / PDF untuk mencetak atau menyimpan sebagai PDF.`;
+    };
+
+    const load = async (nextFilters, { push = false, forceRefresh = false } = {}) => {
+      filters = { ...filters, ...nextFilters, month: nextFilters.month || filters.month || todayMonth() };
       const request = ++generation;
-      updateUrl(month, userId);
-      const params = new URLSearchParams({ month });
-      if (userId) params.set('user_id', userId);
-      const printParams = new URLSearchParams({ month });
-      if (userId) printParams.set('user_id', userId);
+      const params = new URLSearchParams({ month: filters.month });
+      if (filters.user_id) params.set('user_id', filters.user_id);
+      const printParams = new URLSearchParams({ month: filters.month });
+      if (filters.user_id) printParams.set('user_id', filters.user_id);
       printLink.setAttribute('href', `/admin/attendance/recap/print?${printParams}`);
+      const nextPath = buildUrl();
+      if (push) window.history.pushState({}, '', nextPath);
+      else if (nextPath !== window.location.pathname + window.location.search) window.history.replaceState({}, '', nextPath);
+      const endpoint = `/api/admin/attendance/recap?${params}`;
+      const cached = forceRefresh ? null : getCachedResponse(endpoint);
+      if (cached?.data) {
+        applyData(cached.data);
+        if (cached.isFresh) return;
+        apiRequest(endpoint).then((fresh) => { if (request === generation) applyData(fresh); }).catch(() => {});
+        return;
+      }
       messageEl.textContent = 'Memuat rekap absensi...';
+      messageEl.className = 'alert-banner alert-banner--info';
       try {
-        const data = await apiRequest(`/api/admin/attendance/recap?${params}`, { noCache: true, skipDedup: true });
+        const data = await apiRequest(endpoint);
         if (request !== generation || panel.hidden) return;
-        const current = memberSelect.value;
-        memberSelect.replaceChildren(new Option('Semua anggota', ''));
-        (data.members || []).forEach((member) => {
-          memberSelect.add(new Option(`${member.name}${member.is_active ? '' : ' (nonaktif)'}`, String(member.id)));
-        });
-        memberSelect.value = current && [...memberSelect.options].some((o) => o.value === current) ? current : '';
-        render(data);
-        messageEl.textContent = `Rekap ${data.label} siap. Gunakan tombol Cetak / PDF untuk mencetak atau menyimpan sebagai PDF.`;
+        applyData(data);
       } catch (error) {
         if (request === generation && !panel.hidden) {
           messageEl.textContent = error.message || 'Gagal memuat rekap absensi.';
@@ -158,21 +218,30 @@ export async function renderAdminRecapPage(panel, url) {
       }
     };
 
-    applyBtn.addEventListener('click', () => load());
-    monthInput.addEventListener('change', () => load());
-    memberSelect.addEventListener('change', () => load());
-    panel._loadRecap = () => {
-      monthInput.value = url.searchParams.get('month') || todayMonth();
-      const userId = url.searchParams.get('user_id') || '';
-      if (userId) memberSelect.add(new Option(`Anggota #${userId}`, userId));
-      memberSelect.value = userId;
-      return load();
-    };
+    openFilterBtn.addEventListener('click', () => {
+      monthInput.value = filters.month;
+      renderMemberOptions(latestMembers);
+      memberSelect.value = filters.user_id || '';
+      filterDialog.show();
+    });
+    filterForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      filterDialog.close?.();
+      load({
+        month: monthInput.value || todayMonth(),
+        user_id: String(memberSelect.value || '').trim(),
+      }, { push: true });
+    });
+    resetBtn.addEventListener('click', () => {
+      filterDialog.close?.();
+      load({ month: filters.month, user_id: '' }, { push: true });
+    });
+
+    panel._loadRecap = (targetUrl) => load({
+      month: targetUrl.searchParams.get('month') || todayMonth(),
+      user_id: targetUrl.searchParams.get('user_id') || '',
+    }, { forceRefresh: false });
   }
 
-  if (url.searchParams.get('month')) {
-    const monthInput = panel.querySelector('[data-recap-month]');
-    if (monthInput) monthInput.value = url.searchParams.get('month');
-  }
-  await panel._loadRecap();
+  await panel._loadRecap(url);
 }

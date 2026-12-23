@@ -29,6 +29,29 @@ export function getCachedResponse(url) {
   };
 }
 
+const INVALIDATE_GROUPS = [
+  ['/api/admin/attendance', ['/api/admin/attendance', '/api/attendance', '/api/daily-journal', '/api/admin/monitor', '/api/admin/dashboard']],
+  ['/api/attendance', ['/api/attendance', '/api/admin/attendance', '/api/daily-journal', '/api/admin/monitor', '/api/admin/dashboard']],
+  ['/api/admin/monitor', ['/api/admin/monitor', '/api/tasks', '/api/daily-journal', '/api/admin/dashboard']],
+  ['/api/tasks', ['/api/tasks', '/api/admin/monitor', '/api/daily-journal', '/api/admin/dashboard', '/api/profile']],
+  ['/api/admin/users', ['/api/admin/users', '/api/admin/monitor', '/api/admin/dashboard', '/api/profile']],
+  ['/api/admin/announcements', ['/api/admin/announcements', '/api/announcements']],
+  ['/api/announcements', ['/api/announcements', '/api/admin/announcements']],
+  ['/api/admin/holidays', ['/api/admin/holidays', '/api/admin/attendance', '/api/attendance', '/api/admin/dashboard']],
+  ['/api/admin/settings', ['/api/admin/settings', '/api/branding', '/api/admin/attendance', '/api/attendance', '/api/admin/dashboard']],
+  ['/api/profile', ['/api/profile', '/api/tasks']],
+];
+
+function invalidateFor(url) {
+  const path = String(url || '').split('?')[0];
+  const group = INVALIDATE_GROUPS.find(([prefix]) => path.startsWith(prefix));
+  if (!group) {
+    invalidateApiCache();
+    return;
+  }
+  group[1].forEach((prefix) => invalidateApiCache(prefix));
+}
+
 export function invalidateApiCache(prefix = '') {
   if (!prefix) {
     responseCache.clear();
@@ -126,8 +149,8 @@ export async function apiRequest(url, options = {}, retriedCsrf = false) {
 
     if (isGet && !options.noCache) {
       responseCache.set(url, { data, timestamp: Date.now() });
-    } else if (!isGet) {
-      invalidateApiCache();
+    } else if (!isGet && !options.skipCacheInvalidate) {
+      invalidateFor(url);
     }
 
     return data;

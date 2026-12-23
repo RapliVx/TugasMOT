@@ -1,10 +1,12 @@
+import { isSupervisor } from '../../assets/js/core/access.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { setFlash } from '../../assets/js/core/state.js';
 import { flushFlashMessages, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { setupAttendanceEditor } from '../../assets/js/shared/attendance-dialog.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
-import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, node, pageControls } from '../../assets/js/shared/attendance.js';
+import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, canSignAttendance, node, pageControls } from '../../assets/js/shared/attendance.js';
+import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
 
 export async function renderAdminAttendancePage(panel, url) {
   await renderShell({ pageTitle: 'Absensi Anggota', activeNav: 'attendance' });
@@ -29,8 +31,51 @@ async function mount(panel) {
   const activeWrap = panel.querySelector('[data-attendance-active-filters]');
   const searchInput = panel.querySelector('[data-attendance-search]');
   const add = panel.querySelector('[data-attendance-add]');
+  const signSelected = panel.querySelector('[data-attendance-sign-selected]');
+  const signToolbar = panel.querySelector('[data-attendance-sign-toolbar]');
+  const selectedCount = panel.querySelector('[data-attendance-selected-count]');
+  const clearSelection = panel.querySelector('[data-attendance-clear-selection]');
   const history = bindHistory(panel, true);
-  const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false };
+  const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false, selected: new Map() };
+  const syncSelection = () => {
+    const count = state.selected.size;
+    signToolbar.hidden = count === 0 || !isSupervisor();
+    signSelected.hidden = count === 0 || !isSupervisor();
+    signSelected.disabled = count === 0 || state.sending;
+    selectedCount.textContent = `${count} absensi dipilih untuk diparaf.`;
+  };
+  const toggleSelection = (entry, checked) => {
+    if (checked) state.selected.set(entry.id, { id: entry.id, version: entry.version, member_name: entry.member_name, attendance_date: entry.attendance_date });
+    else state.selected.delete(entry.id);
+    syncSelection();
+  };
+  const signEntry = (entry) => {
+    openAttendanceSignature(entry, {
+      onSaved: async (response) => {
+        setFlash('success', response.message || 'Absensi ditandatangani.');
+        await flushFlashMessages();
+        state.selected.delete(entry.id);
+        syncSelection();
+        await state.load();
+      },
+    });
+  };
+  signSelected.addEventListener('click', () => {
+    if (state.sending) return;
+    const entries = [...state.selected.values()];
+    if (!entries.length) return;
+    openAttendanceSignature(entries, {
+      onSaved: async (response) => {
+        setFlash('success', response.message || 'Absensi terpilih ditandatangani.');
+        await flushFlashMessages();
+        for (const item of response.signed || []) state.selected.delete(typeof item === 'object' ? item.id : item);
+        syncSelection();
+        const data = await state.load();
+        return data?.roster || null;
+      },
+    });
+  });
+  clearSelection.addEventListener('click', () => { state.selected.clear(); syncSelection(); state.load(); });
   add.disabled = true;
   const edit = setupAttendanceEditor(panel, {
     getData: () => state.data ? { ...state.data, attendance_date: state.data.server_date } : null,
@@ -179,7 +224,7 @@ async function mount(panel) {
     panel.setAttribute('aria-busy', 'true');
     try {
       const data = await attendanceRequest(`/api/admin/attendance${target.search}`);
-      if (request !== state.generation || panel.hidden || !panel.isConnected) return;
+      if (request !== state.generation || panel.hidden || !panel.isConnected) return null;
       state.data = data;
       renderMemberOptions(data.members || []);
       const applied = data.filters || {};
@@ -230,17 +275,40 @@ async function mount(panel) {
         activeWrap.hidden = true;
       }
       const list = panel.querySelector('[data-attendance-list]');
-      list.replaceChildren(...data.roster.map((entry) => attendanceCard({ ...entry, attendance_date: entry.attendance_date || data.attendance_date }, { history, edit: (entry) => { if (!state.sending) edit(entry); }, decision: decide })));
+      const canManage = isSupervisor();
+      add.hidden = !canManage;
+      const signable = new Map(data.roster.filter((entry) => entry.id && canSignAttendance(entry)).map((entry) => [entry.id, entry]));
+      [...state.selected.keys()].forEach((id) => {
+        const fresh = signable.get(id);
+        if (!fresh) {
+          state.selected.delete(id);
+          return;
+        }
+        state.selected.set(id, { id: fresh.id, version: fresh.version, member_name: fresh.member_name, attendance_date: fresh.attendance_date });
+      });
+      syncSelection();
+      list.replaceChildren(...data.roster.map((entry) => attendanceCard({ ...entry, attendance_date: entry.attendance_date || data.attendance_date }, {
+        history,
+        ...(canManage ? {
+          edit: (item) => { if (!state.sending) edit(item); },
+          decision: decide,
+          sign: { canSign: canSignAttendance, onSign: signEntry },
+          select: { selected: state.selected, onChange: toggleSelection },
+        } : {}),
+      })));
       if (!data.roster.length) list.append(node('p', 'Tidak ada anggota yang sesuai filter.', 'empty-state'));
       observeConnectedShapes(list);
       add.disabled = !data.members.some((member) => Number(member.is_active));
       pageControls(panel, data, target);
+      return data;
     } catch (error) {
       if (request === state.generation && !panel.hidden) message.textContent = error.message;
+      return null;
     } finally {
       if (request === state.generation) panel.setAttribute('aria-busy', 'false');
     }
   };
   bindAttendanceRefresh(panel, () => { if (!state.sending && !dialog.hasAttribute('open') && !filterDialog.hasAttribute('open')) state.load(); });
+  syncSelection();
   return state;
 }

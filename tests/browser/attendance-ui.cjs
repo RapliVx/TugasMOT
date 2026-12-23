@@ -35,7 +35,7 @@ const assert = require('node:assert/strict');
   }
 
   try {
-    await login('test1', '/admin/monitor');
+    await login('test1', '/admin/dashboard');
     await page.locator('.side-nav-item[data-nav-value="attendance"]').click();
     await page.getByRole('button', { name: 'Tambah Absensi', exact: true }).waitFor();
     await checkLayout(2);
@@ -74,7 +74,7 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
 
     // Create a record for the browser fixture only if this member has no record today.
-    let card = page.locator('.attendance-card[headline="Anggota Uji Satu"]');
+    let card = page.locator('.attendance-card[headline="Siswa Uji Satu"]');
     const create = card.getByRole('button', { name: 'Catat Absensi', exact: true });
     if (await create.count()) {
       await create.click();
@@ -86,7 +86,7 @@ const assert = require('node:assert/strict');
       await editor.waitFor({ state: 'hidden' });
       await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
     }
-    card = page.locator('.attendance-card[headline="Anggota Uji Satu"]');
+    card = page.locator('.attendance-card[headline="Siswa Uji Satu"]');
     await card.getByRole('button', { name: 'Edit', exact: true }).click();
     await editor.locator('m-radios label').filter({ hasText: 'Dikonfirmasi / Disetujui' }).click();
     await editor.locator('m-text-field[name="admin_note"] textarea').fill('Verifikasi tampilan connected shape');
@@ -115,7 +115,7 @@ const assert = require('node:assert/strict');
     await page.locator('[data-action="logout"]:visible').first().click();
     await page.waitForURL(url => url.pathname === '/login');
     await page.setViewportSize({ width: 1280, height: 960 });
-    await login('test3', '/tasks');
+    await login('test3', '/journal');
     await page.locator('.side-nav-item[data-nav-value="attendance"]').click();
     const memberForm = page.locator('[data-member-form]');
     await page.waitForFunction(() => document.querySelector('[data-tab-panel="attendance"]').getAttribute('aria-busy') === 'false');
@@ -134,9 +134,11 @@ const assert = require('node:assert/strict');
     await checkLayout(1);
     await page.screenshot({ path: '/tmp/tugasmot-attendance-ui-member-mobile-dark.png', fullPage: true });
 
-    const monthFilter = page.locator('[data-attendance-filters]:visible');
-    await monthFilter.locator('[name="month"]').fill('2020-01');
-    await monthFilter.getByRole('button', { name: 'Terapkan', exact: true }).click();
+    const monthFilter = page.locator('[data-attendance-open-filter]');
+    await monthFilter.click();
+    const monthDialog = page.locator('[data-attendance-filter-dialog][open]');
+    await monthDialog.locator('[name="month"]').fill('2020-01');
+    await monthDialog.getByRole('button', { name: 'Terapkan', exact: true }).click();
     await page.waitForURL('**/attendance?month=2020-01');
     await page.locator('[data-attendance-list] .empty-state').waitFor();
     assert.equal(await page.locator('[data-page-prev] button').isDisabled(), true);

@@ -1,3 +1,4 @@
+import { isStaff, isStudent } from './access.js';
 import { prefetchApi } from './api.js';
 import { ensureChartJs } from '../shared/charts.js';
 import { preloadTemplates } from './templates.js';
@@ -12,6 +13,7 @@ const SHARED_TEMPLATES = [
   'components/task-card.html',
   'components/delete-dialog.html',
   'components/profile-info-row.html',
+  'modules/journal/page.html',
   'modules/profile/page.html',
   'modules/error/page.html',
 ];
@@ -22,6 +24,7 @@ const USER_TEMPLATES = [
   'modules/task-form/page.html',
   'modules/announcements/page.html',
   'components/fab-create.html',
+  'components/filter-dialog.html',
 ];
 
 const ADMIN_TEMPLATES = [
@@ -39,7 +42,7 @@ const ADMIN_TEMPLATES = [
 ];
 
 export function preloadForRole(role) {
-  if (role === 'admin') {
+  if (isStaff(role)) {
     preloadTemplates([...SHARED_TEMPLATES, ...ADMIN_TEMPLATES]);
     prefetchApi('/api/admin/monitor');
     prefetchApi('/api/profile');
@@ -47,7 +50,7 @@ export function preloadForRole(role) {
     return;
   }
 
-  if (role === 'user') {
+  if (isStudent(role)) {
     preloadTemplates([...SHARED_TEMPLATES, ...USER_TEMPLATES]);
     prefetchApi('/api/tasks');
     prefetchApi('/api/profile');
@@ -62,8 +65,10 @@ export function prefetchRoute(href) {
   if (!href) return;
   const path = new URL(href, window.location.origin).pathname;
 
-  if (path === '/attendance' || path === '/admin/attendance') {
-    preloadTemplates([path === '/attendance' ? 'modules/attendance/page.html' : 'modules/admin-attendance/page.html']);
+  if (path === '/journal' || path === '/daily-journal') {
+    preloadTemplates(['modules/journal/page.html']);
+  } else if (path === '/attendance' || path === '/admin/attendance') {
+    preloadTemplates([path === '/attendance' ? 'modules/attendance/page.html' : 'modules/admin-attendance/page.html', 'components/filter-dialog.html']);
   } else if (path === '/tasks') {
     preloadTemplates(['modules/tasks/page.html', 'components/task-card.html', 'components/status-tile.html']);
     prefetchApi('/api/tasks');

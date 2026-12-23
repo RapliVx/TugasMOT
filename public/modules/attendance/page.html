@@ -39,18 +39,28 @@
     </section>
 
     <section class="attendance-history-section" aria-labelledby="attendance-history-heading">
-        <div class="attendance-heading">
-            <h2 id="attendance-history-heading" class="attendance-section-title">Riwayat Absensi</h2>
-            <form id="attendance-month-filter" data-attendance-filters class="attendance-month-filter">
-                <label class="field-group">
-                    <span class="field-label">Bulan</span>
-                    <input class="native-input" type="month" name="month" required>
-                </label>
-                <m-button type="button" variant="tonal" data-submit-form="attendance-month-filter">Terapkan</m-button>
-            </form>
-        </div>
+        <h2 id="attendance-history-heading" class="attendance-section-title">Riwayat Absensi</h2>
+        <section class="filter-row attendance-filter-row" aria-label="Filter riwayat absensi">
+            <div class="toolbar-actions" data-connected="row">
+                <m-button type="button" variant="outlined" data-attendance-open-filter icon='<span class="material-symbols-outlined" aria-hidden="true">tune</span>'>Filter Lanjutan</m-button>
+                <a class="btn-link btn-link--tonal" href="/journal" data-nav-href="/journal">
+                    <span class="material-symbols-outlined" aria-hidden="true">today</span><span>Catatan Harian</span>
+                </a>
+            </div>
+            <div class="active-filter-pills" data-attendance-active-filters aria-label="Filter aktif" hidden></div>
+        </section>
         <div data-attendance-list class="task-list attendance-list" data-connected="grid" aria-live="polite"></div>
     </section>
+    <m-dialog data-attendance-filter-dialog headline="Filter Lanjutan Absensi" divider>
+        <form id="attendance-month-filter" data-attendance-filters class="dialog-stack">
+            <label class="field-group">
+                <span class="field-label">Bulan</span>
+                <input class="native-input" type="month" name="month" required>
+            </label>
+        </form>
+        <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
+        <m-button slot="actions" type="button" variant="filled" data-submit-form="attendance-month-filter">Terapkan</m-button>
+    </m-dialog>
     <nav class="attendance-pagination" aria-label="Halaman absensi">
         <span class="field-hint" data-page-label></span>
         <div class="toolbar-actions" data-connected="row">
