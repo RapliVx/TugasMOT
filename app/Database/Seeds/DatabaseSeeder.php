@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             ->getRowArray();
 
         if ($existingAdmin !== null) {
+            $this->seedMembers(date('Y-m-d H:i:s'));
             return;
         }
 
@@ -37,27 +38,7 @@ class DatabaseSeeder extends Seeder
         ]);
         $adminId = (int) $this->db->insertID();
 
-        $memberSeeds = [
-            ['Rusdi', 'rusdi', 'rusdi@tugasmot.local'],
-            ['Fuad', 'fuad', 'fuad@tugasmot.local'],
-            ['Bima', 'bima', 'bima@tugasmot.local'],
-            ['Rifqy', 'rifqy', 'rifqy@tugasmot.local'],
-            ['Noval', 'noval', 'noval@tugasmot.local'],
-        ];
-        $memberIds = [];
-        foreach ($memberSeeds as [$name, $username, $email]) {
-            $usersTable->insert([
-                'name'          => $name,
-                'username'      => $username,
-                'email'         => $email,
-                'password_hash' => password_hash('user123', PASSWORD_ARGON2ID),
-                'role'          => 'user',
-                'is_active'     => 1,
-                'created_at'    => $twoDays,
-                'updated_at'    => $twoDays,
-            ]);
-            $memberIds[] = (int) $this->db->insertID();
-        }
+        $memberIds = $this->seedMembers($twoDays);
         $user1Id = $memberIds[0];
         $user2Id = $memberIds[1];
 
@@ -193,6 +174,53 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
         }
+    }
+
+    /**
+     * Ensure every canonical demo member exists without changing existing accounts.
+     *
+     * @return list<int>
+     */
+    private function seedMembers(string $createdAt): array
+    {
+        $memberSeeds = [
+            ['Rusdi', 'rusdi', 'rusdi@tugasmot.local'],
+            ['Fuad', 'fuad', 'fuad@tugasmot.local'],
+            ['Bima', 'bima', 'bima@tugasmot.local'],
+            ['Rifqy', 'rifqy', 'rifqy@tugasmot.local'],
+            ['Noval', 'noval', 'noval@tugasmot.local'],
+        ];
+        $usersTable = $this->db->table('users');
+        $memberIds = [];
+
+        foreach ($memberSeeds as [$name, $username, $email]) {
+            $existing = $usersTable->groupStart()
+                ->where('username', $username)
+                ->orWhere('email', $email)
+                ->groupEnd()
+                ->get()
+                ->getRowArray();
+            if ($existing !== null) {
+                if (($existing['role'] ?? '') === 'user') {
+                    $memberIds[] = (int) $existing['id'];
+                }
+                continue;
+            }
+
+            $usersTable->insert([
+                'name'          => $name,
+                'username'      => $username,
+                'email'         => $email,
+                'password_hash' => password_hash('user123', PASSWORD_ARGON2ID),
+                'role'          => 'user',
+                'is_active'     => 1,
+                'created_at'    => $createdAt,
+                'updated_at'    => $createdAt,
+            ]);
+            $memberIds[] = (int) $this->db->insertID();
+        }
+
+        return $memberIds;
     }
 
     private function createSamplePng(string $uploadDir): ?string
