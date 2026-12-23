@@ -318,4 +318,7 @@ export async function renderAdminExportPage(panel, url) {
     panel.dataset.mounted = '1';
   }
   await panel._loadExportPage(url);
+  if (url.hash === '#import-heading') {
+    panel.querySelector('[aria-labelledby="import-heading"]')?.scrollIntoView({ block: 'start' });
+  }
 }

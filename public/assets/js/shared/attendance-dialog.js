@@ -125,7 +125,7 @@ export function setupAttendanceEditor(panel, { getData, onSaved, onConflict, onS
       return option;
     }));
     if (entry.user_id) members.value = entry.user_id;
-    form.elements.attendance_date.value = entry.attendance_date || data.attendance_date;
+    form.elements.attendance_date.value = entry.attendance_date || data.server_date;
     form.elements.attendance_date.max = data.server_date;
     form.elements.type.value = entry.type || 'present';
     status.value = decision || entry.status || 'pending';

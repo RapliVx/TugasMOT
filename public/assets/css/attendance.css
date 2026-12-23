@@ -126,6 +126,15 @@ html[data-device="desktop"] .attendance-today {
   background-color: var(--mtrl-sys-color-surface-container-high);
 }
 
+.attendance-filter-row .chips-scroll-wrap {
+  width: 100%;
+}
+
+.attendance-filter-row .toolbar-actions > a {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .attendance-card .status-pill {
   align-self: flex-start;
   max-width: 100%;

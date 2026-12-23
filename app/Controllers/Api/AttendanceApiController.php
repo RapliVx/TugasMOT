@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\AttendanceExport;
 use App\Libraries\AttendanceRules;
 use App\Models\AttendanceModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -20,38 +21,40 @@ class AttendanceApiController extends BaseApiController
             $page = $this->positive($this->request->getGet('page') ?? '1');
             $db = Database::connect();
             if ($this->admin) {
-                $date = AttendanceRules::date(AttendanceRules::text($this->request->getGet('attendance_date') ?? $now->format('Y-m-d')));
-                $status = AttendanceRules::text($this->request->getGet('status') ?? 'all');
-                $type = AttendanceRules::text($this->request->getGet('type') ?? 'all');
-                $rawMember = AttendanceRules::text($this->request->getGet('user_id') ?? '');
-                $member = $rawMember === '' ? null : $this->positive($rawMember);
-                if (! in_array($status, ['all', 'pending', 'approved', 'rejected', 'missing'], true) || ! in_array($type, ['all', 'present', 'leave'], true)) {
-                    throw new InvalidArgumentException('Filter absensi tidak valid.');
-                }
-                $builder = $db->table('users u')->select('u.id AS member_id, u.name AS member_name, u.is_active, a.*')
-                    ->join('attendances a', 'a.user_id = u.id AND a.attendance_date = ' . $db->escape($date), 'left')
-                    ->where('u.role', 'user')->groupStart()->where('u.is_active', 1)->orWhere('a.id IS NOT NULL', null, false)->groupEnd();
+                $filters = AttendanceExport::filters($this->request->getGet());
                 $members = $db->table('users u')->select('u.id, u.name, u.is_active')->where('u.role', 'user')
                     ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
                     ->orderBy('u.id')->get()->getResultArray();
-                if ($member !== null) {
-                    $builder->where('u.id', $member);
+                $total = 0;
+                $roster = [];
+                $offset = ($page - 1) * 20;
+                foreach (AttendanceExport::records($filters) as $row) {
+                    if ($total >= $offset && count($roster) < 20) {
+                        if ($row['missing']) {
+                            $roster[] = ['id' => null, 'user_id' => $row['user_id'], 'member_name' => $row['member_name'], 'is_active' => $row['is_active'], 'attendance_date' => $row['attendance_date'], 'status_label' => 'Belum Absen', 'missing' => true];
+                        } else {
+                            $entry = $this->serializeEntry($row);
+                            $entry['member_name'] = $row['member_name'];
+                            $entry['is_active'] = $row['is_active'];
+                            $entry['missing'] = false;
+                            $roster[] = $entry;
+                        }
+                    }
+                    $total++;
                 }
-                if ($status === 'missing') {
-                    $builder->where('a.id', null);
-                } elseif ($status !== 'all') {
-                    $builder->where('a.status', $status);
+                $selectedMemberName = null;
+                if ($filters['user_id'] !== null) {
+                    foreach ($members as $member) {
+                        if ((int) $member['id'] === $filters['user_id']) {
+                            $selectedMemberName = (string) $member['name'];
+                            break;
+                        }
+                    }
                 }
-                if ($type !== 'all') {
-                    $builder->where('a.type', $type);
-                }
-                $total = (clone $builder)->countAllResults();
-                $rows = $builder->orderBy('u.name')->orderBy('u.id')->limit(20, ($page - 1) * 20)->get()->getResultArray();
-                return ['roster' => array_map(fn ($row) => $row['id'] === null ? [
-                    'id' => null, 'user_id' => (int) $row['member_id'], 'member_name' => $row['member_name'], 'is_active' => (int) $row['is_active'], 'status_label' => 'Belum Absen',
-                ] : $this->serializeEntry($row) + ['is_active' => (int) $row['is_active']], $rows),
-                    'members' => $members, 'attendance_date' => $date, 'server_date' => $now->format('Y-m-d'), 'server_now' => $now->format('Y-m-d H:i:s'),
-                    'page' => $page, 'total' => $total, 'per_page' => 20];
+                $advancedCount = ($filters['user_id'] !== null ? 1 : 0) + ($filters['type'] !== 'all' ? 1 : 0) + (($filters['date_from'] !== $now->format('Y-m-d') || $filters['date_to'] !== $now->format('Y-m-d')) ? 1 : 0);
+                return ['roster' => $roster, 'members' => $members, 'filters' => $filters, 'selectedMemberName' => $selectedMemberName,
+                    'advancedCount' => $advancedCount, 'attendance_date' => $filters['date_from'], 'date_from' => $filters['date_from'], 'date_to' => $filters['date_to'],
+                    'server_date' => $now->format('Y-m-d'), 'server_now' => $now->format('Y-m-d H:i:s'), 'page' => $page, 'total' => $total, 'per_page' => 20];
             }
             $month = AttendanceRules::text($this->request->getGet('month') ?? $now->format('Y-m'));
             if (! preg_match('/^\d{4}-\d{2}$/D', $month)) {

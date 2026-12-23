@@ -10,15 +10,22 @@ final class AttendanceExport
 {
     public const HEADERS = ['Tanggal', 'ID Anggota', 'Username', 'Nama Anggota', 'Email Anggota', 'Anggota Aktif', 'Jenis', 'Status', 'Waktu Masuk (WIB)', 'Alasan', 'Catatan Pengurus', 'ID Absensi', 'Dicatat Oleh', 'Waktu Pencatatan (WIB)', 'Diperiksa Oleh', 'Waktu Pemeriksaan (WIB)', 'Versi', 'Diperbarui (WIB)'];
 
-    public static function filters(array $query): array
+    public static function filters(array $query, bool $allowMissing = true): array
     {
         $text = static function (string $key, string $default = '') use ($query): string {
             return AttendanceRules::text($query[$key] ?? $default);
         };
         $today = AttendanceRules::now()->format('Y-m-d');
-        $single = $text('attendance_date', $today);
-        $from = AttendanceRules::date($text('date_from') ?: $single);
-        $to = AttendanceRules::date($text('date_to') ?: ($text('date_from') ? $today : $single));
+        $rawFrom = $text('date_from');
+        $rawTo = $text('date_to');
+        if ($rawFrom === '' && $rawTo === '') {
+            $single = AttendanceRules::date($text('attendance_date') ?: $today);
+            $from = $single;
+            $to = $single;
+        } else {
+            $to = AttendanceRules::date($rawTo !== '' ? $rawTo : $today);
+            $from = $rawFrom !== '' ? AttendanceRules::date($rawFrom) : (new DateTimeImmutable($to))->modify('-365 days')->format('Y-m-d');
+        }
         if ($from > $to || $to > $today) {
             throw new InvalidArgumentException('Rentang tanggal harus berurutan dan tidak boleh di masa depan.');
         }
@@ -28,7 +35,8 @@ final class AttendanceExport
         $status = $text('status', 'all') ?: 'all';
         $type = $text('type', 'all') ?: 'all';
         $user = $text('user_id');
-        if (! in_array($status, ['all', 'missing', 'pending', 'approved', 'rejected'], true)
+        $allowedStatuses = $allowMissing ? ['all', 'missing', 'pending', 'approved', 'rejected'] : ['all', 'pending', 'approved', 'rejected'];
+        if (! in_array($status, $allowedStatuses, true)
             || ! in_array($type, ['all', 'present', 'leave'], true)
             || ($user !== '' && ! preg_match('/^[1-9]\d{0,8}$/D', $user))) {
             throw new InvalidArgumentException('Filter ekspor absensi tidak valid.');
@@ -43,7 +51,12 @@ final class AttendanceExport
             ->orderBy('u.name')->orderBy('u.id')->get()->getResultArray();
     }
 
-    public static function rows(array $filters): \Generator
+    /**
+     * Structured rows shared by export CSV and the administrator roster.
+     *
+     * @return \Generator<int, array<string, mixed>>
+     */
+    public static function records(array $filters): \Generator
     {
         $db = Database::connect();
         $date = new DateTimeImmutable($filters['date_from']);
@@ -66,12 +79,59 @@ final class AttendanceExport
             }
             foreach ($builder->orderBy('u.name')->orderBy('u.id')->get()->getResultArray() as $row) {
                 $missing = $row['id'] === null;
-                yield [$ymd, (string) $row['member_id'], $row['username'], $row['member_name'], $row['email'], (int) $row['is_active'] === 1 ? 'Ya' : 'Tidak',
-                    $missing ? '' : ($row['type'] === 'present' ? 'Masuk' : 'Izin'), $missing ? 'Belum Absen' : AttendanceRules::statusLabel($row['type'], $row['status']),
-                    $row['check_in_at'] ?? '', $row['reason'] ?? '', $row['admin_note'] ?? '', (string) ($row['id'] ?? ''), $row['creator_name'] ?? '', $row['created_at'] ?? '',
-                    $row['reviewer_name'] ?? '', $row['reviewed_at'] ?? '', (string) ($row['version'] ?? ''), $row['updated_at'] ?? ''];
+                yield [
+                    'attendance_date' => $ymd,
+                    'member_id' => (int) $row['member_id'],
+                    'user_id' => (int) $row['member_id'],
+                    'username' => (string) $row['username'],
+                    'member_name' => (string) $row['member_name'],
+                    'email' => (string) $row['email'],
+                    'is_active' => (int) $row['is_active'],
+                    'type' => $missing ? null : (string) $row['type'],
+                    'status' => $missing ? null : (string) $row['status'],
+                    'check_in_at' => $row['check_in_at'] ?? null,
+                    'reason' => $row['reason'] ?? null,
+                    'admin_note' => $row['admin_note'] ?? null,
+                    'id' => $missing ? null : (int) $row['id'],
+                    'created_by' => $missing ? null : (int) $row['created_by'],
+                    'reviewed_by' => $missing || $row['reviewed_by'] === null ? null : (int) $row['reviewed_by'],
+                    'version' => $missing ? null : (int) $row['version'],
+                    'created_at' => $row['created_at'] ?? null,
+                    'updated_at' => $row['updated_at'] ?? null,
+                    'creator_name' => $row['creator_name'] ?? null,
+                    'reviewer_name' => $row['reviewer_name'] ?? null,
+                    'reviewed_at' => $row['reviewed_at'] ?? null,
+                    'missing' => $missing,
+                    'status_label' => $missing ? 'Belum Absen' : AttendanceRules::statusLabel((string) $row['type'], (string) $row['status']),
+                ];
             }
             $date = $date->modify('+1 day');
+        }
+    }
+
+    public static function rows(array $filters): \Generator
+    {
+        foreach (self::records($filters) as $record) {
+            yield [
+                $record['attendance_date'],
+                (string) $record['member_id'],
+                $record['username'],
+                $record['member_name'],
+                $record['email'],
+                $record['is_active'] === 1 ? 'Ya' : 'Tidak',
+                $record['missing'] ? '' : ($record['type'] === 'present' ? 'Masuk' : 'Izin'),
+                $record['status_label'],
+                $record['check_in_at'] ?? '',
+                $record['reason'] ?? '',
+                $record['admin_note'] ?? '',
+                $record['id'] === null ? '' : (string) $record['id'],
+                $record['creator_name'] ?? '',
+                $record['created_at'] ?? '',
+                $record['reviewer_name'] ?? '',
+                $record['reviewed_at'] ?? '',
+                $record['version'] === null ? '' : (string) $record['version'],
+                $record['updated_at'] ?? '',
+            ];
         }
     }
 }

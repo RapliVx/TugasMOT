@@ -48,14 +48,29 @@ const assert = require('node:assert/strict');
     assert.equal(await editor.locator('[data-editor-reason]').isVisible(), true);
     await editor.getByRole('button', { name: 'Batal', exact: true }).click();
 
-    const rosterFilter = page.locator('[data-attendance-filters]:visible');
-    await rosterFilter.locator('[name="status"]').selectOption('missing');
-    await rosterFilter.getByRole('button', { name: 'Terapkan', exact: true }).click();
+    await page.locator('[data-attendance-filter-chips]').evaluate((chips) => {
+      chips.value = 'missing';
+      chips.dispatchEvent(new CustomEvent('change', { detail: { value: 'missing' }, bubbles: true }));
+    });
     await page.waitForURL('**/admin/attendance?**status=missing**');
     await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
-    await rosterFilter.locator('[name="status"]').selectOption('all');
-    await rosterFilter.getByRole('button', { name: 'Terapkan', exact: true }).click();
-    await page.waitForURL('**/admin/attendance?**status=all**');
+    await page.locator('[data-attendance-open-filter]').click();
+    const advanced = page.locator('[data-attendance-filter-dialog][open]');
+    await advanced.locator('input[name="date_from"]').fill('2020-01-01');
+    await advanced.locator('input[name="date_to"]').fill('2020-01-02');
+    await advanced.getByRole('button', { name: 'Terapkan', exact: true }).click();
+    await page.waitForURL('**/admin/attendance?**date_from=2020-01-01**');
+    await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
+    assert.match(await page.locator('[data-attendance-export]').getAttribute('href'), /\/admin\/attendance\/export\?.*date_from=2020-01-01/);
+    await page.locator('[data-attendance-open-filter]').click();
+    await advanced.getByRole('button', { name: 'Reset', exact: true }).click();
+    await page.waitForURL('**/admin/attendance?**status=missing**');
+    await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
+    await page.locator('[data-attendance-filter-chips]').evaluate((chips) => {
+      chips.value = 'all';
+      chips.dispatchEvent(new CustomEvent('change', { detail: { value: 'all' }, bubbles: true }));
+    });
+    await page.waitForFunction(() => !window.location.search.includes('status='));
     await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
 
     // Create a record for the browser fixture only if this member has no record today.

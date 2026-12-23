@@ -1,5 +1,5 @@
 import { renderTemplate } from '../../assets/js/core/templates.js';
-import { navigate, setFlash } from '../../assets/js/core/state.js';
+import { setFlash } from '../../assets/js/core/state.js';
 import { flushFlashMessages, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { setupAttendanceEditor } from '../../assets/js/shared/attendance-dialog.js';
@@ -17,30 +17,22 @@ export async function renderAdminAttendancePage(panel, url) {
 async function mount(panel) {
   panel.replaceChildren(await renderTemplate('modules/admin-attendance/page.html'));
   initExternalSubmitButtons(panel);
-  observeConnectedShapes(panel.querySelector('.attendance-filter-fields'));
   await renderPageIntro(panel.querySelector('[data-ref="intro-slot"]'), 'Absensi Anggota', 'Konfirmasi kehadiran, periksa izin, dan koreksi catatan anggota.');
-  const filters = panel.querySelector('[data-attendance-filters]');
   const message = panel.querySelector('[data-attendance-message]');
   const dialog = panel.querySelector('[data-attendance-editor]');
+  const filterDialog = panel.querySelector('[data-attendance-filter-dialog]');
+  const filterForm = filterDialog.querySelector('[data-attendance-filter-form]');
+  const memberSelect = filterDialog.querySelector('m-select[data-attendance-member-select]');
+  const chipsEl = panel.querySelector('[data-attendance-filter-chips]');
+  const filterBtn = panel.querySelector('[data-attendance-open-filter]');
+  const exportLink = panel.querySelector('[data-attendance-export]');
+  const activeWrap = panel.querySelector('[data-attendance-active-filters]');
   const add = panel.querySelector('[data-attendance-add]');
   const history = bindHistory(panel, true);
   const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false };
   add.disabled = true;
-  const options = (select, members, blank = false) => {
-    select.replaceChildren();
-    if (blank) {
-      const option = node('option', 'Semua anggota');
-      option.value = '';
-      select.append(option);
-    }
-    for (const member of members) {
-      const option = node('option', `${member.name}${Number(member.is_active) ? '' : ' (nonaktif)'}`);
-      option.value = member.id;
-      select.append(option);
-    }
-  };
   const edit = setupAttendanceEditor(panel, {
-    getData: () => state.data,
+    getData: () => state.data ? { ...state.data, attendance_date: state.data.server_date } : null,
     onSaved: () => state.load(),
     onConflict: async (text) => {
       message.textContent = text;
@@ -82,9 +74,86 @@ async function mount(panel) {
     }
   };
   add.addEventListener('click', () => { if (!state.sending) edit(); });
-  filters.addEventListener('submit', (event) => {
+  const filterParams = (filters) => {
+    const params = new URLSearchParams();
+    if (filters.status && filters.status !== 'all') params.set('status', filters.status);
+    if (filters.user_id) params.set('user_id', String(filters.user_id));
+    if (filters.type && filters.type !== 'all') params.set('type', filters.type);
+    if (filters.date_from) params.set('date_from', filters.date_from);
+    if (filters.date_to) params.set('date_to', filters.date_to);
+    return params;
+  };
+  const currentPath = () => window.location.pathname + window.location.search;
+  const applyFilters = (next, push = true) => {
+    const qs = filterParams(next).toString();
+    const target = `/admin/attendance${qs ? `?${qs}` : ''}`;
+    if (target === currentPath()) {
+      state.url = new URL(target, window.location.origin);
+      state.load();
+      return;
+    }
+    if (push) window.history.pushState({}, '', target);
+    else window.history.replaceState({}, '', target);
+    state.url = new URL(target, window.location.origin);
+    state.load();
+  };
+  const renderMemberOptions = (members = []) => {
+    const current = String(memberSelect.value || '');
+    memberSelect.querySelectorAll('m-select-option:not([value=""])').forEach((option) => option.remove());
+    members.forEach((member) => {
+      const option = document.createElement('m-select-option');
+      option.setAttribute('value', String(member.id));
+      option.textContent = `${member.name}${Number(member.is_active) ? '' : ' (nonaktif)'}`;
+      memberSelect.appendChild(option);
+    });
+    if (current && ![...memberSelect.querySelectorAll('m-select-option')].some((option) => option.value === current)) {
+      const option = document.createElement('m-select-option');
+      option.value = current;
+      option.textContent = `Anggota #${current}`;
+      memberSelect.appendChild(option);
+    }
+    memberSelect.value = current;
+  };
+  const readFilterDialog = () => ({
+    status: state.data?.filters?.status || 'all',
+    type: filterForm.elements.type.value,
+    user_id: String(memberSelect.value || '').trim(),
+    date_from: filterForm.elements.date_from.value.trim(),
+    date_to: filterForm.elements.date_to.value.trim(),
+  });
+  const syncFilterDialog = (filters) => {
+    filterForm.elements.type.value = filters.type || 'all';
+    filterForm.elements.date_from.value = filters.date_from || '';
+    filterForm.elements.date_to.value = filters.date_to || '';
+    const member = filters.user_id ? String(filters.user_id) : '';
+    if (member && ![...memberSelect.querySelectorAll('m-select-option')].some((option) => option.value === member)) {
+      const option = document.createElement('m-select-option');
+      option.value = member;
+      option.textContent = filters.selectedMemberName || `Anggota #${member}`;
+      memberSelect.appendChild(option);
+    }
+    memberSelect.value = member;
+  };
+  filterBtn.addEventListener('click', () => {
+    if (!state.data) return;
+    syncFilterDialog({ ...(state.data.filters || {}), selectedMemberName: state.data.selectedMemberName });
+    filterDialog.show();
+  });
+  filterDialog.querySelectorAll('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => filterDialog.close()));
+  filterForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    navigate(`/admin/attendance?${new URLSearchParams(new FormData(filters))}`);
+    filterDialog.close();
+    applyFilters({ ...(state.data?.filters || {}), ...readFilterDialog() });
+  });
+  filterDialog.querySelector('[data-attendance-filter-reset]').addEventListener('click', () => {
+    filterDialog.close();
+    applyFilters({ status: state.data?.filters?.status || 'all', user_id: '', type: 'all', date_from: '', date_to: '' });
+  });
+  chipsEl.addEventListener('change', (event) => {
+    if (!state.data) return;
+    const raw = event.detail?.value ?? chipsEl.value;
+    const status = Array.isArray(raw) ? raw[0] : raw;
+    applyFilters({ ...(state.data.filters || {}), status: status || 'all' });
   });
   state.load = async () => {
     const request = ++state.generation;
@@ -94,9 +163,45 @@ async function mount(panel) {
       const data = await attendanceRequest(`/api/admin/attendance${target.search}`);
       if (request !== state.generation || panel.hidden || !panel.isConnected) return;
       state.data = data;
-      options(filters.elements.user_id, data.members, true);
-      filters.elements.attendance_date.value = data.attendance_date;
-      for (const key of ['user_id', 'status', 'type']) filters.elements[key].value = target.searchParams.get(key) || (key === 'user_id' ? '' : 'all');
+      renderMemberOptions(data.members || []);
+      const applied = data.filters || {};
+      if (!filterDialog.hasAttribute('open')) syncFilterDialog({ ...applied, selectedMemberName: data.selectedMemberName });
+      const exportQs = filterParams(applied).toString();
+      exportLink.setAttribute('href', `/admin/attendance/export${exportQs ? `?${exportQs}` : ''}`);
+      const statusValue = applied.status || 'all';
+      chipsEl.value = statusValue;
+      chipsEl.setAttribute('value', statusValue);
+      chipsEl.querySelectorAll('m-chip').forEach((chip) => {
+        const selected = chip.getAttribute('value') === statusValue;
+        if ('selected' in chip) chip.selected = selected;
+        chip.toggleAttribute('selected', selected);
+      });
+      const count = Number(data.advancedCount || 0);
+      filterBtn.textContent = count > 0 ? `Filter Lanjutan (${count})` : 'Filter Lanjutan';
+      activeWrap.replaceChildren();
+      if (count > 0) {
+        activeWrap.hidden = false;
+        if (data.selectedMemberName) {
+          const pill = document.createElement('span');
+          pill.className = 'active-filter-pill';
+          pill.textContent = `Anggota: ${data.selectedMemberName}`;
+          activeWrap.append(pill);
+        }
+        if (applied.type && applied.type !== 'all') {
+          const pill = document.createElement('span');
+          pill.className = 'active-filter-pill';
+          pill.textContent = `Jenis: ${applied.type === 'present' ? 'Masuk' : 'Izin'}`;
+          activeWrap.append(pill);
+        }
+        if (applied.date_from || applied.date_to) {
+          const pill = document.createElement('span');
+          pill.className = 'active-filter-pill';
+          pill.textContent = `Tanggal: ${applied.date_from || 'Awal'} s/d ${applied.date_to || 'Akhir'}`;
+          activeWrap.append(pill);
+        }
+      } else {
+        activeWrap.hidden = true;
+      }
       const list = panel.querySelector('[data-attendance-list]');
       list.replaceChildren(...data.roster.map((entry) => attendanceCard({ ...entry, attendance_date: entry.attendance_date || data.attendance_date }, { history, edit: (entry) => { if (!state.sending) edit(entry); }, decision: decide })));
       if (!data.roster.length) list.append(node('p', 'Tidak ada anggota yang sesuai filter.', 'empty-state'));
@@ -109,6 +214,6 @@ async function mount(panel) {
       if (request === state.generation) panel.setAttribute('aria-busy', 'false');
     }
   };
-  bindAttendanceRefresh(panel, () => { if (!state.sending && !dialog.hasAttribute('open')) state.load(); });
+  bindAttendanceRefresh(panel, () => { if (!state.sending && !dialog.hasAttribute('open') && !filterDialog.hasAttribute('open')) state.load(); });
   return state;
 }

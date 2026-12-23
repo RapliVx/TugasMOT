@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
     await page.locator('m-text-field[name="password"] input').fill('attendance-test-only');
     await page.getByRole('button', { name: 'Masuk ke TugasMOT', exact: true }).click();
     await page.waitForURL('**/admin/monitor');
-    await page.goto('http://localhost:8081/admin/attendance?attendance_date=2020-02-10');
+    await page.goto('http://localhost:8081/admin/attendance?date_from=2020-02-10&date_to=2020-02-10');
     await card.waitFor();
     await loaded();
     if (await card.getByRole('button', { name: 'Catat Absensi', exact: true }).count()) {
