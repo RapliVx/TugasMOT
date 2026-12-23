@@ -25,9 +25,9 @@ final class AttendanceImport
             $first = strtok($content, "\r\n");
             $delimiter = str_contains((string) $first, ';') && ! str_contains((string) $first, ',') ? ';' : ',';
             $headers = fgetcsv($stream, null, $delimiter, '"', '');
-            if ($headers === false || count($headers) !== count(self::HEADERS)
-                || count(array_unique($headers)) !== count(self::HEADERS)
-                || array_diff(self::HEADERS, $headers) !== []) {
+            $isTemplate = is_array($headers) && self::hasHeaderSet($headers, self::HEADERS);
+            $isReport = is_array($headers) && self::hasHeaderSet($headers, AttendanceExport::HEADERS);
+            if (! $isTemplate && ! $isReport) {
                 throw new InvalidArgumentException('Header CSV harus memuat tepat: ' . implode(',', self::HEADERS) . '. Gunakan template impor, bukan laporan ekspor.');
             }
             $db = Database::connect();
@@ -53,13 +53,22 @@ final class AttendanceImport
                 }
                 $errors = [];
                 $data = array_fill_keys(self::HEADERS, '');
+                $raw = null;
                 if (count($cells) !== count($headers)) {
                     $errors[] = 'Jumlah kolom tidak sesuai header.';
                 } else {
-                    $data = array_map(static fn ($value): string => trim((string) $value), array_combine($headers, $cells));
+                    $raw = array_combine($headers, $cells);
+                    if ($isReport) {
+                        if (trim((string) ($raw['Status'] ?? '')) === 'Belum Absen') {
+                            continue;
+                        }
+                        $data = self::fromReportRow($raw);
+                    } else {
+                        $data = array_map(static fn ($value): string => trim((string) $value), $raw);
+                    }
                 }
                 $member = null;
-                if ($data['username'] === '' || mb_strlen($data['username']) > 100) {
+                if ($raw === null || $data['username'] === '' || mb_strlen($data['username']) > 100) {
                     $errors[] = 'Username wajib diisi dan maksimal 100 karakter.';
                 } else {
                     $member = $db->table('users')->select('id, name, is_active')->where('username', $data['username'])->where('role', 'user')->get()->getRowArray();
@@ -100,5 +109,39 @@ final class AttendanceImport
         } finally {
             fclose($stream);
         }
+    }
+
+    private static function hasHeaderSet(array $headers, array $expected): bool
+    {
+        return count($headers) === count($expected)
+            && count(array_unique($headers)) === count($expected)
+            && array_diff($expected, $headers) === []
+            && array_diff($headers, $expected) === [];
+    }
+
+    private static function fromReportRow(array $row): array
+    {
+        $type = trim((string) ($row['Jenis'] ?? ''));
+        $status = trim((string) ($row['Status'] ?? ''));
+        $typeCode = match (mb_strtolower($type)) {
+            'masuk', 'present' => 'present',
+            'izin', 'leave' => 'leave',
+            default => mb_strtolower($type),
+        };
+        $statusCode = match (mb_strtolower($status)) {
+            'menunggu konfirmasi', 'menunggu persetujuan', 'pending' => 'pending',
+            'hadir terkonfirmasi', 'izin disetujui', 'approved' => 'approved',
+            'izin ditolak', 'rejected' => 'rejected',
+            default => mb_strtolower($status),
+        };
+        return [
+            'username' => trim((string) ($row['Username'] ?? '')),
+            'attendance_date' => trim((string) ($row['Tanggal'] ?? '')),
+            'type' => $typeCode,
+            'status' => $statusCode,
+            'check_in_at' => trim((string) ($row['Waktu Masuk (WIB)'] ?? '')),
+            'reason' => trim((string) ($row['Alasan'] ?? '')),
+            'admin_note' => trim((string) ($row['Catatan Pengurus'] ?? '')),
+        ];
     }
 }

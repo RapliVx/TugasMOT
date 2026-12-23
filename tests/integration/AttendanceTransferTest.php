@@ -8,6 +8,7 @@ use App\Libraries\TaskExport;
 use App\Models\AttendanceModel;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\TestResponse;
 use Config\Database;
 
 final class AttendanceTransferTest extends CIUnitTestCase
@@ -172,6 +173,30 @@ final class AttendanceTransferTest extends CIUnitTestCase
             $this->login()->get('admin/monitor/export?' . $query)->assertStatus(422);
         }
         $this->assertSame('all', TaskExport::filters([])['status']);
+    }
+
+    public function testExportedAttendanceReportCanBeImportedWithoutOverwriting(): void
+    {
+        $db = Database::connect();
+        $data = AttendanceRules::normalize(['attendance_date' => '2020-01-03', 'type' => 'present', 'status' => 'approved', 'check_in_at' => '2020-01-03 08:15:00', 'admin_note' => 'Catatan laporan'], true, false);
+        (new AttendanceModel())->createEntry(2, 1, $data, true);
+        $export = CsvReport::download(response(), 'laporan.csv', AttendanceExport::HEADERS, AttendanceExport::rows(AttendanceExport::filters(['date_from' => '2020-01-03', 'date_to' => '2020-01-03'])))->getBody();
+        $result = AttendanceImport::inspect($export);
+        $this->assertFalse($result['valid']);
+        $this->assertCount(1, $result['rows'], 'Belum Absen placeholders are skipped when reading a report');
+        $this->assertSame('test2', $result['rows'][0]['username']);
+        $this->assertSame('present', $result['rows'][0]['type']);
+        $this->assertSame('approved', $result['rows'][0]['status']);
+        $this->assertSame('2020-01-03 08:15:00', $result['rows'][0]['check_in_at']);
+        $this->assertStringContainsString('sudah ada', implode(' ', $result['rows'][0]['errors']));
+        $freshData = AttendanceRules::normalize(['attendance_date' => '2020-01-04', 'type' => 'leave', 'status' => 'pending', 'reason' => 'Sakit'], true, false);
+        (new AttendanceModel())->createEntry(3, 1, $freshData, true);
+        $fresh = CsvReport::download(response(), 'laporan-baru.csv', AttendanceExport::HEADERS, AttendanceExport::rows(AttendanceExport::filters(['date_from' => '2020-01-04', 'date_to' => '2020-01-04'])))->getBody();
+        $freshResult = AttendanceImport::inspect($fresh);
+        $this->assertFalse($freshResult['valid'], 'Existing report record is not overwritten');
+        $this->assertCount(1, $freshResult['rows'], 'Belum Absen placeholder is skipped in report parsing');
+        $this->assertSame('leave', $freshResult['rows'][0]['type']);
+        $this->assertSame('pending', $freshResult['rows'][0]['status']);
     }
 
     public function testCsvFileBoundsAndHeaders(): void
