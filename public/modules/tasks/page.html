@@ -1,9 +1,18 @@
 <div class="page-stack">
     <div data-ref="intro-slot"></div>
 
+    <nav aria-label="Pintasan absensi hari ini" data-ref="today-strip"></nav>
+
+    <div class="toolbar-actions" data-connected="row">
+        <a class="btn-link btn-link--tonal" href="/announcements" data-link>
+            <span class="material-symbols-outlined" aria-hidden="true">campaign</span>
+            <span>Lihat Pengumuman</span>
+        </a>
+    </div>
+
     <section class="status-strip" data-connected="row" aria-label="Ringkasan status tugas" data-ref="status-strip"></section>
 
-    <section class="filter-row" aria-label="Filter status">
+    <section class="filter-row" aria-label="Filter status dan pencarian">
         <div class="chips-scroll-wrap">
             <m-chips
                 scrollable
@@ -19,7 +28,16 @@
                 <m-chip variant="filter" value="revision" data-href="/tasks?status=revision">Revisi (0)</m-chip>
             </m-chips>
         </div>
+        <label class="field-group search-field">
+            <span class="field-label">Cari tugas</span>
+            <input class="native-input" type="search" data-task-search placeholder="Judul atau deskripsi tugas" maxlength="100">
+        </label>
     </section>
 
     <div id="tasks-content" data-tasks-content aria-live="polite"></div>
+
+    <m-dialog id="task-history-dialog" headline="Riwayat Perubahan Tugas" divider>
+        <div id="task-history-content" class="attendance-history" data-connected="col"></div>
+        <m-button slot="actions" type="button" variant="text" data-close-dialog>Tutup</m-button>
+    </m-dialog>
 </div>

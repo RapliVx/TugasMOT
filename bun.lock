@@ -5,11 +5,16 @@
     "": {
       "name": "tugasmot",
       "dependencies": {
+        "chart.js": "^4.4.7",
         "material": "^3.15.1",
       },
     },
   },
   "packages": {
+    "@kurkle/color": ["@kurkle/color@0.6.6", "", {}, "sha512-Bd1NjGyoe27ExXRIBu13YymFP6k/wFxpUkX97Z3RlofLFV43nECB2G8vETZzcZzz2Ct2oRzwYElX65lxyi5UNg=="],
+
+    "chart.js": ["chart.js@4.6.3", "", { "dependencies": { "@kurkle/color": "^0.6.6" } }, "sha512-KbF9XJ3USE/eqhh5yNJh5fNIu/yDtVabYaNk2SueG86wpmN4XPAp+EAiOsTMQWdvnhUEDfvqd3RJuM37cWEKXg=="],
+
     "material": ["material@3.15.1", "", { "peerDependencies": { "react": ">=18", "solid-js": ">=1.8", "svelte": ">=5", "vue": ">=3.4.20" }, "optionalPeers": ["react", "solid-js", "svelte", "vue"] }, "sha512-mnx7wg6ulwbuLBKiWtfYbuD+UIixzw7pnKjXn5KM3ET8vCuoEQnSXcZnpmfKjCrvxcKe+kayg9+/RepygL+f4g=="],
   }
 }

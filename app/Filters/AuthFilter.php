@@ -46,11 +46,29 @@ class AuthFilter implements FilterInterface
             return redirect()->to('/login');
         }
 
+        $currentVersion = (int) ($user['auth_version'] ?? 0);
+        $sessionVersion = $session->get('auth_version');
+        if ($sessionVersion !== null && (int) $sessionVersion !== $currentVersion) {
+            $session->destroy();
+            if ($isApi) {
+                return service('response')
+                    ->setStatusCode(401)
+                    ->setJSON([
+                        'ok'      => false,
+                        'code'    => 'UNAUTHENTICATED',
+                        'message' => 'Sesi Anda telah berakhir karena perubahan keamanan akun. Silakan masuk kembali.',
+                    ]);
+            }
+
+            return redirect()->to('/login');
+        }
+
         $session->set([
             'user_name'     => $user['name'],
             'user_username' => $user['username'] ?? '',
             'user_email'    => $user['email'],
             'role'          => $user['role'],
+            'auth_version'  => $currentVersion,
         ]);
 
         return null;

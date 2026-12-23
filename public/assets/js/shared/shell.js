@@ -2,6 +2,7 @@ import { apiRequest, invalidateApiCache, refreshSession } from '../core/api.js';
 import { prefetchRoute } from '../core/preload.js';
 import { appState, consumeFlash, navigate, setFlash } from '../core/state.js';
 import { ref, renderTemplate } from '../core/templates.js';
+import { initNotifications } from './notifications.js';
 import { syncThemeControls } from './theme.js';
 
 let mountedShellKey = null;
@@ -63,6 +64,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       const homeLink = ref(f, 'home-link');
       const titleEl = ref(f, 'page-title');
       const logoutBtn = f.getElementById('topbar-logout-btn');
+      const notificationHost = ref(f, 'notification-host');
 
       homeLink.setAttribute('href', homePath);
       if (isAuth && pageTitle) {
@@ -70,30 +72,44 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
         titleEl.hidden = false;
       }
       logoutBtn.hidden = !isAuth;
+      if (notificationHost) notificationHost.hidden = !isAuth;
     });
     topbarSlot.replaceChildren(topbarFrag);
     syncThemeControls(topbarSlot);
+    if (isAuth) {
+      initNotifications(topbarSlot.querySelector('[data-ref="notification-host"]'));
+    }
 
     if (isAuth) {
       const qs = exportQuery ? `?${exportQuery}` : '';
       const navItems = role === 'admin'
         ? [
+            { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard', spa: true },
             { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Monitoring', spa: true },
             { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: 'Absensi', spa: true },
+            { value: 'recap', href: '/admin/recap', icon: 'calendar_view_month', label: 'Rekap', spa: true },
             { value: 'export', href: `/admin/export${qs}`, icon: 'download', label: 'Ekspor', spa: true },
+            { value: 'users', href: '/admin/users', icon: 'group', label: 'Pengguna', spa: true },
+            { value: 'audit', href: '/admin/audit', icon: 'history', label: 'Audit', spa: true },
+            { value: 'settings', href: '/admin/settings', icon: 'settings', label: 'Pengaturan', spa: true },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ]
         : [
             { value: 'tasks', href: '/tasks', icon: 'task_alt', label: 'Tugas Saya', spa: true },
             { value: 'attendance', href: '/attendance', icon: 'event_available', label: 'Absensi', spa: true },
             { value: 'create', href: '/tasks/create', icon: 'add_circle', label: 'Setor Tugas', spa: true },
+            { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', spa: true },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ];
 
       const navFrag = await renderTemplate('components/app-nav.html', (f) => {
         const bar = ref(f, 'nav-bar');
         bar.setAttribute('value', activeNav);
-        navItems.forEach((item) => {
+        // Mobile bottom bar keeps a focused set; desktop sidebar lists every destination.
+        const mobileNavItems = role === 'admin'
+          ? navItems.filter((item) => ['dashboard', 'monitor', 'attendance', 'export', 'profile'].includes(item.value))
+          : navItems.filter((item) => ['tasks', 'attendance', 'create', 'profile'].includes(item.value));
+        mobileNavItems.forEach((item) => {
           const el = document.createElement('m-navigation-bar-item');
           el.setAttribute('value', item.value);
           // Omit href on SPA items so m-navigation-bar renders a button instead of a native <a> link that triggers a full page reload.

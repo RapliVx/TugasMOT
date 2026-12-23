@@ -1,0 +1,96 @@
+<div class="page-stack users-page">
+    <div data-ref="intro-slot"></div>
+
+    <p class="alert-banner alert-banner--info" data-users-message role="status" aria-live="polite" hidden></p>
+
+    <section class="users-toolbar" aria-label="Pencarian dan filter akun">
+        <label class="field-group users-search">
+            <span class="field-label">Cari akun</span>
+            <input class="native-input" type="search" name="search" data-users-search placeholder="Nama, username, atau email" maxlength="100">
+        </label>
+        <div class="users-filter-grid">
+            <label class="field-group">
+                <span class="field-label">Peran</span>
+                <select class="native-input" name="role" data-users-role>
+                    <option value="">Semua peran</option>
+                    <option value="admin">Pengurus</option>
+                    <option value="user">Anggota</option>
+                </select>
+            </label>
+            <label class="field-group">
+                <span class="field-label">Status</span>
+                <select class="native-input" name="active" data-users-active>
+                    <option value="">Semua status</option>
+                    <option value="1">Aktif</option>
+                    <option value="0">Nonaktif</option>
+                </select>
+            </label>
+        </div>
+        <div class="toolbar-actions" data-connected="row">
+            <m-button type="button" variant="filled" data-users-add icon='<span class="material-symbols-outlined" aria-hidden="true">person_add</span>'>Tambah Akun</m-button>
+            <m-button type="button" variant="text" data-users-reset>Reset Filter</m-button>
+        </div>
+    </section>
+
+    <section class="status-strip users-summary" data-connected="row" aria-label="Ringkasan akun" data-ref="users-summary"></section>
+
+    <div data-users-list class="task-list users-list" data-connected="grid" aria-live="polite"></div>
+
+    <m-dialog data-user-dialog headline="Tambah Akun" divider>
+        <div class="dialog-stack">
+            <form id="user-form" class="stack-form" data-user-form novalidate>
+                <m-text-field variant="outlined" name="name" label="Nama lengkap" maxlength="100" required></m-text-field>
+                <m-text-field variant="outlined" name="username" label="Username" maxlength="60" supporting-text="3 sampai 60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung." required></m-text-field>
+                <m-text-field variant="outlined" name="email" type="email" label="Email" maxlength="150" required></m-text-field>
+                <label class="field-group">
+                    <span class="field-label">Peran</span>
+                    <select class="native-input" name="role">
+                        <option value="user">Anggota</option>
+                        <option value="admin">Pengurus</option>
+                    </select>
+                </label>
+                <label class="field-group">
+                    <span class="field-label">Status akun</span>
+                    <select class="native-input" name="is_active">
+                        <option value="1">Aktif</option>
+                        <option value="0">Nonaktif</option>
+                    </select>
+                </label>
+                <m-text-field
+                    variant="outlined"
+                    name="password"
+                    type="password"
+                    label="Kata sandi"
+                    supporting-text="Wajib untuk akun baru. Minimal 8 karakter."
+                    autocomplete="new-password"
+                ></m-text-field>
+                <p class="field-hint" data-user-password-hint hidden>Kosongkan kata sandi jika tidak ingin mengubahnya. Mengisi kata sandi baru akan mengakhiri sesi akun tersebut.</p>
+                <div class="alert-banner alert-banner--error" data-user-error role="alert" hidden>
+                    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+                    <span data-user-error-text></span>
+                </div>
+                <div>
+                    <m-progress class="form-loading-bar" indeterminate hidden aria-label="Menyimpan akun"></m-progress>
+                    <p class="form-loading-status" hidden>Menyimpan akun...</p>
+                </div>
+            </form>
+        </div>
+        <m-button slot="actions" type="button" variant="text" data-user-close>Batal</m-button>
+        <m-button slot="actions" type="button" variant="filled" data-submit-form="user-form" data-user-submit>Simpan Akun</m-button>
+    </m-dialog>
+
+    <m-dialog data-user-delete-dialog headline="Hapus akun?" divider>
+        <div class="dialog-stack">
+            <div class="alert-banner alert-banner--error" role="status">
+                <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                <span>Akun <strong data-user-delete-name></strong> akan dihapus permanen. Akun yang memiliki riwayat tugas atau absensi tidak dapat dihapus dan sebaiknya dinonaktifkan.</span>
+            </div>
+            <div>
+                <m-progress class="form-loading-bar" indeterminate hidden aria-label="Menghapus akun"></m-progress>
+                <p class="form-loading-status" hidden>Menghapus akun...</p>
+            </div>
+        </div>
+        <m-button slot="actions" type="button" variant="text" data-user-delete-close>Batal</m-button>
+        <m-button slot="actions" type="button" variant="filled" data-user-delete-confirm>Hapus Permanen</m-button>
+    </m-dialog>
+</div>

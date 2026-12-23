@@ -1,4 +1,5 @@
 import { prefetchApi } from './api.js';
+import { ensureChartJs } from '../shared/charts.js';
 import { preloadTemplates } from './templates.js';
 
 const SHARED_TEMPLATES = [
@@ -19,6 +20,7 @@ const USER_TEMPLATES = [
   'modules/attendance/page.html',
   'modules/tasks/page.html',
   'modules/task-form/page.html',
+  'modules/announcements/page.html',
   'components/fab-create.html',
 ];
 
@@ -26,6 +28,11 @@ const ADMIN_TEMPLATES = [
   'modules/admin-export/page.html',
   'modules/admin-attendance/page.html',
   'modules/admin-monitor/page.html',
+  'modules/admin-dashboard/page.html',
+  'modules/admin-users/page.html',
+  'modules/admin-recap/page.html',
+  'modules/admin-audit/page.html',
+  'modules/admin-settings/page.html',
   'components/kpi-card.html',
   'components/filter-dialog.html',
   'components/verify-dialog.html',
@@ -36,6 +43,7 @@ export function preloadForRole(role) {
     preloadTemplates([...SHARED_TEMPLATES, ...ADMIN_TEMPLATES]);
     prefetchApi('/api/admin/monitor');
     prefetchApi('/api/profile');
+    prefetchApi('/api/notifications');
     return;
   }
 
@@ -43,6 +51,7 @@ export function preloadForRole(role) {
     preloadTemplates([...SHARED_TEMPLATES, ...USER_TEMPLATES]);
     prefetchApi('/api/tasks');
     prefetchApi('/api/profile');
+    prefetchApi('/api/notifications');
     return;
   }
 
@@ -60,11 +69,27 @@ export function prefetchRoute(href) {
     prefetchApi('/api/tasks');
   } else if (path === '/tasks/create') {
     preloadTemplates(['modules/task-form/page.html']);
+  } else if (path === '/admin/dashboard') {
+    preloadTemplates(['modules/admin-dashboard/page.html', 'components/kpi-card.html', 'components/status-tile.html']);
+    prefetchApi('/api/admin/dashboard');
+    ensureChartJs();
   } else if (path === '/admin/monitor') {
     preloadTemplates(['modules/admin-monitor/page.html', 'components/kpi-card.html', 'components/task-card.html']);
     prefetchApi('/api/admin/monitor');
   } else if (path === '/admin/export') {
     preloadTemplates(['modules/admin-export/page.html']);
+  } else if (path === '/admin/users') {
+    preloadTemplates(['modules/admin-users/page.html']);
+    prefetchApi('/api/admin/users');
+  } else if (path === '/admin/recap') {
+    preloadTemplates(['modules/admin-recap/page.html']);
+  } else if (path === '/admin/audit') {
+    preloadTemplates(['modules/admin-audit/page.html']);
+  } else if (path === '/admin/settings') {
+    preloadTemplates(['modules/admin-settings/page.html']);
+  } else if (path === '/announcements') {
+    preloadTemplates(['modules/announcements/page.html']);
+    prefetchApi('/api/announcements');
   } else if (path === '/profile') {
     preloadTemplates(['modules/profile/page.html', 'components/profile-info-row.html', 'components/status-tile.html']);
     prefetchApi('/api/profile');

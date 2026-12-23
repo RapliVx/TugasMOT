@@ -32,4 +32,9 @@ if [ -d "${APP_DIR}/node_modules/material/dist" ] && [ ! -f "${APP_DIR}/public/a
     cp -r "${APP_DIR}/node_modules/material/dist" "${APP_DIR}/public/assets/vendor/material"
 fi
 
+if [ -f "${APP_DIR}/node_modules/chart.js/dist/chart.umd.min.js" ] && [ ! -f "${APP_DIR}/public/assets/vendor/chartjs/chart.umd.min.js" ]; then
+    mkdir -p "${APP_DIR}/public/assets/vendor/chartjs"
+    cp "${APP_DIR}/node_modules/chart.js/dist/chart.umd.min.js" "${APP_DIR}/public/assets/vendor/chartjs/"
+fi
+
 exec apache2-foreground

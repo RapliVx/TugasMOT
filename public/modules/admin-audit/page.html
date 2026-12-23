@@ -1,0 +1,40 @@
+<div class="page-stack audit-page">
+    <div data-ref="intro-slot"></div>
+
+    <section class="audit-toolbar" aria-label="Filter riwayat audit">
+        <div class="audit-toolbar__fields">
+            <label class="field-group">
+                <span class="field-label">Jenis aktivitas</span>
+                <select class="native-input" data-audit-type>
+                    <option value="all">Semua aktivitas</option>
+                    <option value="task">Tugas</option>
+                    <option value="attendance">Absensi</option>
+                </select>
+            </label>
+            <label class="field-group">
+                <span class="field-label">Dari tanggal</span>
+                <input class="native-input" type="date" data-audit-from>
+            </label>
+            <label class="field-group">
+                <span class="field-label">Sampai tanggal</span>
+                <input class="native-input" type="date" data-audit-to>
+            </label>
+        </div>
+        <div class="toolbar-actions" data-connected="row">
+            <m-button type="button" variant="filled" data-audit-apply>Terapkan Filter</m-button>
+            <m-button type="button" variant="text" data-audit-reset>Reset</m-button>
+        </div>
+    </section>
+
+    <p class="alert-banner alert-banner--info" data-audit-message role="status" aria-live="polite"></p>
+
+    <div data-audit-list class="audit-list" data-connected="col" aria-live="polite"></div>
+
+    <nav class="attendance-pagination" aria-label="Halaman riwayat audit">
+        <span class="field-hint" data-audit-page-label></span>
+        <div class="toolbar-actions" data-connected="row">
+            <m-button type="button" variant="tonal" data-audit-prev>Sebelumnya</m-button>
+            <m-button type="button" variant="tonal" data-audit-next>Berikutnya</m-button>
+        </div>
+    </nav>
+</div>

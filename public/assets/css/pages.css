@@ -13,6 +13,29 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  align-items: flex-start;
+}
+
+.auth-brand__mark {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--mtrl-sys-color-primary);
+  color: var(--mtrl-sys-color-on-primary);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.auth-brand__institution {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--mtrl-sys-color-on-surface-variant);
 }
 
 .auth-brand__wordmark {

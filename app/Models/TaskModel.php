@@ -117,7 +117,7 @@ class TaskModel extends Model
         return is_array($row) ? $row : null;
     }
 
-    public function getForUser(int $userId, ?string $status = null): array
+    public function getForUser(int $userId, ?string $status = null, ?string $search = null): array
     {
         $builder = $this->select('tasks.*, verifier.name AS verifier_name')
             ->join('users AS verifier', 'verifier.id = tasks.verified_by', 'left')
@@ -125,6 +125,14 @@ class TaskModel extends Model
 
         if ($status !== null && in_array($status, ['pending', 'approved', 'revision'], true)) {
             $builder->where('tasks.status', $status);
+        }
+
+        if ($search !== null && $search !== '') {
+            $like = $this->db->escapeLikeString($search);
+            $builder->groupStart()
+                ->like('tasks.title', $like, 'both', true, true)
+                ->orLike('tasks.description', $like, 'both', true, true)
+                ->groupEnd();
         }
 
         return $builder->orderBy('tasks.completed_at', 'DESC')
@@ -181,6 +189,15 @@ class TaskModel extends Model
 
         if (! empty($filters['date_to'])) {
             $builder->where('tasks.completed_at <=', $filters['date_to'] . ' 23:59:59');
+        }
+
+        if (! empty($filters['search'])) {
+            $like = $this->db->escapeLikeString((string) $filters['search']);
+            $builder->groupStart()
+                ->like('tasks.title', $like, 'both', true, true)
+                ->orLike('tasks.description', $like, 'both', true, true)
+                ->orLike('member.name', $like, 'both', true, true)
+                ->groupEnd();
         }
 
         return $builder->orderBy('tasks.completed_at', 'DESC')

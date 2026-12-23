@@ -15,7 +15,7 @@ final class FrontendStructureTest extends CIUnitTestCase
 
         $html = (string) $controller->shell()->getBody();
 
-        foreach (['login', 'tasks', 'task-form', 'admin-monitor', 'profile', 'error', 'attendance', 'admin-attendance'] as $module) {
+        foreach (['login', 'tasks', 'task-form', 'admin-monitor', 'profile', 'error', 'attendance', 'admin-attendance', 'admin-dashboard', 'admin-users', 'admin-recap', 'admin-audit', 'admin-settings', 'announcements'] as $module) {
             $modulePath = FCPATH . 'modules/' . $module . '/';
             $this->assertFileExists($modulePath . 'page.js');
             $this->assertStringContainsString(
@@ -47,6 +47,42 @@ final class FrontendStructureTest extends CIUnitTestCase
             $this->assertStringNotContainsString('<button', $html);
             $this->assertStringContainsString('initExternalSubmitButtons(panel)', $script);
             $this->assertStringContainsString('observeConnectedShapes(list)', $script);
+        }
+    }
+
+    public function testPwaShellAndFeatureAssetsExist(): void
+    {
+        $this->assertFileExists(FCPATH . 'manifest.webmanifest');
+        $this->assertFileExists(FCPATH . 'sw.js');
+        $this->assertFileExists(FCPATH . 'assets/js/core/pwa.js');
+        $this->assertFileExists(FCPATH . 'assets/js/shared/notifications.js');
+        $this->assertFileExists(FCPATH . 'assets/js/shared/charts.js');
+        $chartsSource = (string) file_get_contents(FCPATH . 'assets/js/shared/charts.js');
+        $this->assertStringContainsString('/assets/vendor/chartjs/chart.umd.min.js', $chartsSource);
+        $this->assertStringNotContainsString('SVG_NS', $chartsSource);
+        $package = json_decode((string) file_get_contents(ROOTPATH . 'package.json'), true);
+        $this->assertArrayHasKey('chart.js', $package['dependencies']);
+        $this->assertFileExists(FCPATH . 'assets/css/features.css');
+
+        $shell = file_get_contents(FCPATH . 'app.html');
+        $this->assertStringContainsString('rel="manifest" href="/manifest.webmanifest"', $shell);
+        $this->assertStringContainsString('name="theme-color"', $shell);
+
+        $manifest = json_decode((string) file_get_contents(FCPATH . 'manifest.webmanifest'), true);
+        $this->assertIsArray($manifest);
+        $this->assertSame('standalone', $manifest['display']);
+        foreach ($manifest['icons'] as $icon) {
+            $this->assertFileExists(FCPATH . ltrim($icon['src'], '/'));
+        }
+    }
+
+    public function testNewModulesAvoidInlineScriptAndStyle(): void
+    {
+        foreach (['admin-dashboard', 'admin-users', 'admin-recap', 'admin-audit', 'admin-settings', 'announcements'] as $module) {
+            $html = file_get_contents(FCPATH . 'modules/' . $module . '/page.html');
+            $this->assertStringNotContainsString('<script', $html);
+            $this->assertStringNotContainsString('<style', $html);
+            $this->assertStringNotContainsString(' onclick=', $html);
         }
     }
 

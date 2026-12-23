@@ -2,9 +2,12 @@
   "name": "tugasmot",
   "private": true,
   "scripts": {
-    "sync:material": "rm -rf public/assets/vendor/material && mkdir -p public/assets/vendor && cp -r node_modules/material/dist public/assets/vendor/material"
+    "sync:material": "rm -rf public/assets/vendor/material && mkdir -p public/assets/vendor && cp -r node_modules/material/dist public/assets/vendor/material",
+    "sync:chartjs": "mkdir -p public/assets/vendor/chartjs && cp node_modules/chart.js/dist/chart.umd.min.js node_modules/chart.js/dist/chart.umd.min.js.map public/assets/vendor/chartjs/",
+    "sync:vendor": "bun run sync:material && bun run sync:chartjs"
   },
   "dependencies": {
+    "chart.js": "^4.4.7",
     "material": "^3.15.1"
   }
 }

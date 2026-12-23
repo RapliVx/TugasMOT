@@ -1,0 +1,106 @@
+<div class="page-stack settings-page">
+    <div data-ref="intro-slot"></div>
+
+    <p class="alert-banner alert-banner--info" data-settings-message role="status" aria-live="polite" hidden></p>
+
+    <section class="export-section" aria-labelledby="settings-branding-title">
+        <div class="export-section-heading">
+            <span class="material-symbols-outlined export-section-icon" aria-hidden="true">badge</span>
+            <div>
+                <h2 id="settings-branding-title">Branding Login</h2>
+                <p class="field-hint">Nama aplikasi, nama instansi, dan tagline pada halaman masuk. Kosongkan untuk memakai bawaan.</p>
+            </div>
+        </div>
+        <form id="branding-form" class="stack-form" data-branding-form>
+            <label class="field-group">
+                <span class="field-label">Nama aplikasi</span>
+                <input class="native-input" type="text" name="name" maxlength="60" placeholder="TugasMOT">
+            </label>
+            <label class="field-group">
+                <span class="field-label">Nama instansi (opsional)</span>
+                <input class="native-input" type="text" name="institution" maxlength="120" placeholder="Contoh: SMK Negeri 1 Nusantara">
+            </label>
+            <label class="field-group">
+                <span class="field-label">Tagline</span>
+                <input class="native-input" type="text" name="tagline" maxlength="200" placeholder="Catat laporan tugas yang selesai dikerjakan dan pantau status verifikasinya.">
+            </label>
+            <div class="form-actions">
+                <m-button type="button" variant="filled" data-submit-form="branding-form">Simpan Branding</m-button>
+            </div>
+        </form>
+    </section>
+
+    <section class="export-section" aria-labelledby="settings-holiday-title">
+        <div class="export-section-heading">
+            <span class="material-symbols-outlined export-section-icon" aria-hidden="true">event</span>
+            <div>
+                <h2 id="settings-holiday-title">Hari Libur</h2>
+                <p class="field-hint">Daftar hari libur dipakai pada rekap absensi dan dapat diabaikan sebagai "Belum Absen".</p>
+            </div>
+        </div>
+
+        <form id="holiday-form" class="stack-form" data-holiday-form>
+            <div class="date-range-grid">
+                <div class="field-group">
+                    <label class="field-label" for="holiday_date">Tanggal</label>
+                    <input id="holiday_date" name="holiday_date" type="date" class="native-input" required>
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="holiday_name">Nama hari libur</label>
+                    <input id="holiday_name" name="name" type="text" class="native-input" maxlength="150" placeholder="Contoh: Hari Kemerdekaan" required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <m-button type="button" variant="filled" data-submit-form="holiday-form" icon='<span class="material-symbols-outlined" aria-hidden="true">add</span>'>Tambah Hari Libur</m-button>
+            </div>
+        </form>
+
+        <ul class="holiday-list" data-holiday-list></ul>
+    </section>
+
+    <section class="export-section" aria-labelledby="settings-offday-title">
+        <div class="export-section-heading">
+            <span class="material-symbols-outlined export-section-icon" aria-hidden="true">weekend</span>
+            <div>
+                <h2 id="settings-offday-title">Akhir Pekan dan Hari Libur</h2>
+                <p class="field-hint">Saat aktif, Sabtu, Minggu, dan hari libur tidak dihitung sebagai "Belum Absen" pada roster dan ekspor CSV absensi.</p>
+            </div>
+        </div>
+        <label class="remove-attachment-toggle settings-toggle">
+            <input type="checkbox" data-skip-off-days>
+            <span>Lewati akhir pekan dan hari libur sebagai Belum Absen</span>
+        </label>
+    </section>
+
+    <section class="export-section" aria-labelledby="settings-announcement-title">
+        <div class="export-section-heading">
+            <span class="material-symbols-outlined export-section-icon" aria-hidden="true">campaign</span>
+            <div>
+                <h2 id="settings-announcement-title">Pengumuman</h2>
+                <p class="field-hint">Pengumuman aktif tampil di halaman Pengumuman anggota.</p>
+            </div>
+        </div>
+
+        <form id="announcement-form" class="stack-form" data-announcement-form>
+            <input type="hidden" name="id" value="">
+            <label class="field-group">
+                <span class="field-label">Judul</span>
+                <input class="native-input" type="text" name="title" maxlength="150" required>
+            </label>
+            <label class="field-group">
+                <span class="field-label">Isi pengumuman</span>
+                <textarea class="native-input" name="body" rows="4" maxlength="2000" required></textarea>
+            </label>
+            <label class="remove-attachment-toggle settings-toggle">
+                <input type="checkbox" name="is_active" value="1" checked>
+                <span>Aktifkan pengumuman</span>
+            </label>
+            <div class="form-actions">
+                <m-button type="button" variant="text" data-announcement-cancel hidden>Batal Ubah</m-button>
+                <m-button type="button" variant="filled" data-submit-form="announcement-form" data-announcement-submit>Simpan Pengumuman</m-button>
+            </div>
+        </form>
+
+        <div data-announcement-list class="announcement-admin-list" data-connected="col"></div>
+    </section>
+</div>

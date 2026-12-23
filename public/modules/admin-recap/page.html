@@ -1,0 +1,43 @@
+<div class="page-stack recap-page">
+    <div data-ref="intro-slot"></div>
+
+    <section class="recap-toolbar" aria-label="Filter rekap absensi">
+        <div class="recap-toolbar__fields">
+            <label class="field-group">
+                <span class="field-label">Bulan</span>
+                <input class="native-input" type="month" data-recap-month>
+            </label>
+            <label class="field-group">
+                <span class="field-label">Anggota</span>
+                <select class="native-input" data-recap-member>
+                    <option value="">Semua anggota</option>
+                </select>
+            </label>
+        </div>
+        <div class="toolbar-actions" data-connected="row">
+            <m-button type="button" variant="filled" data-recap-apply icon='<span class="material-symbols-outlined" aria-hidden="true">refresh</span>'>Tampilkan Rekap</m-button>
+            <a class="btn-link btn-link--tonal" data-recap-print target="_blank" rel="noopener" href="#">
+                <span class="material-symbols-outlined" aria-hidden="true">print</span>
+                <span>Cetak / PDF</span>
+            </a>
+        </div>
+    </section>
+
+    <p class="alert-banner alert-banner--info" data-recap-message role="status" aria-live="polite"></p>
+
+    <section class="recap-legend" aria-label="Keterangan simbol">
+        <span class="recap-legend__item"><span class="recap-cell recap-cell--hadir">H</span> Hadir</span>
+        <span class="recap-legend__item"><span class="recap-cell recap-cell--pending">P</span> Menunggu</span>
+        <span class="recap-legend__item"><span class="recap-cell recap-cell--izin">I</span> Izin disetujui</span>
+        <span class="recap-legend__item"><span class="recap-cell recap-cell--izin_pending">IP</span> Izin menunggu</span>
+        <span class="recap-legend__item"><span class="recap-cell recap-cell--alpha">A</span> Belum absen / ditolak</span>
+        <span class="recap-legend__item"><span class="recap-cell recap-cell--libur">-</span> Libur / akhir pekan</span>
+        <span class="recap-legend__item"><span class="recap-cell recap-cell--kosong">&middot;</span> Belum berlangsung / nonaktif</span>
+    </section>
+
+    <div class="recap-table-wrap" role="region" aria-label="Tabel rekap absensi bulanan" tabindex="0">
+        <table class="recap-table" data-recap-table></table>
+    </div>
+
+    <p class="field-hint" data-recap-hint></p>
+</div>

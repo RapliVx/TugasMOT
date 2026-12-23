@@ -6,6 +6,18 @@
         </a>
 
         <div slot="trailing" class="topbar-actions">
+            <span class="topbar-notification-host" data-ref="notification-host" hidden>
+                <m-icon-button
+                    id="notification-toggle"
+                    type="button"
+                    aria-label="Notifikasi"
+                    aria-expanded="false"
+                    aria-haspopup="true"
+                    data-notification-toggle
+                    icon='<span class="material-symbols-outlined" aria-hidden="true">notifications</span>'
+                ></m-icon-button>
+            </span>
+
             <m-icon-button
                 id="theme-toggle"
                 data-theme-toggle

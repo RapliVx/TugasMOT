@@ -25,9 +25,10 @@ class TaskApiController extends BaseApiController
         $status      = (string) $this->request->getGet('status');
         $validStatus = in_array($status, ['pending', 'approved', 'revision'], true) ? $status : null;
 
+        $search = trim((string) $this->request->getGet('search'));
         $taskModel = new TaskModel();
         $summary   = $taskModel->getStatusSummaryForUser($userId);
-        $rows      = $taskModel->getForUser($userId, $validStatus);
+        $rows      = $taskModel->getForUser($userId, $validStatus, $search !== '' ? $search : null);
 
         $tasks = array_map(fn (array $row): array => $this->serializeTask($row, 'user'), $rows);
 
@@ -35,7 +36,43 @@ class TaskApiController extends BaseApiController
             'activeStatus' => $validStatus ?? 'all',
             'summary'      => $summary,
             'tasks'        => $tasks,
+            'search'       => $search,
         ]);
+    }
+
+    public function history(int $id): ResponseInterface
+    {
+        $userId = (int) session()->get('user_id');
+        $task   = (new TaskModel())->findOwnedTask($id, $userId);
+        if ($task === null) {
+            return $this->jsonError('Tugas tidak ditemukan.', 404, ['code' => 'NOT_FOUND']);
+        }
+
+        return $this->jsonOk(['history' => $this->serializeHistory((new TaskLogModel())->historyForTask($id))]);
+    }
+
+    protected function serializeHistory(array $rows): array
+    {
+        return array_map(static function (array $row): array {
+            $label = match ($row['action']) {
+                'created'  => 'Disetor',
+                'updated'  => 'Diperbarui anggota',
+                'approved' => 'Disetujui',
+                'revision' => 'Diminta revisi',
+                default    => (string) $row['action'],
+            };
+            return [
+                'id'               => (int) $row['id'],
+                'action'           => (string) $row['action'],
+                'action_label'     => $label,
+                'actor_name'       => (string) ($row['actor_name'] ?? 'Sistem'),
+                'old_status'       => $row['old_status'],
+                'new_status'       => $row['new_status'],
+                'note'             => $row['note'],
+                'created_at'       => (string) $row['created_at'],
+                'created_at_label' => format_id_datetime((string) $row['created_at']),
+            ];
+        }, $rows);
     }
 
     public function show(int $id): ResponseInterface

@@ -1,0 +1,32 @@
+{
+  "name": "TugasMOT - Pelaporan Tugas dan Absensi",
+  "short_name": "TugasMOT",
+  "description": "Aplikasi pelaporan tugas, verifikasi pengurus, dan absensi harian anggota.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef4f7",
+  "theme_color": "#00687a",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

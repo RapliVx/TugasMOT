@@ -6,6 +6,26 @@ use CodeIgniter\Config\BaseConfig;
 
 class App extends BaseConfig
 {
+    public function __construct()
+    {
+        parent::__construct();
+
+        // Support comma-separated hostnames from env without editing PHP:
+        // app.allowedHostnames = 'tugasmot.local,192.168.1.20'
+        $envHosts = getenv('app.allowedHostnames');
+        if ($envHosts === false) {
+            $envHosts = $_ENV['app.allowedHostnames'] ?? $_SERVER['app.allowedHostnames'] ?? null;
+        }
+        if (is_string($envHosts) && trim($envHosts) !== '') {
+            foreach (explode(',', $envHosts) as $host) {
+                $host = trim($host);
+                if ($host !== '' && ! in_array($host, $this->allowedHostnames, true)) {
+                    $this->allowedHostnames[] = $host;
+                }
+            }
+        }
+    }
+
     /**
      * --------------------------------------------------------------------------
      * Base Site URL
@@ -29,7 +49,7 @@ class App extends BaseConfig
      *
      * @var list<string>
      */
-    public array $allowedHostnames = ['192.168.100.52'];
+    public array $allowedHostnames = ['192.168.100.52', '192.168.100.60'];
 
     /**
      * --------------------------------------------------------------------------

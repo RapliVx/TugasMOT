@@ -23,13 +23,15 @@ Aplikasi web untuk pelaporan tugas, verifikasi pengurus, dan absensi harian angg
 
 | Area | Anggota (`user`) | Pengurus (`admin`) |
 | --- | --- | --- |
-| Autentikasi | Login dengan email, username, atau nama akun | Akses yang sama dengan peran pengurus |
-| Tugas | Menyetor laporan, memperbaiki revisi, menghapus tugas pending | Memantau, memfilter, memverifikasi, dan menghapus tugas |
-| Absensi | Mencatat kehadiran hari ini dan mengajukan izin | Melihat roster, menambah catatan, menyetujui, menolak, dan mengoreksi |
+| Autentikasi | Login dengan email, username, atau nama akun, ubah kata sandi sendiri | Akses yang sama dengan peran pengurus |
+| Tugas | Menyetor laporan, memperbaiki revisi, menghapus tugas pending, melihat riwayat, mencari tugas | Memantau, memfilter, mencari, memverifikasi, menghapus tugas, dan melihat riwayat |
+| Absensi | Mencatat kehadiran hari ini dan mengajukan izin | Melihat roster, menambah catatan, menyetujui, menolak, mengoreksi, rekap bulanan, cetak PDF |
 | CSV | Tidak tersedia | Pratinjau dan unduh laporan tugas serta absensi, unduh template, impor absensi |
-| Profil | Melihat identitas, peran, dan ringkasan aktivitas | Nama dan statistik tugas sesuai peran |
+| Pengumuman | Membaca pengumuman aktif dari pengurus | Membuat, mengubah, menonaktifkan, dan menghapus pengumuman |
+| Pengelolaan | Melihat profil, ganti kata sandi, memasang aplikasi (PWA) | Dashboard grafik, kelola pengguna, hari libur, audit gabungan, notifikasi, pengaturan |
+| Profil | Melihat identitas, peran, ringkasan aktivitas, ganti kata sandi | Nama dan statistik tugas sesuai peran |
 
-Aplikasi tidak menyediakan registrasi mandiri, ubah profil, ubah kata sandi, atau manajemen pengguna melalui antarmuka maupun API. Profil menampilkan informasi yang tersimpan dan menyediakan aksi sesi seperti keluar dan pengaturan tema.
+Aplikasi tidak menyediakan registrasi mandiri atau ubah profil. Manajemen pengguna (tambah, ubah, aktif/nonaktif, reset kata sandi, hapus akun tanpa riwayat) tersedia khusus pengurus melalui `/admin/users`. Setiap pengguna dapat mengganti kata sandinya sendiri di halaman profil; perubahan kata sandi atau penonaktifan akun mengakhiri sesi lain melalui kolom `users.auth_version`. Profil juga menyediakan tombol pasang aplikasi (PWA) bila browser mendukung.
 
 ## Teknologi
 
@@ -73,7 +75,15 @@ Prasyarat: Docker Engine atau Docker Desktop dengan Compose v2, port `8080` ters
    docker exec tugasmot-app bash -c "cd /var/www/html && php spark db:seed DatabaseSeeder"
    ```
 
-   Seeder membuat tiga akun demo, beberapa tugas contoh, serta lampiran contoh PNG dan PDF. Seeder tidak membuat data absensi. Seeder memeriksa keberadaan email admin demo dan dapat berhenti lebih awal, tetapi pemeriksaan ini bukan pengganti prosedur deployment. Jangan menjalankan seeder pada database yang berisi data nyata.
+   Seeder membuat tiga akun demo, beberapa tugas contoh, serta lampiran contoh PNG dan PDF. Seeder tidak membuat data absensi.
+
+Untuk data demo 30 hari terakhir (tugas harian, absensi hari kerja, pengumuman, dan satu hari libur), jalankan seeder aditif yang tidak menghapus data lama:
+
+```bash
+docker exec tugasmot-app bash -c "cd /var/www/html && php spark db:seed Demo30DaysSeeder"
+```
+
+Seeder ini aman diulang: baris demo yang tercatat di tabel `settings` dibersihkan lebih dahulu sebelum di-seed ulang, sedangkan tugas asli hasil `DatabaseSeeder` tidak disentuh. Seeder membuat tugas harian untuk seluruh anggota aktif, absensi hari kerja dengan variasi hadir/izin/sakit, enam pengumuman, dua hari libur, serta riwayat audit. Hanya untuk database demo, jangan dijalankan pada database berisi data nyata. Seeder memeriksa keberadaan email admin demo dan dapat berhenti lebih awal, tetapi pemeriksaan ini bukan pengganti prosedur deployment. Jangan menjalankan seeder pada database yang berisi data nyata.
 
 5. Buka `http://localhost:8080` lalu login dengan akun demo atau akun yang tersedia.
 
@@ -103,8 +113,11 @@ Akun berikut berasal dari `DatabaseSeeder` dan hanya untuk pengembangan lokal at
 | Peran | Nama | Email | Username | Kata sandi |
 | --- | --- | --- | --- | --- |
 | Pengurus | Pengurus Utama | `admin@tugasmot.local` | `admin` | `admin123` |
-| Anggota | Anggota Satu | `anggota1@tugasmot.local` | `anggota1` | `user123` |
-| Anggota | Anggota Dua | `anggota2@tugasmot.local` | `anggota2` | `user123` |
+| Anggota | Rusdi | `rusdi@tugasmot.local` | `rusdi` | `user123` |
+| Anggota | Fuad | `fuad@tugasmot.local` | `fuad` | `user123` |
+| Anggota | Bima | `bima@tugasmot.local` | `bima` | `user123` |
+| Anggota | Rifqy | `rifqy@tugasmot.local` | `rifqy` | `user123` |
+| Anggota | Noval | `noval@tugasmot.local` | `noval` | `user123` |
 
 Login dapat memakai email, username, atau nama akun. Percobaan login dibatasi lima pemeriksaan per menit untuk kombinasi IP dan identifier, lalu dibersihkan setelah login berhasil. Kata sandi diverifikasi dengan `password_verify` dan sesi diperbarui saat login.
 
@@ -121,9 +134,15 @@ Login dapat memakai email, username, atau nama akun. Percobaan login dibatasi li
 | `/tasks/edit/:id` | Form ubah tugas yang dapat diedit | Anggota pemilik |
 | `/attendance` | Absensi hari ini dan riwayat pribadi | Anggota |
 | `/profile` | Identitas dan ringkasan aktivitas | Semua |
-| `/admin/monitor` | KPI, filter, verifikasi, dan hapus tugas | Pengurus |
-| `/admin/attendance` | Roster dan pengelolaan absensi | Pengurus |
+| `/admin/dashboard` | Dashboard grafik tren tugas dan kehadiran | Pengurus |
+| `/admin/monitor` | KPI, filter, pencarian, verifikasi, riwayat, dan hapus tugas | Pengurus |
+| `/admin/attendance` | Roster, pencarian anggota, dan pengelolaan absensi | Pengurus |
+| `/admin/recap` | Rekap absensi bulanan (matriks anggota x tanggal) dan cetak PDF | Pengurus |
 | `/admin/export` | Pratinjau ekspor dan impor absensi | Pengurus |
+| `/admin/users` | Kelola akun pengguna | Pengurus |
+| `/admin/audit` | Riwayat audit gabungan tugas dan absensi | Pengurus |
+| `/admin/settings` | Hari libur, opsi lewati akhir pekan/libur, pengumuman | Pengurus |
+| `/announcements` | Pengumuman aktif untuk anggota | Anggota |
 
 Semua path halaman berupa shell HTML. Pemeriksaan sesi, peran, dan kepemilikan data tetap dilakukan oleh filter serta API atau controller terkait. Mengetahui URL untuk mengakses shell tidak memberi akses ke data terproteksi.
 
@@ -165,6 +184,21 @@ Perubahan memakai `version` untuk mencegah dua penyimpanan saling menimpa. Versi
 Pada antarmuka pengurus, mencentang hadir langsung mengirim keputusan `approved` beserta versi dan catatan konfirmasi otomatis. Membatalkan centang, mengoreksi, atau memutuskan izin membuka popup yang meminta keputusan dan catatan baru. Catatan lama ditampilkan sebagai konteks, bukan sebagai isi otomatis alasan koreksi.
 
 Aplikasi ini tidak memiliki absen pulang, GPS, lampiran absensi, perhitungan terlambat atau alpha otomatis, maupun hapus absensi. Status `missing` pada roster dan ekspor adalah label "Belum Absen" untuk anggota aktif yang belum memiliki catatan, bukan status tersimpan di database.
+
+### Rekap absensi, hari libur, dan pengaturan
+
+Halaman `/admin/recap` menampilkan matriks anggota x tanggal untuk satu bulan (`month=YYYY-MM`, `user_id` opsional). Sel diberi kode H (hadir terkonfirmasi), P (menunggu), I (izin disetujui), IP (izin menunggu), A (belum absen atau izin ditolak), `-` (akhir pekan atau hari libur), dan `·` (belum berlangsung atau anggota nonaktif). Tombol **Cetak / PDF** membuka `/admin/attendance/recap/print` yang memakai dialog cetak browser.
+
+Pengurus dapat mendaftarkan hari libur dan mengaktifkan opsi **Lewati akhir pekan dan hari libur** di `/admin/settings`. Saat opsi aktif, Sabtu, Minggu, dan tanggal hari libur tidak dihitung sebagai "Belum Absen" pada roster maupun ekspor CSV absensi. Opsi ini tidak mengubah aturan validasi absensi atau data tersimpan.
+
+Pengumuman aktif yang dibuat pengurus tampil di halaman `/announcements` anggota. Ikon lonceng di topbar menampilkan notifikasi ringan (antrean verifikasi bagi pengurus, hasil verifikasi tugas bagi anggota) dan dapat ditandai sudah dibaca.
+
+### Dashboard, pengguna, audit, dan PWA
+
+- `/admin/dashboard` menampilkan KPI, grafik garis tren tugas 14 hari, ringkasan absensi hari ini, dan grafik garis tren kehadiran 7 hari. Grafik memakai Chart.js melalui `public/assets/js/shared/charts.js` dan mengikuti mode terang/gelap.
+- `/admin/users` mengelola akun: tambah, ubah, aktif/nonaktif, reset kata sandi, dan hapus akun tanpa riwayat. Akun dengan riwayat tugas atau absensi tidak dapat dihapus; nonaktifkan sebagai gantinya. Perubahan kata sandi atau penonaktifan menaikkan `users.auth_version` sehingga sesi lain berakhir.
+- `/admin/audit` menggabungkan `task_logs` dan `attendance_logs` dengan filter jenis dan rentang tanggal.
+- `public/manifest.webmanifest` dan `public/sw.js` menyediakan dukungan PWA (cache app-shell saja; API, lampiran privat, ekspor, dan halaman terautentikasi tidak pernah dicache). Tombol **Pasang Aplikasi** muncul di profil bila browser mendukung.
 
 ## Ekspor dan Impor CSV
 
@@ -296,7 +330,7 @@ writable/
 └── uploads/tasks/          Lampiran tugas privat
 ```
 
-Skema database terdiri dari `users`, `tasks`, `task_logs`, `ci_sessions`, `attendances`, dan `attendance_logs`. Migrasi berurutan berada di `app/Database/Migrations/`. `task_logs` mencatat perubahan tugas dalam transaksi. `attendances` memiliki indeks unik anggota dan tanggal. `attendance_logs` menyimpan snapshot perubahan.
+Skema database terdiri dari `users`, `tasks`, `task_logs`, `ci_sessions`, `attendances`, `attendance_logs`, `holidays`, `announcements`, dan `settings`. Migrasi berurutan berada di `app/Database/Migrations/`. `task_logs` mencatat perubahan tugas dalam transaksi. `attendances` memiliki indeks unik anggota dan tanggal. `attendance_logs` menyimpan snapshot perubahan. `users.auth_version` dipakai untuk mengakhiri sesi saat kata sandi diubah atau akun dinonaktifkan.
 
 Shell HTML disusun oleh `AppController` dari template di `public/templates/` dan `public/modules/`, lalu loader JavaScript tetap mendukung fallback fetch. Halaman didaftarkan eksplisit di `public/assets/js/app.js`; tidak ada auto-discovery. HTML tidak boleh memakai inline `<script>`, inline `<style>`, atau inline event handler karena CSP membatasi script ke origin sendiri. Data dinamis diisi melalui `textContent`, `setMultilineText()`, atau `setAttribute()`, bukan perangkaian string HTML dari input pengguna.
 
@@ -348,10 +382,36 @@ Semua rute berada di grup yang memerlukan autentikasi dan peran `admin`.
 
 | Metode | Endpoint | Fungsi |
 | --- | --- | --- |
-| GET | `/api/admin/monitor` | KPI, daftar tugas seluruh anggota, anggota aktif; filter `status`, `user_id`, `date_from`, `date_to` |
+| GET | `/api/admin/monitor` | KPI, daftar tugas seluruh anggota, anggota aktif; filter `status`, `user_id`, `date_from`, `date_to`, `search` |
+| GET | `/api/admin/monitor/:id/history` | Riwayat audit perubahan satu tugas |
 | POST | `/api/admin/monitor/verify/:id` | Verifikasi dengan `status` (`approved` atau `revision`) dan `admin_note` |
 | POST | `/api/admin/monitor/delete/:id` | Hapus tugas berstatus apa pun beserta lampirannya |
 | GET | `/api/admin/monitor/export-preview` | Pratinjau maksimal 10 baris dan total untuk filter ekspor tugas |
+
+### Fitur tambahan pengurus dan anggota
+
+| Metode | Endpoint | Akses | Fungsi |
+| --- | --- | --- | --- |
+| GET | `/api/admin/dashboard` | Pengurus | KPI, tren tugas 14 hari, ringkasan absensi hari ini, tren kehadiran 7 hari |
+| GET | `/api/admin/users` | Pengurus | Daftar akun dengan filter `search`, `role`, `active` |
+| POST | `/api/admin/users` | Pengurus | Tambah akun (`name`, `username`, `email`, `role`, `is_active`, `password`) |
+| POST | `/api/admin/users/:id` | Pengurus | Ubah akun; `password` kosong berarti tidak diubah |
+| POST | `/api/admin/users/:id/delete` | Pengurus | Hapus akun tanpa riwayat tugas/absensi |
+| GET | `/api/admin/holidays` | Pengurus | Daftar hari libur dan pengaturan `skip_off_days` |
+| POST | `/api/admin/holidays` | Pengurus | Tambah hari libur (`holiday_date`, `name`) |
+| POST | `/api/admin/holidays/:id/delete` | Pengurus | Hapus hari libur |
+| POST | `/api/admin/settings/skip-off-days` | Pengurus | Aktifkan/nonaktifkan pelewatan akhir pekan dan hari libur |
+| GET | `/api/admin/attendance/recap` | Pengurus | Rekap bulanan (`month`, `user_id` opsional) |
+| GET | `/admin/attendance/recap/print` | Pengurus | Halaman cetak/PDF rekap bulanan |
+| GET | `/api/admin/audit` | Pengurus | Audit gabungan (`type`, `date_from`, `date_to`, `page`) |
+| GET | `/api/announcements` | Login | Pengumuman aktif untuk anggota; semua pengumuman untuk pengurus |
+| POST | `/api/admin/announcements` | Pengurus | Publikasikan pengumuman (`title`, `body`, `is_active`) |
+| POST | `/api/admin/announcements/:id` | Pengurus | Perbarui pengumuman |
+| POST | `/api/admin/announcements/:id/delete` | Pengurus | Hapus pengumuman |
+| GET | `/api/notifications` | Login | Feed notifikasi ringan dan jumlah belum dibaca |
+| POST | `/api/notifications/read` | Login | Tandai notifikasi sudah dibaca |
+| POST | `/api/profile/password` | Login | Ganti kata sandi sendiri (`current_password`, `new_password`, `confirm_password`) |
+| GET | `/api/tasks/:id/history` | Anggota pemilik | Riwayat perubahan tugas milik sendiri |
 
 Pada monitor, tanggal terbalik pada filter daftar saling ditukar oleh parser. Endpoint preview dan unduhan ekspor justru menolak rentang terbalik dengan `422`. Verifikasi revisi tanpa catatan ditolak, dan catatan lebih dari 2000 karakter ditolak. Parameter query daftar monitor adalah `status`, `user_id`, `date_from`, dan `date_to`.
 

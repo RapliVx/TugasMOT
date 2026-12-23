@@ -33,6 +33,7 @@ class AuthApiController extends BaseApiController
             'user_username' => $user['username'] ?? '',
             'user_email'    => $user['email'],
             'role'          => $user['role'],
+            'auth_version'  => (int) ($user['auth_version'] ?? 0),
         ]);
 
         return $this->jsonOk([
@@ -93,6 +94,7 @@ class AuthApiController extends BaseApiController
             'user_username' => (string) ($user['username'] ?? ''),
             'user_email'    => (string) $user['email'],
             'role'          => (string) $user['role'],
+            'auth_version'  => (int) ($user['auth_version'] ?? 0),
         ]);
 
         $userModel->touchLastLogin((int) $user['id']);

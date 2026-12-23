@@ -2,12 +2,20 @@ import { refreshSession } from './core/api.js';
 import { initDevHotReload } from './core/dev-reload.js';
 import { initMaterialComponents } from './core/material.js';
 import { preloadForRole } from './core/preload.js';
+import { initPwa } from './core/pwa.js';
 import { appState } from './core/state.js';
 import { preloadTemplates } from './core/templates.js';
 import { initShellActions } from './shared/shell.js';
+import { destroyAllCharts } from './shared/charts.js';
 import { initThemeToggleDelegation } from './shared/theme.js';
 import { renderAdminMonitorPage } from '../../modules/admin-monitor/page.js';
 import { renderAdminExportPage } from '../../modules/admin-export/page.js';
+import { renderAdminDashboardPage } from '../../modules/admin-dashboard/page.js';
+import { renderAdminUsersPage } from '../../modules/admin-users/page.js';
+import { renderAdminRecapPage } from '../../modules/admin-recap/page.js';
+import { renderAdminAuditPage } from '../../modules/admin-audit/page.js';
+import { renderAdminSettingsPage } from '../../modules/admin-settings/page.js';
+import { renderAnnouncementsPage } from '../../modules/announcements/page.js';
 import { renderErrorPage } from '../../modules/error/page.js';
 import { renderLoginPage } from '../../modules/login/page.js';
 import { renderProfilePage } from '../../modules/profile/page.js';
@@ -32,6 +40,7 @@ function activatePanel(panelKey) {
   if (currentOwnerRole !== ownerRole) {
     currentOwnerRole = ownerRole;
     closePanelDialogs(pageSlot);
+    destroyAllCharts();
     pageSlot.replaceChildren();
   }
 
@@ -152,7 +161,8 @@ async function routeTo(href, { replace = false, push = true } = {}) {
     return renderTaskFormPage(activatePanel('task-form'), Number(editMatch[1]));
   }
 
-  if (path === '/admin/monitor' || path === '/admin/export') {
+  if (path === '/admin/dashboard' || path === '/admin/monitor' || path === '/admin/export'
+    || path === '/admin/users' || path === '/admin/recap' || path === '/admin/audit' || path === '/admin/settings') {
     if (role !== 'admin') {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
@@ -160,9 +170,33 @@ async function routeTo(href, { replace = false, push = true } = {}) {
         body: 'Halaman ini hanya tersedia untuk akun pengurus.',
       });
     }
-    return path === '/admin/export'
-      ? renderAdminExportPage(activatePanel('admin-export'), url)
-      : renderAdminMonitorPage(activatePanel('admin-monitor'), url);
+    switch (path) {
+      case '/admin/export':
+        return renderAdminExportPage(activatePanel('admin-export'), url);
+      case '/admin/dashboard':
+        return renderAdminDashboardPage(activatePanel('admin-dashboard'), url);
+      case '/admin/users':
+        return renderAdminUsersPage(activatePanel('admin-users'), url);
+      case '/admin/recap':
+        return renderAdminRecapPage(activatePanel('admin-recap'), url);
+      case '/admin/audit':
+        return renderAdminAuditPage(activatePanel('admin-audit'), url);
+      case '/admin/settings':
+        return renderAdminSettingsPage(activatePanel('admin-settings'), url);
+      default:
+        return renderAdminMonitorPage(activatePanel('admin-monitor'), url);
+    }
+  }
+
+  if (path === '/announcements') {
+    if (role !== 'user') {
+      return renderErrorPage(activatePanel('error'), {
+        status: 403,
+        title: 'Akses Ditolak (403)',
+        body: 'Halaman ini hanya tersedia untuk akun anggota.',
+      });
+    }
+    return renderAnnouncementsPage(activatePanel('announcements'), url);
   }
 
   return renderErrorPage(activatePanel('error'), {
@@ -177,6 +211,7 @@ appState.navigator = (href, opts) => routeTo(href, { ...opts, push: true });
 initMaterialComponents();
 initThemeToggleDelegation();
 initShellActions();
+initPwa();
 initDevHotReload();
 
 document.addEventListener('click', (event) => {

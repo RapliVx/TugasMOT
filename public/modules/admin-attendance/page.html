@@ -23,7 +23,14 @@
             <a class="btn-link btn-link--tonal" href="/admin/export?report=attendance#import-heading" data-link>
                 <span class="material-symbols-outlined" aria-hidden="true">upload_file</span><span>Impor CSV Absensi</span>
             </a>
+            <a class="btn-link btn-link--tonal" href="/admin/recap" data-nav-href="/admin/recap">
+                <span class="material-symbols-outlined" aria-hidden="true">calendar_view_month</span><span>Rekap Bulanan</span>
+            </a>
         </div>
+        <label class="field-group search-field">
+            <span class="field-label">Cari anggota</span>
+            <input class="native-input" type="search" data-attendance-search placeholder="Nama atau username anggota" maxlength="100">
+        </label>
         <div class="active-filter-pills" data-attendance-active-filters hidden></div>
     </section>
     <div data-attendance-list class="task-list attendance-list" data-connected="grid" aria-live="polite"></div>

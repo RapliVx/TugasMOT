@@ -23,6 +23,43 @@
         <section class="status-strip" data-connected="row" aria-label="Ringkasan aktivitas akun" data-ref="activity-strip"></section>
     </section>
 
+    <section class="profile-section" aria-labelledby="profile-security-title">
+        <div class="profile-section-header">
+            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+            <h2 id="profile-security-title" class="profile-section-title">Keamanan</h2>
+        </div>
+
+        <div class="profile-session-row">
+            <div class="profile-session-row__text">
+                <span class="profile-session-row__title">Kata sandi</span>
+                <span class="profile-session-row__desc">Perbarui kata sandi dan akhiri sesi di perangkat lain.</span>
+            </div>
+            <div class="inline-post-form">
+                <m-button
+                    type="button"
+                    variant="tonal"
+                    id="open-password-dialog"
+                    icon='<span class="material-symbols-outlined" aria-hidden="true">password</span>'
+                >Ubah Kata Sandi</m-button>
+            </div>
+        </div>
+
+        <div class="profile-session-row" data-ref="install-row" hidden>
+            <div class="profile-session-row__text">
+                <span class="profile-session-row__title">Pasang aplikasi</span>
+                <span class="profile-session-row__desc">Tambahkan TugasMOT ke layar utama perangkat.</span>
+            </div>
+            <div class="inline-post-form">
+                <m-button
+                    type="button"
+                    variant="tonal"
+                    data-ref="install-btn"
+                    icon='<span class="material-symbols-outlined" aria-hidden="true">install_mobile</span>'
+                >Pasang Aplikasi</m-button>
+            </div>
+        </div>
+    </section>
+
     <section class="profile-section" aria-labelledby="profile-session-title">
         <div class="profile-section-header">
             <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
@@ -44,4 +81,24 @@
             </div>
         </div>
     </section>
+
+    <m-dialog id="password-dialog" headline="Ubah Kata Sandi" divider>
+        <div class="dialog-stack">
+            <form id="password-form" class="stack-form" novalidate>
+                <m-text-field variant="outlined" name="current_password" type="password" label="Kata sandi saat ini" autocomplete="current-password" required></m-text-field>
+                <m-text-field variant="outlined" name="new_password" type="password" label="Kata sandi baru" supporting-text="Minimal 8 karakter dan berbeda dari kata sandi saat ini." autocomplete="new-password" required></m-text-field>
+                <m-text-field variant="outlined" name="confirm_password" type="password" label="Konfirmasi kata sandi baru" autocomplete="new-password" required></m-text-field>
+                <div class="alert-banner alert-banner--error" data-password-error role="alert" hidden>
+                    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+                    <span data-password-error-text></span>
+                </div>
+                <div>
+                    <m-progress class="form-loading-bar" indeterminate hidden aria-label="Menyimpan kata sandi"></m-progress>
+                    <p class="form-loading-status" hidden>Menyimpan kata sandi...</p>
+                </div>
+            </form>
+        </div>
+        <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
+        <m-button slot="actions" type="button" variant="filled" data-submit-form="password-form">Simpan Kata Sandi</m-button>
+    </m-dialog>
 </div>

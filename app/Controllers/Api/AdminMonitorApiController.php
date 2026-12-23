@@ -48,6 +48,9 @@ class AdminMonitorApiController extends BaseApiController
         if ($filters['date_from'] !== null || $filters['date_to'] !== null) {
             $advancedCount++;
         }
+        if ($filters['search'] !== null) {
+            $advancedCount++;
+        }
 
         $exportQuery = $this->buildQueryString($filters);
 
@@ -74,6 +77,40 @@ class AdminMonitorApiController extends BaseApiController
             'advancedCount'      => $advancedCount,
             'exportQuery'        => $exportQuery,
         ]);
+    }
+
+    public function history(int $id): ResponseInterface
+    {
+        $taskModel = new TaskModel();
+        $task      = $taskModel->find($id);
+        if (! is_array($task)) {
+            return $this->jsonError('Tugas tidak ditemukan.', 404, ['code' => 'NOT_FOUND']);
+        }
+
+        $logModel = new TaskLogModel();
+        $history = array_map(static function (array $row): array {
+            $label = match ($row['action']) {
+                'created'  => 'Disetor',
+                'updated'  => 'Diperbarui anggota',
+                'approved' => 'Disetujui',
+                'revised'  => 'Diminta revisi',
+                'revision' => 'Diminta revisi',
+                default    => (string) $row['action'],
+            };
+            return [
+                'id'               => (int) $row['id'],
+                'action'           => (string) $row['action'],
+                'action_label'     => $label,
+                'actor_name'       => (string) ($row['actor_name'] ?? 'Sistem'),
+                'old_status'       => $row['old_status'],
+                'new_status'       => $row['new_status'],
+                'note'             => $row['note'],
+                'created_at'       => (string) $row['created_at'],
+                'created_at_label' => format_id_datetime((string) $row['created_at']),
+            ];
+        }, $logModel->historyForTask($id));
+
+        return $this->jsonOk(['history' => $history]);
     }
 
     public function verify(int $id): ResponseInterface
@@ -160,7 +197,7 @@ class AdminMonitorApiController extends BaseApiController
     }
 
     /**
-     * @return array{status: ?string, user_id: ?int, date_from: ?string, date_to: ?string}
+     * @return array{status: ?string, user_id: ?int, date_from: ?string, date_to: ?string, search: ?string}
      */
     private function parseFilters(): array
     {
@@ -180,11 +217,15 @@ class AdminMonitorApiController extends BaseApiController
             [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
         }
 
+        $rawSearch = trim((string) $this->request->getGet('search'));
+        $search    = $rawSearch !== '' ? mb_substr($rawSearch, 0, 100) : null;
+
         return [
             'status'    => $status,
             'user_id'   => $userId,
             'date_from' => $dateFrom,
             'date_to'   => $dateTo,
+            'search'    => $search,
         ];
     }
 
@@ -195,6 +236,7 @@ class AdminMonitorApiController extends BaseApiController
             'user_id'   => $filters['user_id'] ?? null,
             'date_from' => $filters['date_from'] ?? null,
             'date_to'   => $filters['date_to'] ?? null,
+            'search'    => $filters['search'] ?? null,
         ], static fn ($val): bool => $val !== null && $val !== '');
 
         return http_build_query($params);

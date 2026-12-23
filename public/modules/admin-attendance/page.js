@@ -27,6 +27,7 @@ async function mount(panel) {
   const filterBtn = panel.querySelector('[data-attendance-open-filter]');
   const exportLink = panel.querySelector('[data-attendance-export]');
   const activeWrap = panel.querySelector('[data-attendance-active-filters]');
+  const searchInput = panel.querySelector('[data-attendance-search]');
   const add = panel.querySelector('[data-attendance-add]');
   const history = bindHistory(panel, true);
   const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false };
@@ -81,8 +82,25 @@ async function mount(panel) {
     if (filters.type && filters.type !== 'all') params.set('type', filters.type);
     if (filters.date_from) params.set('date_from', filters.date_from);
     if (filters.date_to) params.set('date_to', filters.date_to);
+    if (filters.search) params.set('search', filters.search);
     return params;
   };
+  let searchTimer = null;
+  const applySearch = (value, push = false) => {
+    if (!state.data) return;
+    const next = { ...(state.data.filters || {}), search: value.trim() };
+    const qs = filterParams(next).toString();
+    const target = `/admin/attendance${qs ? `?${qs}` : ''}`;
+    if (target === currentPath()) return;
+    if (push) window.history.pushState({}, '', target);
+    else window.history.replaceState({}, '', target);
+    state.url = new URL(target, window.location.origin);
+    state.load();
+  };
+  searchInput.addEventListener('input', () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => applySearch(searchInput.value), 300);
+  });
   const currentPath = () => window.location.pathname + window.location.search;
   const applyFilters = (next, push = true) => {
     const qs = filterParams(next).toString();
@@ -143,17 +161,17 @@ async function mount(panel) {
   filterForm.addEventListener('submit', (event) => {
     event.preventDefault();
     filterDialog.close();
-    applyFilters({ ...(state.data?.filters || {}), ...readFilterDialog() });
+    applyFilters({ ...(state.data?.filters || {}), ...readFilterDialog(), search: state.data?.search || '' });
   });
   filterDialog.querySelector('[data-attendance-filter-reset]').addEventListener('click', () => {
     filterDialog.close();
-    applyFilters({ status: state.data?.filters?.status || 'all', user_id: '', type: 'all', date_from: '', date_to: '' });
+    applyFilters({ status: state.data?.filters?.status || 'all', user_id: '', type: 'all', date_from: '', date_to: '', search: state.data?.search || '' });
   });
   chipsEl.addEventListener('change', (event) => {
     if (!state.data) return;
     const raw = event.detail?.value ?? chipsEl.value;
     const status = Array.isArray(raw) ? raw[0] : raw;
-    applyFilters({ ...(state.data.filters || {}), status: status || 'all' });
+    applyFilters({ ...(state.data.filters || {}), status: status || 'all', search: state.data?.search || '' });
   });
   state.load = async () => {
     const request = ++state.generation;
@@ -178,6 +196,9 @@ async function mount(panel) {
       });
       const count = Number(data.advancedCount || 0);
       filterBtn.textContent = count > 0 ? `Filter Lanjutan (${count})` : 'Filter Lanjutan';
+      if (data.search !== undefined && document.activeElement !== searchInput) {
+        searchInput.value = data.search || '';
+      }
       activeWrap.replaceChildren();
       if (count > 0) {
         activeWrap.hidden = false;
@@ -185,6 +206,12 @@ async function mount(panel) {
           const pill = document.createElement('span');
           pill.className = 'active-filter-pill';
           pill.textContent = `Anggota: ${data.selectedMemberName}`;
+          activeWrap.append(pill);
+        }
+        if (data.search) {
+          const pill = document.createElement('span');
+          pill.className = 'active-filter-pill';
+          pill.textContent = `Cari: ${data.search}`;
           activeWrap.append(pill);
         }
         if (applied.type && applied.type !== 'all') {

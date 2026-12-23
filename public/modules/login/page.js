@@ -18,6 +18,32 @@ export async function renderLoginPage(panel, url) {
     const identifierField = form.querySelector('m-text-field[name="identifier"]');
     const passwordField = form.querySelector('m-text-field[name="password"]');
 
+    const applyBranding = async () => {
+      try {
+        const res = await fetch('/api/branding', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const data = await res.json();
+        const nameEl = panel.querySelector('[data-ref="brand-name"]');
+        const taglineEl = panel.querySelector('[data-ref="brand-tagline"]');
+        const institutionEl = panel.querySelector('[data-ref="brand-institution"]');
+        const markEl = panel.querySelector('.auth-brand__mark');
+        if (data.name && nameEl) nameEl.textContent = data.name;
+        if (data.tagline && taglineEl) taglineEl.textContent = data.tagline;
+        if (data.institution && institutionEl) {
+          institutionEl.textContent = data.institution;
+          institutionEl.hidden = false;
+        }
+        if (markEl && data.name) {
+          const parts = String(data.name).trim().split(/\s+/).filter(Boolean);
+          markEl.textContent = parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+        }
+        if (data.name) document.title = `Masuk | ${data.name}`;
+      } catch {
+        // Branding is optional; fall back to default copy.
+      }
+    };
+    applyBranding();
+
     const getFieldValue = (el) => {
       const inner = el?.shadowRoot?.querySelector('input');
       return String(inner?.value ?? el?.value ?? '');

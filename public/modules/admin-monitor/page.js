@@ -19,6 +19,7 @@ function buildMonitorUrl(filters) {
   if (filters.user_id) params.set('user_id', String(filters.user_id));
   if (filters.date_from) params.set('date_from', filters.date_from);
   if (filters.date_to) params.set('date_to', filters.date_to);
+  if (filters.search) params.set('search', filters.search);
   const qs = params.toString();
   return `/admin/monitor${qs ? `?${qs}` : ''}`;
 }
@@ -33,13 +34,14 @@ export async function renderAdminMonitorPage(panel, url) {
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
 
-    const [pageFrag, filterFrag, verifyFrag, deleteFrag] = await Promise.all([
+    const [pageFrag, filterFrag, verifyFrag, deleteFrag, historyFrag] = await Promise.all([
       renderTemplate('modules/admin-monitor/page.html'),
       renderTemplate('components/filter-dialog.html'),
       renderTemplate('components/verify-dialog.html'),
       renderTemplate('components/delete-dialog.html'),
+      renderTemplate('components/history-dialog.html'),
     ]);
-    panel.replaceChildren(pageFrag, filterFrag, verifyFrag, deleteFrag);
+    panel.replaceChildren(pageFrag, filterFrag, verifyFrag, deleteFrag, historyFrag);
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
@@ -53,8 +55,62 @@ export async function renderAdminMonitorPage(panel, url) {
     const exportLink = panel.querySelector('[data-ref="export-link"]');
     const pillsWrap = panel.querySelector('[data-ref="active-filter-pills"]');
     const tasksContent = panel.querySelector('[data-tasks-content]');
+    const searchInput = panel.querySelector('[data-monitor-search]');
+    const historyDialog = panel.querySelector('#history-dialog');
+    const historyContent = panel.querySelector('#history-content');
+    let historyGeneration = 0;
 
-    let currentFilters = { status: null, user_id: null, date_from: null, date_to: null };
+    const openHistory = async (taskId, title) => {
+      const generation = ++historyGeneration;
+      historyDialog.setAttribute('headline', title ? `Riwayat: ${title}` : 'Riwayat Perubahan Tugas');
+      historyContent.replaceChildren();
+      const loading = document.createElement('p');
+      loading.textContent = 'Memuat riwayat...';
+      historyContent.appendChild(loading);
+      historyDialog.show();
+      try {
+        const data = await apiRequest(`/api/admin/monitor/${taskId}/history`, { noCache: true, skipDedup: true });
+        if (generation !== historyGeneration) return;
+        historyContent.replaceChildren();
+        const items = data.history || [];
+        if (!items.length) {
+          const empty = document.createElement('p');
+          empty.textContent = 'Belum ada riwayat perubahan.';
+          historyContent.appendChild(empty);
+          return;
+        }
+        items.forEach((log) => {
+          const item = document.createElement('section');
+          item.className = 'attendance-history-entry';
+          const titleEl = document.createElement('h3');
+          titleEl.textContent = `${log.action_label} oleh ${log.actor_name}`;
+          const timeEl = document.createElement('p');
+          timeEl.textContent = log.created_at_label || '';
+          item.append(titleEl, timeEl);
+          if (log.old_status && log.new_status && log.old_status !== log.new_status) {
+            const statusEl = document.createElement('p');
+            statusEl.className = 'attendance-text';
+            statusEl.textContent = `Status: ${log.old_status} -> ${log.new_status}`;
+            item.appendChild(statusEl);
+          }
+          if (log.note) {
+            const noteEl = document.createElement('p');
+            noteEl.className = 'attendance-text';
+            noteEl.textContent = `Catatan: ${log.note}`;
+            item.appendChild(noteEl);
+          }
+          historyContent.appendChild(item);
+        });
+      } catch (error) {
+        if (generation === historyGeneration) {
+          historyContent.replaceChildren(Object.assign(document.createElement('p'), { textContent: error.message || 'Gagal memuat riwayat.' }));
+        }
+      }
+    };
+    historyDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => historyDialog.close?.()));
+    historyDialog.addEventListener('cancel', () => { historyGeneration++; });
+
+    let currentFilters = { status: null, user_id: null, date_from: null, date_to: null, search: null };
     let latestMembers = [];
     let openFilterDialog = null;
 
@@ -142,9 +198,15 @@ export async function renderAdminMonitorPage(panel, url) {
           pill.textContent = `Tanggal: ${currentFilters.date_from || 'Awal'} s/d ${currentFilters.date_to || 'Akhir'}`;
           pillsWrap.appendChild(pill);
         }
+        if (currentFilters.search) {
+          const pill = document.createElement('span');
+          pill.className = 'active-filter-pill';
+          pill.textContent = `Cari: ${currentFilters.search}`;
+          pillsWrap.appendChild(pill);
+        }
         const resetLink = document.createElement('a');
         resetLink.className = 'btn-link btn-link--text';
-        resetLink.setAttribute('href', buildMonitorUrl({ status: currentFilters.status, user_id: null, date_from: null, date_to: null }));
+        resetLink.setAttribute('href', buildMonitorUrl({ status: currentFilters.status, user_id: null, date_from: null, date_to: null, search: null }));
         resetLink.setAttribute('data-reset-advanced', '');
         resetLink.textContent = 'Reset Lanjutan';
         pillsWrap.appendChild(resetLink);
@@ -152,12 +214,12 @@ export async function renderAdminMonitorPage(panel, url) {
         pillsWrap.hidden = true;
       }
 
-      const hasAnyFilter = Boolean(currentFilters.status || currentFilters.user_id || currentFilters.date_from || currentFilters.date_to);
+      const hasAnyFilter = Boolean(currentFilters.status || currentFilters.user_id || currentFilters.date_from || currentFilters.date_to || currentFilters.search);
       const emptyConfig = hasAnyFilter
         ? {
             icon: 'inbox',
             title: 'Tidak ada tugas yang cocok dengan filter',
-            body: 'Ubah status, anggota, atau rentang tanggal untuk melihat laporan tugas lainnya.',
+            body: 'Ubah status, anggota, rentang tanggal, atau kata kunci pencarian untuk melihat laporan tugas lainnya.',
             actionHref: '/admin/monitor',
             actionLabel: 'Reset Semua Filter',
             actionVariant: 'outlined',
@@ -186,7 +248,7 @@ export async function renderAdminMonitorPage(panel, url) {
       const endpoint = `/api/admin/monitor${qs}`;
       let cached = forceRefresh ? null : getCachedResponse(endpoint);
 
-      if (!cached && !forceRefresh && filters.status && !filters.user_id && !filters.date_from && !filters.date_to) {
+      if (!cached && !forceRefresh && filters.status && !filters.user_id && !filters.date_from && !filters.date_to && !filters.search) {
         const fullCached = getCachedResponse('/api/admin/monitor');
         if (fullCached?.data) {
           cached = {
@@ -234,7 +296,15 @@ export async function renderAdminMonitorPage(panel, url) {
       const raw = event.detail?.value ?? chipsEl.value;
       const val = Array.isArray(raw) ? raw[0] : raw;
       const nextStatus = val && val !== 'all' ? val : null;
-      loadData({ ...currentFilters, status: nextStatus }, { push: true });
+      loadData({ ...currentFilters, status: nextStatus, search: searchInput.value.trim() || null }, { push: true });
+    });
+
+    let searchTimer = null;
+    searchInput.addEventListener('input', () => {
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(() => {
+        loadData({ ...currentFilters, search: searchInput.value.trim() || null }, { push: false });
+      }, 300);
     });
 
     panel.addEventListener('click', (event) => {
@@ -273,6 +343,12 @@ export async function renderAdminMonitorPage(panel, url) {
         return;
       }
 
+      const historyBtn = event.target.closest('[data-open-history]');
+      if (historyBtn) {
+        openHistory(historyBtn.getAttribute('data-task-id'), historyBtn.getAttribute('data-task-title'));
+        return;
+      }
+
       const delBtn = event.target.closest('[data-open-delete]');
       if (delBtn && openDeleteDialog) {
         openDeleteDialog(delBtn);
@@ -280,6 +356,7 @@ export async function renderAdminMonitorPage(panel, url) {
     });
 
     panel._refreshMonitor = (nextFilters) => loadData(nextFilters);
+    panel._openTaskHistory = openHistory;
   }
 
   await panel._refreshMonitor({
@@ -287,5 +364,6 @@ export async function renderAdminMonitorPage(panel, url) {
     user_id: url.searchParams.get('user_id') || null,
     date_from: url.searchParams.get('date_from') || null,
     date_to: url.searchParams.get('date_to') || null,
+    search: url.searchParams.get('search') || null,
   });
 }

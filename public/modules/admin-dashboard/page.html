@@ -1,0 +1,74 @@
+<div class="page-stack dashboard-page">
+    <div data-ref="intro-slot"></div>
+
+    <section class="kpi-grid" data-connected="grid" aria-label="Ringkasan operasional" data-ref="kpi-grid"></section>
+
+    <section class="dashboard-card" aria-labelledby="dashboard-task-trend-title">
+        <div class="dashboard-card__header">
+            <div>
+                <h2 id="dashboard-task-trend-title" class="dashboard-card__title">Tren Tugas 14 Hari</h2>
+                <p class="field-hint">Jumlah tugas selesai dan diverifikasi per hari.</p>
+            </div>
+        </div>
+        <div class="chart-wrap" data-ref="task-chart" aria-live="polite"></div>
+    </section>
+
+    <section class="dashboard-card" aria-labelledby="dashboard-attendance-title">
+        <div class="dashboard-card__header">
+            <div>
+                <h2 id="dashboard-attendance-title" class="dashboard-card__title">Absensi Hari Ini</h2>
+                <p class="field-hint" data-ref="attendance-hint"></p>
+            </div>
+        </div>
+        <section class="status-strip" data-connected="row" aria-label="Ringkasan absensi hari ini" data-ref="attendance-strip"></section>
+    </section>
+
+    <section class="dashboard-card" aria-labelledby="dashboard-attendance-trend-title">
+        <div class="dashboard-card__header">
+            <div>
+                <h2 id="dashboard-attendance-trend-title" class="dashboard-card__title">Kehadiran 7 Hari</h2>
+                <p class="field-hint">Masuk dan izin anggota aktif per hari.</p>
+            </div>
+        </div>
+        <div class="chart-wrap" data-ref="attendance-chart" aria-live="polite"></div>
+    </section>
+
+    <section class="dashboard-card" aria-labelledby="dashboard-menu-title">
+        <div class="dashboard-card__header">
+            <div>
+                <h2 id="dashboard-menu-title" class="dashboard-card__title">Menu Pengurus</h2>
+                <p class="field-hint">Akses cepat ke seluruh halaman pengelolaan.</p>
+            </div>
+        </div>
+        <nav class="quick-links" data-connected="grid" aria-label="Menu pengurus">
+            <a class="quick-link" href="/admin/monitor" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+                <span>Monitoring</span>
+            </a>
+            <a class="quick-link" href="/admin/attendance" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+                <span>Absensi</span>
+            </a>
+            <a class="quick-link" href="/admin/recap" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">calendar_view_month</span>
+                <span>Rekap</span>
+            </a>
+            <a class="quick-link" href="/admin/export" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                <span>Ekspor</span>
+            </a>
+            <a class="quick-link" href="/admin/users" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">group</span>
+                <span>Pengguna</span>
+            </a>
+            <a class="quick-link" href="/admin/audit" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">history</span>
+                <span>Audit</span>
+            </a>
+            <a class="quick-link" href="/admin/settings" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+                <span>Pengaturan</span>
+            </a>
+        </nav>
+    </section>
+</div>

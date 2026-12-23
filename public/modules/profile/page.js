@@ -1,6 +1,21 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
+import { canInstall, promptInstall } from '../../assets/js/core/pwa.js';
+import { setFlash } from '../../assets/js/core/state.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
-import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
+import { flushFlashMessages, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+
+function getFieldValue(el) {
+  const inner = el?.shadowRoot?.querySelector('input');
+  return String(inner?.value ?? el?.value ?? '');
+}
+
+function setFieldValue(el, value) {
+  if (!el) return;
+  el.value = value;
+  const inner = el.shadowRoot?.querySelector('input');
+  if (inner) inner.value = value;
+}
 
 export async function renderProfilePage(panel) {
   await renderShell({ pageTitle: 'Profil', activeNav: 'profile' });
@@ -9,12 +24,91 @@ export async function renderProfilePage(panel) {
     panel.dataset.mounted = '1';
     const frag = await renderTemplate('modules/profile/page.html');
     panel.replaceChildren(frag);
+    initExternalSubmitButtons(panel);
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
       'Profil Akun',
       'Identitas akun, ringkasan aktivitas, dan sesi login.'
     );
+
+    const passwordDialog = panel.querySelector('#password-dialog');
+    const passwordForm = panel.querySelector('#password-form');
+    const passwordError = panel.querySelector('[data-password-error]');
+    const passwordErrorText = panel.querySelector('[data-password-error-text]');
+    const openPasswordBtn = panel.querySelector('#open-password-dialog');
+    const installRow = panel.querySelector('[data-ref="install-row"]');
+    const installBtn = panel.querySelector('[data-ref="install-btn"]');
+    let saving = false;
+
+    const clearPasswordError = () => {
+      passwordError.hidden = true;
+      passwordErrorText.textContent = '';
+      ['current_password', 'new_password', 'confirm_password'].forEach((name) => {
+        passwordForm.querySelector(`m-text-field[name="${name}"]`)?.removeAttribute('error');
+      });
+    };
+
+    const showPasswordError = (text, fieldName = null) => {
+      passwordErrorText.textContent = text;
+      passwordError.hidden = false;
+      if (fieldName) passwordForm.querySelector(`m-text-field[name="${fieldName}"]`)?.setAttribute('error', '');
+    };
+
+    openPasswordBtn?.addEventListener('click', () => {
+      passwordForm.reset();
+      ['current_password', 'new_password', 'confirm_password'].forEach((name) => {
+        setFieldValue(passwordForm.querySelector(`m-text-field[name="${name}"]`), '');
+      });
+      clearPasswordError();
+      setFormLoading(passwordForm, false);
+      passwordDialog.show();
+    });
+
+    passwordDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+      btn.addEventListener('click', () => passwordDialog.close?.());
+    });
+
+    passwordForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (saving) return;
+      clearPasswordError();
+      const current = getFieldValue(passwordForm.querySelector('m-text-field[name="current_password"]'));
+      const next = getFieldValue(passwordForm.querySelector('m-text-field[name="new_password"]'));
+      const confirm = getFieldValue(passwordForm.querySelector('m-text-field[name="confirm_password"]'));
+      if (!current) return showPasswordError('Kata sandi saat ini wajib diisi.', 'current_password');
+      if (!next || next.length < 8) return showPasswordError('Kata sandi baru minimal 8 karakter.', 'new_password');
+      if (next !== confirm) return showPasswordError('Konfirmasi kata sandi tidak cocok.', 'confirm_password');
+
+      saving = true;
+      setFormLoading(passwordForm, true);
+      try {
+        const res = await apiRequest('/api/profile/password', {
+          method: 'POST',
+          body: { current_password: current, new_password: next, confirm_password: confirm },
+        });
+        passwordDialog.close();
+        setFlash('success', res.message || 'Kata sandi berhasil diperbarui.');
+        await flushFlashMessages();
+      } catch (error) {
+        const field = error.data?.errors ? Object.keys(error.data.errors)[0] : null;
+        const text = error.data?.errors ? Object.values(error.data.errors)[0] : (error.message || 'Gagal memperbarui kata sandi.');
+        showPasswordError(text, field);
+      } finally {
+        saving = false;
+        setFormLoading(passwordForm, false);
+      }
+    });
+
+    const syncInstallRow = () => {
+      if (installRow) installRow.hidden = !canInstall();
+    };
+    document.addEventListener('tugasmot:install-available', syncInstallRow);
+    syncInstallRow();
+    installBtn?.addEventListener('click', async () => {
+      await promptInstall();
+      syncInstallRow();
+    });
 
     panel._applyProfile = async (data) => {
       const user = data.user || {};

@@ -78,3 +78,14 @@ export function setMultilineText(el, text) {
     el.appendChild(document.createTextNode(line));
   });
 }
+
+export function formatIdDateTime(value) {
+  if (!value) return '-';
+  const [datePart, timePart] = String(value).split(' ');
+  const parts = String(datePart || '').split('-');
+  if (parts.length !== 3) return String(value);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const month = months[Number(parts[1]) - 1] || parts[1];
+  const time = timePart ? `, ${String(timePart).slice(0, 5)}` : '';
+  return `${Number(parts[2])} ${month} ${parts[0]}${time}`;
+}

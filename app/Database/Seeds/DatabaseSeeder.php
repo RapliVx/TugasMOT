@@ -37,29 +37,29 @@ class DatabaseSeeder extends Seeder
         ]);
         $adminId = (int) $this->db->insertID();
 
-        $usersTable->insert([
-            'name'          => 'Anggota Satu',
-            'username'      => 'anggota1',
-            'email'         => 'anggota1@tugasmot.local',
-            'password_hash' => password_hash('user123', PASSWORD_ARGON2ID),
-            'role'          => 'user',
-            'is_active'     => 1,
-            'created_at'    => $twoDays,
-            'updated_at'    => $twoDays,
-        ]);
-        $user1Id = (int) $this->db->insertID();
-
-        $usersTable->insert([
-            'name'          => 'Anggota Dua',
-            'username'      => 'anggota2',
-            'email'         => 'anggota2@tugasmot.local',
-            'password_hash' => password_hash('user123', PASSWORD_ARGON2ID),
-            'role'          => 'user',
-            'is_active'     => 1,
-            'created_at'    => $twoDays,
-            'updated_at'    => $twoDays,
-        ]);
-        $user2Id = (int) $this->db->insertID();
+        $memberSeeds = [
+            ['Rusdi', 'rusdi', 'rusdi@tugasmot.local'],
+            ['Fuad', 'fuad', 'fuad@tugasmot.local'],
+            ['Bima', 'bima', 'bima@tugasmot.local'],
+            ['Rifqy', 'rifqy', 'rifqy@tugasmot.local'],
+            ['Noval', 'noval', 'noval@tugasmot.local'],
+        ];
+        $memberIds = [];
+        foreach ($memberSeeds as [$name, $username, $email]) {
+            $usersTable->insert([
+                'name'          => $name,
+                'username'      => $username,
+                'email'         => $email,
+                'password_hash' => password_hash('user123', PASSWORD_ARGON2ID),
+                'role'          => 'user',
+                'is_active'     => 1,
+                'created_at'    => $twoDays,
+                'updated_at'    => $twoDays,
+            ]);
+            $memberIds[] = (int) $this->db->insertID();
+        }
+        $user1Id = $memberIds[0];
+        $user2Id = $memberIds[1];
 
         $uploadDir = WRITEPATH . 'uploads/tasks';
         if (! is_dir($uploadDir)) {

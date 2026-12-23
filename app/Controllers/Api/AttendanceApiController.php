@@ -22,13 +22,21 @@ class AttendanceApiController extends BaseApiController
             $db = Database::connect();
             if ($this->admin) {
                 $filters = AttendanceExport::filters($this->request->getGet());
+                $search = trim((string) $this->request->getGet('search'));
+                if (mb_strlen($search) > 100) {
+                    $search = mb_substr($search, 0, 100);
+                }
                 $members = $db->table('users u')->select('u.id, u.name, u.is_active')->where('u.role', 'user')
                     ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
                     ->orderBy('u.id')->get()->getResultArray();
                 $total = 0;
                 $roster = [];
                 $offset = ($page - 1) * 20;
+                $needle = $search !== '' ? mb_strtolower($search) : '';
                 foreach (AttendanceExport::records($filters) as $row) {
+                    if ($needle !== '' && ! str_contains(mb_strtolower((string) $row['member_name']), $needle) && ! str_contains(mb_strtolower((string) $row['username']), $needle)) {
+                        continue;
+                    }
                     if ($total >= $offset && count($roster) < 20) {
                         if ($row['missing']) {
                             $roster[] = ['id' => null, 'user_id' => $row['user_id'], 'member_name' => $row['member_name'], 'is_active' => $row['is_active'], 'attendance_date' => $row['attendance_date'], 'status_label' => 'Belum Absen', 'missing' => true];
@@ -51,9 +59,9 @@ class AttendanceApiController extends BaseApiController
                         }
                     }
                 }
-                $advancedCount = ($filters['user_id'] !== null ? 1 : 0) + ($filters['type'] !== 'all' ? 1 : 0) + (($filters['date_from'] !== $now->format('Y-m-d') || $filters['date_to'] !== $now->format('Y-m-d')) ? 1 : 0);
+                $advancedCount = ($filters['user_id'] !== null ? 1 : 0) + ($filters['type'] !== 'all' ? 1 : 0) + (($filters['date_from'] !== $now->format('Y-m-d') || $filters['date_to'] !== $now->format('Y-m-d')) ? 1 : 0) + ($search !== '' ? 1 : 0);
                 return ['roster' => $roster, 'members' => $members, 'filters' => $filters, 'selectedMemberName' => $selectedMemberName,
-                    'advancedCount' => $advancedCount, 'attendance_date' => $filters['date_from'], 'date_from' => $filters['date_from'], 'date_to' => $filters['date_to'],
+                    'search' => $search, 'advancedCount' => $advancedCount, 'attendance_date' => $filters['date_from'], 'date_from' => $filters['date_from'], 'date_to' => $filters['date_to'],
                     'server_date' => $now->format('Y-m-d'), 'server_now' => $now->format('Y-m-d H:i:s'), 'page' => $page, 'total' => $total, 'per_page' => 20];
             }
             $month = AttendanceRules::text($this->request->getGet('month') ?? $now->format('Y-m'));

@@ -42,4 +42,19 @@ class TaskLogModel extends Model
             'created_at' => date('Y-m-d H:i:s'),
         ]);
     }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function historyForTask(int $taskId): array
+    {
+        return $this->db->table($this->table . ' l')
+            ->select('l.id, l.action, l.old_status, l.new_status, l.note, l.created_at, u.name AS actor_name')
+            ->join('users u', 'u.id = l.actor_id', 'left')
+            ->where('l.task_id', $taskId)
+            ->orderBy('l.created_at', 'ASC')
+            ->orderBy('l.id', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
 }

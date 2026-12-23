@@ -59,13 +59,20 @@ final class AttendanceExport
     public static function records(array $filters): \Generator
     {
         $db = Database::connect();
+        $skipOffDays = (new \App\Models\SettingModel())->skipOffDaysEnabled();
+        $holidays = $skipOffDays ? (new \App\Models\HolidayModel())->mapForRange($filters['date_from'], $filters['date_to']) : [];
         $date = new DateTimeImmutable($filters['date_from']);
         while ($date->format('Y-m-d') <= $filters['date_to']) {
             $ymd = $date->format('Y-m-d');
+            $isOffDay = $skipOffDays && (((int) $date->format('N')) >= 6 || isset($holidays[$ymd]));
             $builder = $db->table('users u')->select('u.id AS member_id, u.username, u.name AS member_name, u.email, u.is_active, a.*, c.name AS creator_name, r.name AS reviewer_name')
                 ->join('attendances a', 'a.user_id = u.id AND a.attendance_date = ' . $db->escape($ymd), 'left')
                 ->join('users c', 'c.id = a.created_by', 'left')->join('users r', 'r.id = a.reviewed_by', 'left')
                 ->where('u.role', 'user')->groupStart()->where('u.is_active', 1)->orWhere('a.id IS NOT NULL', null, false)->groupEnd();
+            // When skipping off-days, members without a record are omitted entirely.
+            if ($isOffDay) {
+                $builder->where('a.id IS NOT NULL', null, false);
+            }
             if ($filters['user_id'] !== null) {
                 $builder->where('u.id', $filters['user_id']);
             }

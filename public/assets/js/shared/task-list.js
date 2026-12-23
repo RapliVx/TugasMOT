@@ -90,6 +90,15 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
       verifyBtn.textContent = 'Verifikasi';
       actions.appendChild(verifyBtn);
 
+      const historyBtn = document.createElement('m-button');
+      historyBtn.setAttribute('type', 'button');
+      historyBtn.setAttribute('variant', 'tonal');
+      historyBtn.setAttribute('data-open-history', '');
+      historyBtn.setAttribute('data-task-id', String(task.id));
+      historyBtn.setAttribute('data-task-title', task.title);
+      historyBtn.textContent = 'Riwayat';
+      actions.appendChild(historyBtn);
+
       const delBtn = document.createElement('m-button');
       delBtn.setAttribute('type', 'button');
       delBtn.setAttribute('variant', 'tonal');
@@ -99,7 +108,8 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
       delBtn.setAttribute('data-title', task.title);
       delBtn.textContent = 'Hapus';
       actions.appendChild(delBtn);
-    } else if (task.can_edit || task.can_delete) {
+    } else {
+      // Members always get a history action, even for final approved tasks.
       actions.hidden = false;
 
       if (task.can_edit) {
@@ -127,6 +137,17 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
         delBtn.setAttribute('data-title', task.title);
         delBtn.textContent = 'Hapus';
         actions.appendChild(delBtn);
+      }
+
+      if (mode === 'user') {
+        const historyBtn = document.createElement('m-button');
+        historyBtn.setAttribute('type', 'button');
+        historyBtn.setAttribute('variant', 'tonal');
+        historyBtn.setAttribute('data-open-user-history', '');
+        historyBtn.setAttribute('data-task-id', String(task.id));
+        historyBtn.setAttribute('data-task-title', task.title);
+        historyBtn.textContent = 'Riwayat';
+        actions.appendChild(historyBtn);
       }
     }
   })));

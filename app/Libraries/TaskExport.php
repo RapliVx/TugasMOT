@@ -16,6 +16,7 @@ final class TaskExport
         $member = AttendanceRules::text($query['user_id'] ?? '');
         $from = AttendanceRules::text($query['date_from'] ?? '');
         $to = AttendanceRules::text($query['date_to'] ?? '');
+        $search = AttendanceRules::text($query['search'] ?? '');
         if (! in_array($status, ['all', 'pending', 'approved', 'revision'], true)
             || ($member !== '' && ! preg_match('/^[1-9]\d{0,8}$/D', $member))) {
             throw new InvalidArgumentException('Filter ekspor tugas tidak valid.');
@@ -28,7 +29,7 @@ final class TaskExport
         if ($from !== '' && $to !== '' && $from > $to) {
             throw new InvalidArgumentException('Tanggal awal tidak boleh setelah tanggal akhir.');
         }
-        return ['status' => $status, 'user_id' => $member === '' ? null : (int) $member, 'date_from' => $from ?: null, 'date_to' => $to ?: null];
+        return ['status' => $status, 'user_id' => $member === '' ? null : (int) $member, 'date_from' => $from ?: null, 'date_to' => $to ?: null, 'search' => $search !== '' ? mb_substr($search, 0, 100) : null];
     }
 
     public static function rows(array $filters): \Generator
