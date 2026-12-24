@@ -121,24 +121,45 @@ final class AttendanceImport
         $type = trim((string) ($row['Jenis'] ?? ''));
         $status = trim((string) ($row['Status'] ?? ''));
         $typeCode = match (mb_strtolower($type)) {
-            'masuk', 'present' => 'present',
-            'izin', 'leave' => 'leave',
+            'masuk', 'hadir', 'present' => 'present',
+            'izin', 'sakit', 'cuti', 'leave' => 'leave',
             default => mb_strtolower($type),
         };
         $statusCode = match (mb_strtolower($status)) {
-            'menunggu konfirmasi', 'menunggu persetujuan', 'pending' => 'pending',
-            'hadir terkonfirmasi', 'izin disetujui', 'approved' => 'approved',
-            'izin ditolak', 'rejected' => 'rejected',
+            'menunggu', 'menunggu konfirmasi', 'menunggu persetujuan', 'pending' => 'pending',
+            'hadir terkonfirmasi', 'izin disetujui', 'izin terkonfirmasi', 'sakit terkonfirmasi', 'disetujui', 'terkonfirmasi', 'approved' => 'approved',
+            'izin ditolak', 'ditolak', 'rejected' => 'rejected',
             default => mb_strtolower($status),
         };
+        $checkIn = self::reportCell($row['Waktu Masuk (WIB)'] ?? '');
+        $reason = self::reportCell($row['Alasan'] ?? '');
+        $note = self::reportCell($row['Catatan Pengurus'] ?? '');
+        if ($typeCode === 'present' && $statusCode === 'rejected') {
+            $typeCode = 'leave';
+            $checkIn = '';
+        }
+        if ($typeCode === 'present' && $reason !== '') {
+            $note = $note === '' ? $reason : $note . "\n" . $reason;
+            $reason = '';
+        }
         return [
-            'username' => trim((string) ($row['Username'] ?? '')),
+            'username' => self::reportCell($row['Username'] ?? ''),
             'attendance_date' => trim((string) ($row['Tanggal'] ?? '')),
             'type' => $typeCode,
             'status' => $statusCode,
-            'check_in_at' => trim((string) ($row['Waktu Masuk (WIB)'] ?? '')),
-            'reason' => trim((string) ($row['Alasan'] ?? '')),
-            'admin_note' => trim((string) ($row['Catatan Pengurus'] ?? '')),
+            'check_in_at' => $checkIn,
+            'reason' => $reason,
+            'admin_note' => $note,
         ];
+    }
+
+    /** Undo CsvReport formula neutralization without altering ordinary values. */
+    private static function reportCell(mixed $value): string
+    {
+        $text = trim((string) ($value ?? ''));
+        if (preg_match("/^'([\s\x00-\x1F]*[=+\-@]|[\t\r\n])/u", $text) === 1) {
+            return ltrim(substr($text, 1));
+        }
+        return $text;
     }
 }

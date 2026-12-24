@@ -200,6 +200,41 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertSame('pending', $freshResult['rows'][0]['status']);
     }
 
+    public function testLegacyExportedReportLabelsRoundTripIntoEmptyDatabase(): void
+    {
+        $report = static function (array $values): array {
+            return array_map(static fn ($header) => $values[$header] ?? '', AttendanceExport::HEADERS);
+        };
+        $rows = [
+            $report(['Tanggal' => '2020-02-03', 'Username' => 'test2', 'Jenis' => 'Masuk', 'Status' => 'Hadir Terkonfirmasi', 'Waktu Masuk (WIB)' => '2020-02-03 08:00:00', 'Alasan' => 'Terjebak macet']),
+            $report(['Tanggal' => '2020-02-03', 'Username' => 'test3', 'Jenis' => 'Sakit', 'Status' => 'Sakit Terkonfirmasi', 'Alasan' => 'Demam']),
+            $report(['Tanggal' => '2020-02-04', 'Username' => 'test2', 'Jenis' => 'Masuk', 'Status' => 'Ditolak', 'Waktu Masuk (WIB)' => '2020-02-04 08:00:00', 'Alasan' => 'Terlambat', 'Catatan Pengurus' => 'Ditolak pengurus']),
+            $report(['Tanggal' => '2020-02-05', 'Username' => 'test3', 'Jenis' => 'Izin', 'Status' => 'Izin Terkonfirmasi', 'Alasan' => "'=SUM(A1)", 'Catatan Pengurus' => "'=1+1"]),
+        ];
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, "\xEF\xBB\xBF");
+        fputcsv($stream, AttendanceExport::HEADERS, ',', '"', '');
+        foreach ($rows as $row) {
+            fputcsv($stream, array_map(CsvReport::cell(...), $row), ',', '"', '');
+        }
+        rewind($stream);
+        $result = AttendanceImport::inspect((string) stream_get_contents($stream));
+        fclose($stream);
+        $this->assertTrue($result['valid']);
+        $this->assertCount(4, $result['rows']);
+        $this->assertSame('present', $result['rows'][0]['type']);
+        $this->assertSame('Terjebak macet', $result['rows'][0]['admin_note']);
+        $this->assertSame('', $result['rows'][0]['reason']);
+        $this->assertSame('leave', $result['rows'][1]['type']);
+        $this->assertSame('approved', $result['rows'][1]['status']);
+        $this->assertSame('leave', $result['rows'][2]['type']);
+        $this->assertSame('rejected', $result['rows'][2]['status']);
+        $this->assertSame('=SUM(A1)', $result['rows'][3]['reason']);
+        $this->assertSame('=1+1', $result['rows'][3]['admin_note']);
+        $this->assertSame(['imported' => 4], (new AttendanceModel())->importEntries($result['entries'], 1));
+        $this->assertSame(4, Database::connect()->table('attendances')->countAllResults());
+    }
+
     public function testCsvAcceptsMoreThan500RowsForMultiMonthImport(): void
     {
         $rows = [];
