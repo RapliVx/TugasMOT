@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Libraries\AttendanceExport;
-use App\Libraries\AttendanceImport;
 use App\Libraries\CsvReport;
 use CodeIgniter\HTTP\ResponseInterface;
 use InvalidArgumentException;
@@ -22,7 +21,7 @@ class AdminAttendanceController extends BaseController
 
     public function template(): ResponseInterface
     {
-        // Header-only template prevents example records from being imported accidentally.
-        return CsvReport::download($this->response, 'template-impor-absensi.csv', AttendanceImport::HEADERS, []);
+        // Header-only template matches the export report and prevents example records from being imported accidentally.
+        return CsvReport::download($this->response, 'template-impor-absensi.csv', AttendanceExport::HEADERS, []);
     }
 }

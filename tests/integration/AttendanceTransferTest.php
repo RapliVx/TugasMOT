@@ -151,6 +151,16 @@ final class AttendanceTransferTest extends CIUnitTestCase
         fwrite($stream, substr($body, 3));
         rewind($stream);
         $this->assertSame(AttendanceExport::HEADERS, fgetcsv($stream, null, ',', '"', ''));
+        $template = $this->login()->get('admin/attendance/import-template');
+        $template->assertStatus(200);
+        $templateBody = $template->response()->getBody();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $templateBody);
+        $templateStream = fopen('php://temp', 'w+');
+        fwrite($templateStream, substr($templateBody, 3));
+        rewind($templateStream);
+        $this->assertSame(AttendanceExport::HEADERS, fgetcsv($templateStream, null, ',', '"', ''));
+        $this->assertFalse(fgetcsv($templateStream, null, ',', '"', ''), 'Template is header-only');
+        fclose($templateStream);
         foreach ($json['preview'] as $row) {
             $this->assertSame(array_map(CsvReport::cell(...), $row), fgetcsv($stream, null, ',', '"', ''));
         }
@@ -233,6 +243,28 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertSame('=1+1', $result['rows'][3]['admin_note']);
         $this->assertSame(['imported' => 4], (new AttendanceModel())->importEntries($result['entries'], 1));
         $this->assertSame(4, Database::connect()->table('attendances')->countAllResults());
+    }
+
+    public function testCanonicalTemplateRowsAcceptExportLabelsAndOmittedTrailingCells(): void
+    {
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, "\xEF\xBB\xBF");
+        fputcsv($stream, AttendanceExport::HEADERS, ',', '"', '');
+        fputcsv($stream, ['2020-02-06', '', 'test2', 'Siswa Uji Satu', '', 'Ya', 'Masuk', 'Hadir Terkonfirmasi', '2020-02-06 07:30:00', '', 'Catatan impor'], ',', '"', '');
+        fputcsv($stream, ['2020-02-06', '', 'test3', 'Siswa Uji Dua', '', 'Ya', 'Izin', 'Izin Disetujui', '', 'Kunjungan dokter', ''], ',', '"', '');
+        rewind($stream);
+        $result = AttendanceImport::inspect((string) stream_get_contents($stream));
+        fclose($stream);
+        $this->assertTrue($result['valid']);
+        $this->assertCount(2, $result['rows']);
+        $this->assertSame('present', $result['rows'][0]['type']);
+        $this->assertSame('approved', $result['rows'][0]['status']);
+        $this->assertSame('2020-02-06 07:30:00', $result['rows'][0]['check_in_at']);
+        $this->assertSame('Catatan impor', $result['rows'][0]['admin_note']);
+        $this->assertSame('leave', $result['rows'][1]['type']);
+        $this->assertSame('approved', $result['rows'][1]['status']);
+        $this->assertSame('Kunjungan dokter', $result['rows'][1]['reason']);
+        $this->assertSame(['imported' => 2], (new AttendanceModel())->importEntries($result['entries'], 1));
     }
 
     public function testCsvAcceptsMoreThan500RowsForMultiMonthImport(): void

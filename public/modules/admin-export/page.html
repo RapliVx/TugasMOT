@@ -32,12 +32,12 @@
         <details class="export-instructions">
             <summary>Panduan pengisian CSV</summary>
             <ul>
-                <li>Gunakan template UTF-8, pemisah koma, maksimal 1 MiB tanpa batas jumlah baris.</li>
-                <li>Kolom: <code>username,attendance_date,type,status,check_in_at,reason,admin_note</code>.</li>
-                <li>Username harus milik anggota aktif. Tanggal memakai <code>YYYY-MM-DD</code>, tidak boleh di masa depan.</li>
-                <li>Jenis: <code>present</code> (masuk) atau <code>leave</code> (izin). Status: <code>pending</code>, <code>approved</code>, atau <code>rejected</code>. Masuk tidak dapat ditolak.</li>
-                <li>Masuk wajib mengisi waktu <code>YYYY-MM-DD HH:mm:ss</code> dalam WIB sesuai tanggal absensi. Izin wajib mengisi alasan; penolakan wajib disertai catatan pengurus.</li>
-                <li>Satu baris per anggota/tanggal. Seluruh baris harus valid sebelum disimpan bersama audit pengurus yang mengimpor.</li>
+                <li>Template dan laporan ekspor memakai header 18 kolom yang sama: <code>Tanggal,ID Anggota,Username,Nama Anggota,Email Anggota,Anggota Aktif,Jenis,Status,Waktu Masuk (WIB),Alasan,Catatan Pengurus,ID Absensi,Dicatat Oleh,Waktu Pencatatan (WIB),Diperiksa Oleh,Waktu Pemeriksaan (WIB),Versi,Diperbarui (WIB)</code>.</li>
+                <li>Gunakan UTF-8, pemisah koma, maksimal 1 MiB tanpa batas jumlah baris. Baris dengan status <code>Belum Absen</code> dilewati.</li>
+                <li>Saat impor, kolom yang dibaca adalah Tanggal, Username, Jenis, Status, Waktu Masuk (WIB), Alasan, dan Catatan Pengurus. Kolom identitas dan riwayat lain hanya informasi laporan dan diabaikan.</li>
+                <li>Username harus milik anggota aktif. Tanggal memakai <code>YYYY-MM-DD</code> dan tidak boleh di masa depan. Jenis: Masuk atau Izin; status mengikuti label ekspor atau <code>pending</code>, <code>approved</code>, <code>rejected</code>. Masuk tidak dapat ditolak.</li>
+                <li>Masuk wajib mengisi Waktu Masuk <code>YYYY-MM-DD HH:mm:ss</code> WIB sesuai tanggal absensi; Alasan pada baris Masuk dipindahkan ke Catatan Pengurus. Izin wajib mengisi Alasan, dan penolakan wajib disertai Catatan Pengurus.</li>
+                <li>Satu baris per anggota/tanggal. Data yang sudah ada tidak ditimpa dan seluruh baris harus valid sebelum disimpan bersama audit pengurus. Format lama 7 kolom kode (<code>username,attendance_date,type,status,check_in_at,reason,admin_note</code>) tetap diterima.</li>
             </ul>
         </details>
         <a class="btn-link btn-link--text" href="/admin/attendance/import-template"><span class="material-symbols-outlined" aria-hidden="true">file_download</span><span>Unduh Template CSV</span></a>

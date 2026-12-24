@@ -239,35 +239,35 @@ CSV tugas berisi 17 kolom: ID tugas, identitas anggota, judul, deskripsi, status
 | `status` | `all`, `missing`, `pending`, `approved`, `rejected` | Default `all` |
 | `type` | `all`, `present`, `leave` | Default `all` |
 
-CSV absensi berisi 18 kolom, termasuk tanggal, identitas dan status aktif anggota, jenis, status, waktu masuk WIB, alasan, catatan serta riwayat pencatatan/pemeriksaan, ID catatan, versi, dan waktu pembaruan. Anggota aktif yang belum memiliki catatan pada tanggal dalam rentang mendapat baris placeholder **Belum Absen**. Anggota nonaktif hanya muncul pada tanggal yang memiliki catatan. Tanggal masa depan dan rentang lebih dari 366 hari menghasilkan HTTP `422`.
+CSV absensi berisi 18 kolom: `Tanggal,ID Anggota,Username,Nama Anggota,Email Anggota,Anggota Aktif,Jenis,Status,Waktu Masuk (WIB),Alasan,Catatan Pengurus,ID Absensi,Dicatat Oleh,Waktu Pencatatan (WIB),Diperiksa Oleh,Waktu Pemeriksaan (WIB),Versi,Diperbarui (WIB)`. Header yang sama dipakai oleh laporan ekspor dan template impor. Anggota aktif yang belum memiliki catatan pada tanggal dalam rentang mendapat baris placeholder **Belum Absen**. Anggota nonaktif hanya muncul pada tanggal yang memiliki catatan. Tanggal masa depan dan rentang lebih dari 366 hari menghasilkan HTTP `422`.
 
 ### Format file
 
 Ekspor memakai UTF-8 BOM, pengutipan CSV standar, dan netralisasi nilai yang berpotensi menjadi formula spreadsheet. CSV laporan tugas maupun absensi tidak menyertakan kata sandi, token sesi, atau path penyimpanan privat.
 
-CSV laporan **bukan** format impor. Impor absensi memakai template terpisah yang dapat diunduh dengan **Unduh Template CSV** dari `/admin/export` atau endpoint `/admin/attendance/import-template`.
+Laporan ekspor dan template impor memakai kontrak CSV yang sama. Template header-only dapat diunduh dengan **Unduh Template CSV** dari `/admin/export` atau endpoint `/admin/attendance/import-template`. Laporan ekspor dapat diedit lalu diimpor kembali sebagai catatan baru; baris **Belum Absen** dilewati dan data yang sudah ada tetap ditolak agar tidak tertimpa.
 
-Header template:
+Header template dan ekspor (18 kolom):
 
 ```csv
-username,attendance_date,type,status,check_in_at,reason,admin_note
+Tanggal,ID Anggota,Username,Nama Anggota,Email Anggota,Anggota Aktif,Jenis,Status,Waktu Masuk (WIB),Alasan,Catatan Pengurus,ID Absensi,Dicatat Oleh,Waktu Pencatatan (WIB),Diperiksa Oleh,Waktu Pemeriksaan (WIB),Versi,Diperbarui (WIB)
 ```
 
-Gunakan urutan kolom di atas. Parser mengenali nama header, jadi kolom yang sama dalam urutan berbeda masih diterima, tetapi nama header wajib sama persis tanpa kolom tambahan atau duplikat.
+Parser mengenali nama header, jadi urutan berbeda masih diterima selama nama header sama persis tanpa kolom tambahan atau duplikat. Baris dengan header kanonik boleh menghilangkan sel kosong di bagian akhir. Saat impor hanya kolom `Tanggal`, `Username`, `Jenis`, `Status`, `Waktu Masuk (WIB)`, `Alasan`, dan `Catatan Pengurus` yang dibaca; kolom identitas dan riwayat lain diabaikan. Header lama 7 kolom kode (`username,attendance_date,type,status,check_in_at,reason,admin_note`) tetap didukung untuk kompatibilitas.
 
 | Aturan | Nilai |
 | --- | --- |
 | Encoding dan ekstensi | UTF-8 valid, ekstensi `.csv` |
 | Ukuran maksimal | 1 MiB |
-| Jumlah data maksimal | Tidak dibatasi jumlah baris; baris kosong dilewati |
+| Jumlah data maksimal | Tidak dibatasi jumlah baris; baris kosong dan placeholder `Belum Absen` dilewati |
 | Pemisah kolom | Koma atau titik koma; nilai berkutip dapat berisi baris baru |
-| `username` | Username anggota aktif yang sudah ada |
-| `attendance_date` | `YYYY-MM-DD`, tidak boleh masa depan |
-| `type` | `present` atau `leave` |
-| `status` | `pending`, `approved`, atau `rejected` sesuai jenis |
-| `check_in_at` | Untuk `present`: format yang disarankan `YYYY-MM-DD HH:mm:ss` WIB, tanggal harus cocok dan waktu tidak melewati sekarang. Untuk `leave` harus kosong |
-| `reason` | Wajib untuk `leave` dan harus kosong untuk `present`; maksimal 2000 karakter |
-| `admin_note` | Opsional sesuai jenis dan status, wajib untuk penolakan izin atau koreksi, maksimal 2000 karakter; impor membuat catatan baru sehingga mengikuti aturan entri baru |
+| `Username` | Username anggota aktif yang sudah ada |
+| `Tanggal` | `YYYY-MM-DD`, tidak boleh masa depan |
+| `Jenis` | Label `Masuk` atau `Izin` (kode `present` atau `leave` juga diterima) |
+| `Status` | Label ekspor seperti `Hadir Terkonfirmasi`, `Izin Disetujui`, `Izin Ditolak`, atau kode `pending`, `approved`, `rejected` sesuai jenis |
+| `Waktu Masuk (WIB)` | Untuk `Masuk`: format yang disarankan `YYYY-MM-DD HH:mm:ss` WIB, tanggal harus cocok dan waktu tidak melewati sekarang. Untuk `Izin` harus kosong |
+| `Alasan` | Wajib untuk `Izin`; pada baris `Masuk` dipindahkan ke `Catatan Pengurus`; maksimal 2000 karakter |
+| `Catatan Pengurus` | Opsional sesuai jenis dan status, wajib untuk penolakan izin atau koreksi, maksimal 2000 karakter; impor membuat catatan baru sehingga mengikuti aturan entri baru |
 
 Validasi memakai aturan domain `AttendanceRules::normalize` yang sama dengan entri manual, ditambah pemeriksaan nilai yang saling bertentangan. Duplikasi dalam file atau antara file dan database ditolak. Impor hanya menambah catatan baru dan tidak pernah menimpa atau melakukan upsert.
 
@@ -615,7 +615,7 @@ Perangkat mobile memakai app shell 480px dan bottom bar. Perangkat yang terdetek
 
 ### Unggahan ditolak
 
-PHP image mengizinkan unggahan 8 MiB dan total body 10 MiB, tetapi batas domain tetap lebih kecil: satu lampiran tugas maksimal 5 MiB dengan tipe yang diizinkan, sedangkan CSV impor maksimal 1 MiB, tanpa batas jumlah baris, serta ekstensi `.csv`. CSV laporan ekspor tidak dapat diimpor langsung. Periksa ukuran, tipe MIME nyata, ekstensi, header template, dan pesan validasi per baris.
+PHP image mengizinkan unggahan 8 MiB dan total body 10 MiB, tetapi batas domain tetap lebih kecil: satu lampiran tugas maksimal 5 MiB dengan tipe yang diizinkan, sedangkan CSV impor maksimal 1 MiB, tanpa batas jumlah baris, serta ekstensi `.csv`. Laporan ekspor dan template impor memakai header yang sama sehingga laporan dapat diimpor kembali tanpa menimpa data lama. Periksa ukuran, tipe MIME nyata, ekstensi, header CSV, dan pesan validasi per baris.
 
 ## Kontribusi
 

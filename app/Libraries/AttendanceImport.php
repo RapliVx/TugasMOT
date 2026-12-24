@@ -27,8 +27,9 @@ final class AttendanceImport
             $isTemplate = is_array($headers) && self::hasHeaderSet($headers, self::HEADERS);
             $isReport = is_array($headers) && self::hasHeaderSet($headers, AttendanceExport::HEADERS);
             if (! $isTemplate && ! $isReport) {
-                throw new InvalidArgumentException('Header CSV harus memuat tepat: ' . implode(',', self::HEADERS) . '. Gunakan template impor, bukan laporan ekspor.');
+                throw new InvalidArgumentException('Header CSV harus sama dengan template atau laporan ekspor absensi: ' . implode(',', AttendanceExport::HEADERS) . '. Format lama 7 kolom (' . implode(',', self::HEADERS) . ') masih diterima.');
             }
+            $canonicalReport = $isReport && $headers === AttendanceExport::HEADERS;
             $db = Database::connect();
             $seen = [];
             $rows = [];
@@ -44,12 +45,16 @@ final class AttendanceImport
                 $record = substr($content, $start, $length);
                 $currentLine = $line;
                 $line += max(1, preg_match_all('/\r\n|\r|\n/', $record));
-                if ($cells === [null]) {
+                if ($cells === [null] || array_filter($cells, static fn ($value): bool => trim((string) $value) !== '') === []) {
                     continue;
                 }
                 $errors = [];
                 $data = array_fill_keys(self::HEADERS, '');
                 $raw = null;
+                if ($canonicalReport && count($cells) < count($headers)) {
+                    // Spreadsheet apps omit trailing empty cells; the canonical template order keeps columns aligned.
+                    $cells = array_pad($cells, count($headers), '');
+                }
                 if (count($cells) !== count($headers)) {
                     $errors[] = 'Jumlah kolom tidak sesuai header.';
                 } else {
