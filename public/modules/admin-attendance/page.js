@@ -34,19 +34,34 @@ async function mount(panel) {
   const selectAll = panel.querySelector('[data-attendance-select-all]');
   const history = bindHistory(panel, true);
   const MAX_BATCH_SIGN = 50;
-  const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false, signable: [] };
+  const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false, signable: [], selected: new Set() };
+  const selectedEntries = () => state.signable.filter((entry) => state.selected.has(String(entry.id)));
   const syncSelection = () => {
-    const count = state.signable.length;
-    const visible = count > 0 && isSupervisor();
+    const signable = state.signable.length;
+    const selected = selectedEntries();
+    const count = selected.length;
+    const visible = signable > 0 && isSupervisor();
     signToolbar.hidden = !visible;
-    signSelected.hidden = !visible;
-    signSelected.disabled = !visible || state.sending;
+    signSelected.hidden = !(count > 0 && isSupervisor());
+    signSelected.disabled = !(count > 0) || state.sending;
     signSelected.textContent = count > 1 ? `Paraf semua (${count})` : 'Paraf';
-    selectAll.checked = false;
+    selectAll.checked = signable > 0 && count === signable;
+    selectAll.indeterminate = count > 0 && count < signable;
     selectAll.disabled = !visible || state.sending;
-    selectedCount.textContent = count > MAX_BATCH_SIGN
-      ? `${count} absensi dapat diparaf. Satu batch dibatasi ${MAX_BATCH_SIGN} catatan; persempit filter terlebih dahulu.`
-      : `${count} absensi siap diparaf.`;
+    selectedCount.textContent = signable > MAX_BATCH_SIGN
+      ? `${signable} absensi dapat diparaf. Satu batch dibatasi ${MAX_BATCH_SIGN} catatan; persempit filter terlebih dahulu.`
+      : `${count} dipilih dari ${signable} absensi siap diparaf.`;
+  };
+  const setSelected = (id, checked) => {
+    const key = String(id);
+    if (checked) state.selected.add(key);
+    else state.selected.delete(key);
+    syncSelection();
+  };
+  const toggleAll = (checked) => {
+    state.selected = new Set(checked ? state.signable.map((entry) => String(entry.id)) : []);
+    panel.querySelectorAll('[data-attendance-select]').forEach((box) => { box.checked = checked; });
+    syncSelection();
   };
   const signEntry = (entry) => {
     openAttendanceSignature(entry, {
@@ -59,18 +74,20 @@ async function mount(panel) {
   };
   const signAll = () => {
     if (state.sending) return;
-    const entries = state.signable.slice(0, MAX_BATCH_SIGN).map((entry) => ({
+    const chosen = selectedEntries();
+    const entries = chosen.slice(0, MAX_BATCH_SIGN).map((entry) => ({
       id: entry.id, version: entry.version, member_name: entry.member_name, attendance_date: entry.attendance_date,
     }));
     if (!entries.length) return;
-    if (state.signable.length > MAX_BATCH_SIGN) {
+    if (chosen.length > MAX_BATCH_SIGN) {
       message.textContent = `Maksimal ${MAX_BATCH_SIGN} absensi diparaf sekaligus. Persempit filter untuk memilih sisanya.`;
       message.setAttribute('role', 'alert');
       message.className = 'alert-banner alert-banner--error';
     }
-    selectAll.checked = false;
     openAttendanceSignature(entries, {
       onSaved: async (response) => {
+        const signed = new Set((response.signed || []).map((item) => String(typeof item === 'object' ? item.id : item)));
+        for (const id of signed) state.selected.delete(id);
         const data = await state.load();
         if (!response.failed?.length) {
           setFlash('success', response.message || 'Absensi ditandatangani.');
@@ -81,7 +98,7 @@ async function mount(panel) {
     });
   };
   signSelected.addEventListener('click', signAll);
-  selectAll.addEventListener('change', () => { if (selectAll.checked) signAll(); });
+  selectAll.addEventListener('change', (event) => toggleAll(Boolean(event.detail?.checked ?? selectAll.checked)));
   add.disabled = true;
   const edit = setupAttendanceEditor(panel, {
     getData: () => state.data ? { ...state.data, attendance_date: state.data.server_date } : null,
@@ -181,6 +198,8 @@ async function mount(panel) {
       const canManage = isSupervisor();
       add.hidden = !canManage;
       state.signable = data.roster.filter((entry) => entry.id && canSignAttendance(entry));
+      const signableIds = new Set(state.signable.map((entry) => String(entry.id)));
+      state.selected = new Set([...state.selected].filter((id) => signableIds.has(id)));
       syncSelection();
       list.replaceChildren(...data.roster.map((entry) => attendanceCard({ ...entry, attendance_date: entry.attendance_date || data.attendance_date }, {
         history,
@@ -188,6 +207,13 @@ async function mount(panel) {
           edit: (item) => { if (!state.sending) edit(item); },
           decision: decide,
           sign: { canSign: canSignAttendance, onSign: signEntry },
+          ...(canSignAttendance(entry) ? {
+            select: {
+              checked: state.selected.has(String(entry.id)),
+              disabled: state.sending,
+              onChange: (checked) => setSelected(entry.id, checked),
+            },
+          } : {}),
         } : {}),
       })));
       syncSelection();

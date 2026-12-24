@@ -76,10 +76,9 @@ function openSignatureDialog(initialEntries, onSaved) {
   clear.setAttribute('type', 'button');
   clear.setAttribute('variant', 'text');
   clear.addEventListener('click', () => { if (!busy) { resetCanvas(); ink = false; } });
-  const acknowledgement = node('label', '', 'attendance-confirm');
-  const checkbox = node('input');
-  checkbox.type = 'checkbox';
-  acknowledgement.append(checkbox, node('span', batch ? 'Saya telah memeriksa absensi yang dapat diparaf dan mengesahkan paraf pada catatan yang masih sah.' : 'Saya telah memeriksa dan mengesahkan absensi pada tanggal ini.'));
+  const acknowledgement = node('m-checkbox', '', 'attendance-confirm');
+  acknowledgement.setAttribute('label', batch ? 'Saya telah memeriksa absensi yang dapat diparaf dan mengesahkan paraf pada catatan yang masih sah.' : 'Saya telah memeriksa dan mengesahkan absensi pada tanggal ini.');
+  const checkbox = acknowledgement;
   const error = node('p', '', 'field-error');
   error.setAttribute('role', 'alert');
   error.hidden = true;

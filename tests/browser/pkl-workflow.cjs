@@ -57,7 +57,7 @@ const assert = require('node:assert/strict');
     await page.mouse.move(bounds.x + bounds.width * .3, bounds.y + bounds.height * .2, { steps: 12 });
     await page.mouse.move(bounds.x + bounds.width * .6, bounds.y + bounds.height * .7, { steps: 12 });
     await page.mouse.up();
-    await dialog.locator('input[type="checkbox"]').check();
+    await dialog.locator('m-checkbox.attendance-confirm').click();
     await dialog.getByRole('button', { name: 'Sahkan dan tanda tangani', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
     await page.locator('[data-journal-attendance] img').waitFor();
@@ -89,12 +89,18 @@ const assert = require('node:assert/strict');
     const selectAll = page.locator('[data-attendance-select-all]');
     await selectAll.waitFor();
     assert.equal(await page.locator('.attendance-card').count(), 2);
-    assert.equal((await page.locator('[data-attendance-sign-selected]').innerText()).trim(), 'Paraf semua (2)');
+    assert.equal(await page.locator('[data-attendance-sign-selected]').isVisible(), false, 'Batch action waits for selection');
+    await page.locator('[data-attendance-select]').first().click();
+    assert.equal(await page.locator('[data-attendance-sign-selected]').isVisible(), true);
+    assert.equal((await page.locator('[data-attendance-sign-selected]').innerText()).trim(), 'Paraf');
     await selectAll.click();
+    assert.equal(await page.locator('[data-attendance-select]').evaluateAll((boxes) => boxes.every((box) => box.checked)), true, 'Material checkboxes select every signable card');
+    assert.equal((await page.locator('[data-attendance-sign-selected]').innerText()).trim(), 'Paraf semua (2)');
+    await page.locator('[data-attendance-sign-selected]').click();
     const batchDialog = page.locator('[data-attendance-signature="batch"][open]');
     await batchDialog.waitFor();
     await draw(batchDialog);
-    await batchDialog.locator('input[type="checkbox"]').check();
+    await batchDialog.locator('m-checkbox.attendance-confirm').click();
     await api(`/api/admin/attendance/${second.id}`, { method: 'POST', body: {
       attendance_date: '2011-02-09', type: 'present', status: 'pending', check_in_at: '2011-02-09T08:00',
       version: 1, admin_note: 'Batch dua diubah',
@@ -104,9 +110,9 @@ const assert = require('node:assert/strict');
     assert.match(await batchDialog.locator('[role="alert"]').innerText(), /1 absensi ditandatangani, 1 dilewati.*1 absensi tersisa/);
     await page.locator('[data-attendance-sign-selected]').waitFor();
     assert.equal((await page.locator('[data-attendance-sign-selected]').innerText()).trim(), 'Paraf');
-    assert.equal(await selectAll.isChecked(), false, 'Selection resets after partial batch');
+    assert.equal(await selectAll.evaluate((box) => box.checked), true, 'Only the remaining signable item stays selected after partial batch');
     await draw(batchDialog);
-    await batchDialog.locator('input[type="checkbox"]').check();
+    await batchDialog.locator('m-checkbox.attendance-confirm').click();
     await batchDialog.getByRole('button', { name: 'Paraf 1 tersisa', exact: true }).click();
     await batchDialog.waitFor({ state: 'detached' });
     const roster = (await api(`/api/admin/attendance?date_from=2011-02-08&date_to=2011-02-09&user_id=${student.id}`)).roster;
@@ -121,11 +127,12 @@ const assert = require('node:assert/strict');
     const staleTwo = (await api('/api/admin/attendance', { method: 'POST', body: { user_id: student.id, attendance_date: '2011-02-11', type: 'present', status: 'pending', check_in_at: '2011-02-11T08:00', admin_note: 'Stale dua' } })).attendance;
     await page.goto(`${base}/admin/attendance?date_from=2011-02-10&date_to=2011-02-11&user_id=${student.id}`);
     await page.locator('[data-attendance-select-all]').waitFor();
+    await page.locator('[data-attendance-select-all]').click();
     await page.locator('[data-attendance-sign-selected]').click();
     const failDialog = page.locator('[data-attendance-signature="batch"][open]');
     await failDialog.waitFor();
     await draw(failDialog);
-    await failDialog.locator('input[type="checkbox"]').check();
+    await failDialog.locator('m-checkbox.attendance-confirm').click();
     for (const [entry, date, note] of [[staleOne, '2011-02-10', 'Stale satu diubah'], [staleTwo, '2011-02-11', 'Stale dua diubah']]) {
       await api(`/api/admin/attendance/${entry.id}`, { method: 'POST', body: {
         attendance_date: date, type: 'present', status: 'pending', check_in_at: `${date}T08:00`, version: 1, admin_note: note,
@@ -137,7 +144,7 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('#flash-slot > *').count(), 0, 'Total batch failure shows no success flash');
     assert.equal(await failDialog.getByRole('button', { name: 'Paraf 2 tersisa', exact: true }).count(), 1, 'Retry count reflects all failed items');
     await draw(failDialog);
-    await failDialog.locator('input[type="checkbox"]').check();
+    await failDialog.locator('m-checkbox.attendance-confirm').click();
     await failDialog.getByRole('button', { name: 'Paraf 2 tersisa', exact: true }).click();
     await failDialog.waitFor({ state: 'detached' });
     await page.locator('#flash-slot .alert-banner--success').waitFor();

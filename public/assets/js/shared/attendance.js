@@ -44,7 +44,7 @@ export function canSignAttendance(entry) {
     && (entry.status === 'approved' || (entry.type === 'present' && entry.status === 'pending')));
 }
 
-export function attendanceCard(entry, { history, edit, decision, sign } = {}) {
+export function attendanceCard(entry, { history, edit, decision, select, sign } = {}) {
   const card = node('m-card', '', 'task-card attendance-card');
   card.setAttribute('variant', 'filled');
   card.setAttribute('full-width', '');
@@ -101,6 +101,15 @@ export function attendanceCard(entry, { history, edit, decision, sign } = {}) {
       reject.className = 'card-action-group__danger';
       decisions.append(action('Setujui Izin', () => decision(entry, 'approved')), reject);
       body.append(decisions);
+    }
+    if (select) {
+      const chooser = node('m-checkbox', '', 'attendance-confirm attendance-card-select');
+      chooser.setAttribute('label', 'Pilih untuk paraf');
+      chooser.dataset.attendanceSelect = String(entry.id);
+      chooser.checked = Boolean(select.checked);
+      chooser.disabled = Boolean(select.disabled);
+      chooser.addEventListener('change', (event) => select.onChange(Boolean(event.detail?.checked ?? chooser.checked)));
+      body.append(chooser);
     }
     if (sign && canSignAttendance(entry)) {
       const button = action('Paraf', () => sign.onSign(entry), 'filled');

@@ -157,12 +157,8 @@ html[data-device="desktop"] .attendance-today {
 }
 
 .attendance-confirm {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   min-height: 44px;
   font-size: 0.875rem;
-  cursor: pointer;
 }
 
 .attendance-decisions {
@@ -230,12 +226,6 @@ html[data-device="desktop"] .attendance-today {
 .attendance-filter-row .attendance-date-filter {
   flex: 1 1 100%;
   max-width: 460px;
-}
-
-.attendance-confirm input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--mtrl-sys-color-primary);
 }
 
 .attendance-signature-list {
