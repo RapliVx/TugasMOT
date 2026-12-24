@@ -245,7 +245,7 @@ CSV absensi berisi 18 kolom: `Tanggal,ID Anggota,Username,Nama Anggota,Email Ang
 
 Ekspor memakai UTF-8 BOM, pengutipan CSV standar, dan netralisasi nilai yang berpotensi menjadi formula spreadsheet. CSV laporan tugas maupun absensi tidak menyertakan kata sandi, token sesi, atau path penyimpanan privat.
 
-Laporan ekspor dan template impor memakai kontrak CSV yang sama. Template header-only dapat diunduh dengan **Unduh Template CSV** dari `/admin/export` atau endpoint `/admin/attendance/import-template`. Laporan ekspor dapat diedit lalu diimpor kembali sebagai catatan baru; baris **Belum Absen** dilewati dan data yang sudah ada tetap ditolak agar tidak tertimpa.
+Laporan ekspor dan template impor memakai kontrak CSV yang sama. Template header-only dapat diunduh dengan **Unduh Template CSV** dari `/admin/export` atau endpoint `/admin/attendance/import-template`. Laporan ekspor dapat diedit lalu diimpor kembali: baris **Belum Absen** dilewati, baris anggota/tanggal yang sudah ada diperbarui sebagai versi baru (riwayat lama tetap tersimpan di audit dan TTD lama tidak lagi aktif), sedangkan baris baru ditambahkan.
 
 Header template dan ekspor (18 kolom):
 
@@ -267,17 +267,17 @@ Parser mengenali nama header, jadi urutan berbeda masih diterima selama nama hea
 | `Status` | Label ekspor seperti `Hadir Terkonfirmasi`, `Izin Disetujui`, `Izin Ditolak`, atau kode `pending`, `approved`, `rejected` sesuai jenis |
 | `Waktu Masuk (WIB)` | Untuk `Masuk`: format yang disarankan `YYYY-MM-DD HH:mm:ss` WIB, tanggal harus cocok dan waktu tidak melewati sekarang. Untuk `Izin` harus kosong |
 | `Alasan` | Wajib untuk `Izin`; pada baris `Masuk` dipindahkan ke `Catatan Pengurus`; maksimal 2000 karakter |
-| `Catatan Pengurus` | Opsional sesuai jenis dan status, wajib untuk penolakan izin atau koreksi, maksimal 2000 karakter; impor membuat catatan baru sehingga mengikuti aturan entri baru |
+| `Catatan Pengurus` | Opsional untuk data baru sesuai jenis dan status, wajib untuk penolakan izin. Saat memperbarui data lama yang belum memiliki catatan, diisi otomatis `Diperbarui melalui impor CSV.`; maksimal 2000 karakter |
 
-Validasi memakai aturan domain `AttendanceRules::normalize` yang sama dengan entri manual, ditambah pemeriksaan nilai yang saling bertentangan. Duplikasi dalam file atau antara file dan database ditolak. Impor hanya menambah catatan baru dan tidak pernah menimpa atau melakukan upsert.
+Validasi memakai aturan domain `AttendanceRules::normalize` yang sama dengan entri manual, ditambah pemeriksaan nilai yang saling bertentangan. Duplikasi di dalam satu file ditolak. Baris untuk pasangan anggota/tanggal yang sudah ada di database diperbarui secara atomik (versi naik, `reviewed_by`/`reviewed_at` mengikuti keputusan, audit `updated` dicatat, TTD revisi lama tidak lagi valid); baris baru ditambahkan dengan audit `created`. Impor tidak pernah menghapus absensi yang tidak disebutkan di CSV.
 
 ### Alur pratinjau dan konfirmasi
 
-1. Pilih file dengan **Periksa CSV**, lalu kirim `POST /api/admin/attendance/import-preview`. Tahap ini hanya memeriksa isi dan tidak menulis data. Kesalahan ditampilkan per baris beserta nomor baris fisik awal; pratinjau tidak mengembalikan daftar entri siap simpan.
+1. Pilih file dengan **Periksa CSV**, lalu kirim `POST /api/admin/attendance/import-preview`. Tahap ini hanya memeriksa isi dan tidak menulis data. Kesalahan ditampilkan per baris beserta nomor baris fisik awal, dan setiap baris valid ditandai data baru atau akan diperbarui; pratinjau tidak mengembalikan daftar entri siap simpan.
 2. Jika valid, server membuat `preview_token` acak yang berlaku 15 menit dan mengikatnya ke sesi, ID pengurus, serta digest SHA-256 dari byte file. Hanya ada satu preview impor opsi aktif per sesi; preview baru menggantikan yang lama.
 3. Periksa hasil lalu tekan **Impor Absensi**. Dialog **Konfirmasi Impor Absensi** meminta konfirmasi eksplisit. **Batal** menutup dialog tanpa menyimpan. **Simpan Seluruh Absensi** mengirim file yang sama, `preview_token`, dan `confirmed=1`.
 4. Server memeriksa token, sesi, kedaluwarsa, dan byte file, lalu memvalidasi ulang seluruh isi. File yang berubah atau konfirmasi yang hilang ditolak dengan HTTP `409`. Kesalahan validasi menghasilkan `422`.
-5. Semua baris dan audit disimpan dalam satu transaksi. Jika terjadi konflik di tengah proses, seluruh batch dibatalkan. Sukses mengembalikan HTTP `201` dan menghapus token preview.
+5. Semua baris dan audit disimpan dalam satu transaksi. Jika terjadi konflik di tengah proses, seluruh batch dibatalkan. Sukses mengembalikan HTTP `201` dengan jumlah `imported` (baru) dan `updated` (diperbarui), lalu menghapus token preview.
 
 Mengubah file atau filter membatalkan unduhan atau token yang terkait pada antarmuka. Respons lama diabaikan dengan generation guard agar tidak menimpa pratinjau yang lebih baru.
 
@@ -615,7 +615,7 @@ Perangkat mobile memakai app shell 480px dan bottom bar. Perangkat yang terdetek
 
 ### Unggahan ditolak
 
-PHP image mengizinkan unggahan 8 MiB dan total body 10 MiB, tetapi batas domain tetap lebih kecil: satu lampiran tugas maksimal 5 MiB dengan tipe yang diizinkan, sedangkan CSV impor maksimal 1 MiB, tanpa batas jumlah baris, serta ekstensi `.csv`. Laporan ekspor dan template impor memakai header yang sama sehingga laporan dapat diimpor kembali tanpa menimpa data lama. Periksa ukuran, tipe MIME nyata, ekstensi, header CSV, dan pesan validasi per baris.
+PHP image mengizinkan unggahan 8 MiB dan total body 10 MiB, tetapi batas domain tetap lebih kecil: satu lampiran tugas maksimal 5 MiB dengan tipe yang diizinkan, sedangkan CSV impor maksimal 1 MiB, tanpa batas jumlah baris, serta ekstensi `.csv`. Laporan ekspor dan template impor memakai header yang sama sehingga laporan dapat diimpor kembali; baris anggota/tanggal yang sudah ada diperbarui sebagai versi baru dengan audit. Periksa ukuran, tipe MIME nyata, ekstensi, header CSV, dan pesan validasi per baris.
 
 ## Kontribusi
 

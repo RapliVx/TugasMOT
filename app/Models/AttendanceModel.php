@@ -163,15 +163,48 @@ class AttendanceModel extends Model
         return $this->write(fn (): array => $this->insertEntry($userId, $actorId, $data, $admin));
     }
 
-    /** All rows and their audit snapshots commit together. Existing records are never overwritten. */
+    /** All rows and their audit snapshots commit together; matching member/date rows are updated. */
     public function importEntries(array $rows, int $actorId): array
     {
         return $this->write(function () use ($rows, $actorId): array {
+            $imported = 0;
+            $updated = 0;
             foreach ($rows as $row) {
-                $this->insertEntry($row['user_id'], $actorId, $row['data'], true);
+                $existingId = isset($row['existing_id']) ? (int) $row['existing_id'] : 0;
+                if ($existingId > 0) {
+                    $this->updateImportedEntry($existingId, (int) $row['user_id'], $actorId, $row['data']);
+                    $updated++;
+                } else {
+                    $this->insertEntry($row['user_id'], $actorId, $row['data'], true);
+                    $imported++;
+                }
             }
-            return ['imported' => count($rows)];
+            return ['imported' => $imported, 'updated' => $updated];
         });
+    }
+
+    private function updateImportedEntry(int $id, int $userId, int $actorId, array $data): void
+    {
+        $before = $this->db->query('SELECT * FROM ' . $this->table . ' WHERE id = ? FOR UPDATE', [$id])->getRowArray();
+        if ($before === null || (int) $before['user_id'] !== $userId || $before['attendance_date'] !== $data['attendance_date']) {
+            throw new RuntimeException('Absensi yang akan diperbarui berubah. Validasi ulang CSV.', 409);
+        }
+        $now = AttendanceRules::now()->format('Y-m-d H:i:s');
+        $payload = $this->editable($data);
+        if (($payload['admin_note'] ?? null) === null || $payload['admin_note'] === '') {
+            $payload['admin_note'] = 'Diperbarui melalui impor CSV.';
+        }
+        $payload += ['version' => (int) $before['version'] + 1, 'updated_at' => $now];
+        $payload['reviewed_by'] = $payload['status'] === 'pending' ? null : $actorId;
+        $payload['reviewed_at'] = $payload['status'] === 'pending' ? null : $now;
+        if (! $this->db->table($this->table)->where('id', $id)->where('version', (int) $before['version'])->update($payload)) {
+            $this->databaseFailure();
+        }
+        if ($this->db->affectedRows() !== 1) {
+            throw new RuntimeException('Absensi berubah saat diproses. Muat ulang halaman sebelum mencoba lagi.', 409);
+        }
+        $after = $this->getEntry($id);
+        $this->audit($id, $actorId, 'updated', $this->withSignature($before), $after, $now);
     }
 
     private function insertEntry(int $userId, int $actorId, array $data, bool $admin): array

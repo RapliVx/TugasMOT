@@ -88,19 +88,19 @@ final class AttendanceImport
                 } catch (InvalidArgumentException $exception) {
                     $errors[] = $exception->getMessage();
                 }
+                $existingId = null;
                 if ($member !== null && $normalized !== null) {
                     $key = $member['id'] . ':' . $normalized['attendance_date'];
                     if (isset($seen[$key])) {
                         $errors[] = 'Anggota dan tanggal duplikat dengan baris ' . $seen[$key] . '.';
                     }
                     $seen[$key] = $currentLine;
-                    if ($db->table('attendances')->where('user_id', $member['id'])->where('attendance_date', $normalized['attendance_date'])->countAllResults() > 0) {
-                        $errors[] = 'Absensi anggota pada tanggal ini sudah ada dan tidak akan ditimpa.';
-                    }
+                    $existing = $db->table('attendances')->select('id')->where('user_id', $member['id'])->where('attendance_date', $normalized['attendance_date'])->get()->getRowArray();
+                    $existingId = $existing === null ? null : (int) $existing['id'];
                 }
-                $rows[] = ['line' => $currentLine, 'member_name' => $member['name'] ?? '', 'errors' => $errors] + $data;
+                $rows[] = ['line' => $currentLine, 'member_name' => $member['name'] ?? '', 'existing' => $existingId !== null, 'errors' => $errors] + $data;
                 if ($errors === []) {
-                    $entries[] = ['user_id' => (int) $member['id'], 'data' => $normalized];
+                    $entries[] = ['user_id' => (int) $member['id'], 'data' => $normalized, 'existing_id' => $existingId];
                 }
             }
             if ($rows === []) {

@@ -183,11 +183,13 @@ function initPage(panel) {
   let checkedFile = null;
   let previewToken = null;
   let importTotal = 0;
+  let importExisting = 0;
   const clearImport = () => {
     importGeneration += 1;
     checkedFile = null;
     previewToken = null;
     importTotal = 0;
+    importExisting = 0;
     confirmButton.disabled = true;
     find('[data-import-table-wrap]').hidden = true;
     find('[data-import-errors]').hidden = true;
@@ -213,9 +215,10 @@ function initPage(panel) {
       return li;
     }));
     errorList.hidden = errors.length === 0;
-    renderTable(find('[data-import-table]'), IMPORT_HEADERS, rows.map((row) => [row.line, row.username, row.member_name, row.attendance_date, row.type, row.status, row.check_in_at, row.reason, row.admin_note, (row.errors || []).length ? row.errors.join(' ') : 'Valid']));
+    renderTable(find('[data-import-table]'), IMPORT_HEADERS, rows.map((row) => [row.line, row.username, row.member_name, row.attendance_date, row.type, row.status, row.check_in_at, row.reason, row.admin_note, (row.errors || []).length ? row.errors.join(' ') : (row.existing ? 'Valid, akan diperbarui' : 'Valid, data baru')]));
     find('[data-import-table-wrap]').hidden = rows.length === 0;
     importTotal = Number(data.total || rows.length);
+    importExisting = rows.filter((row) => row.existing === true && !(row.errors || []).length).length;
   };
   fileInput.addEventListener('change', clearImport);
   importForm.addEventListener('submit', async (event) => {
@@ -239,7 +242,10 @@ function initPage(panel) {
       if (data.valid === true && data.preview_token && importTotal > 0) {
         checkedFile = file;
         previewToken = data.preview_token;
-        message(importMessage, `${importTotal} baris valid dan siap diimpor. Periksa pratinjau, lalu pilih Impor Absensi.`, 'success');
+        const summary = importExisting > 0
+          ? `${importTotal - importExisting} data baru, ${importExisting} diperbarui`
+          : `${importTotal} data baru`;
+        message(importMessage, `${importTotal} baris valid dan siap diimpor (${summary}). Periksa pratinjau, lalu pilih Impor Absensi.`, 'success');
       } else {
         message(importMessage, 'CSV belum dapat diimpor. Perbaiki seluruh kesalahan, lalu unggah dan periksa ulang.', 'error');
       }
@@ -253,7 +259,9 @@ function initPage(panel) {
   });
   confirmButton.addEventListener('click', () => {
     if (importBusy || panel.hidden || !checkedFile || !previewToken || fileInput.files?.[0] !== checkedFile) return;
-    find('[data-import-confirm-summary]').textContent = `Simpan ${importTotal} catatan absensi dari ${checkedFile.name}?`;
+    find('[data-import-confirm-summary]').textContent = importExisting > 0
+      ? `Simpan ${importTotal} catatan absensi dari ${checkedFile.name}? ${importExisting} catatan yang sudah ada akan diperbarui.`
+      : `Simpan ${importTotal} catatan absensi dari ${checkedFile.name}?`;
     message(find('[data-import-dialog-error]'), '', 'error');
     dialog.show?.();
   });
@@ -274,7 +282,7 @@ function initPage(panel) {
       checkedFile = null;
       dialog.close?.();
       fileInput.value = '';
-      message(importMessage, data.message || `${data.imported} catatan absensi berhasil diimpor.`, 'success');
+      message(importMessage, data.message || `${data.imported} data baru dan ${data.updated} data diperbarui.`, 'success');
       if (!panel.hidden && activeReport === 'attendance') await loadExport();
     } catch (error) {
       if (error.data?.rows || error.data?.errors) showImport(error.data);

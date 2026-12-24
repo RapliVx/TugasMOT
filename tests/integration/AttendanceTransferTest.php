@@ -87,15 +87,20 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertSame(2, $result['rows'][0]['line']);
         $this->assertSame(4, $result['rows'][1]['line'], 'Physical line numbers account for multiline quoted fields.');
         $this->assertSame(0, Database::connect()->table('attendances')->countAllResults(), 'Preview never writes.');
-        $this->assertSame(['imported' => 2], (new AttendanceModel())->importEntries($result['entries'], 1));
+        $this->assertSame(['imported' => 2, 'updated' => 0], (new AttendanceModel())->importEntries($result['entries'], 1));
         $rows = Database::connect()->table('attendances')->orderBy('user_id')->get()->getResultArray();
         $this->assertCount(2, $rows);
         $this->assertSame('1', (string) $rows[0]['reviewed_by']);
         $this->assertNull($rows[1]['reviewed_by']);
         $this->assertSame(2, Database::connect()->table('attendance_logs')->countAllResults());
         $duplicate = AttendanceImport::inspect($this->csv([$this->example()]));
-        $this->assertFalse($duplicate['valid']);
-        $this->assertStringContainsString('sudah ada', implode(' ', $duplicate['rows'][0]['errors']));
+        $this->assertTrue($duplicate['valid']);
+        $this->assertTrue($duplicate['rows'][0]['existing']);
+        $this->assertSame(['imported' => 0, 'updated' => 1], (new AttendanceModel())->importEntries($duplicate['entries'], 1));
+        $updatedRows = Database::connect()->table('attendances')->orderBy('user_id')->get()->getResultArray();
+        $this->assertSame(2, (int) $updatedRows[0]['version']);
+        $this->assertSame(3, Database::connect()->table('attendance_logs')->countAllResults());
+        $this->assertSame('updated', Database::connect()->table('attendance_logs')->orderBy('id', 'DESC')->get()->getRowArray()['action']);
     }
 
     public function testCsvRejectsDuplicateUnknownInactiveAndInvalidDomainRows(): void
@@ -186,28 +191,66 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertSame('all', TaskExport::filters([])['status']);
     }
 
-    public function testExportedAttendanceReportCanBeImportedWithoutOverwriting(): void
+    public function testExportedAttendanceReportUpdatesExistingRecords(): void
     {
         $db = Database::connect();
         $data = AttendanceRules::normalize(['attendance_date' => '2020-01-03', 'type' => 'present', 'status' => 'approved', 'check_in_at' => '2020-01-03 08:15:00', 'admin_note' => 'Catatan laporan'], true, false);
-        (new AttendanceModel())->createEntry(2, 1, $data, true);
+        $created = (new AttendanceModel())->createEntry(2, 1, $data, true);
         $export = CsvReport::download(response(), 'laporan.csv', AttendanceExport::HEADERS, AttendanceExport::rows(AttendanceExport::filters(['date_from' => '2020-01-03', 'date_to' => '2020-01-03'])))->getBody();
         $result = AttendanceImport::inspect($export);
-        $this->assertFalse($result['valid']);
+        $this->assertTrue($result['valid']);
         $this->assertCount(1, $result['rows'], 'Belum Absen placeholders are skipped when reading a report');
+        $this->assertTrue($result['rows'][0]['existing']);
         $this->assertSame('test2', $result['rows'][0]['username']);
         $this->assertSame('present', $result['rows'][0]['type']);
         $this->assertSame('approved', $result['rows'][0]['status']);
         $this->assertSame('2020-01-03 08:15:00', $result['rows'][0]['check_in_at']);
-        $this->assertStringContainsString('sudah ada', implode(' ', $result['rows'][0]['errors']));
+        $this->assertSame(['imported' => 0, 'updated' => 1], (new AttendanceModel())->importEntries($result['entries'], 1));
+        $updated = (new AttendanceModel())->getEntry((int) $created['id']);
+        $this->assertSame((int) $created['version'] + 1, (int) $updated['version']);
+        $this->assertSame('Catatan laporan', $updated['admin_note']);
+        $this->assertSame('updated', $db->table('attendance_logs')->orderBy('id', 'DESC')->get()->getRowArray()['action']);
         $freshData = AttendanceRules::normalize(['attendance_date' => '2020-01-04', 'type' => 'leave', 'status' => 'pending', 'reason' => 'Sakit'], true, false);
         (new AttendanceModel())->createEntry(3, 1, $freshData, true);
         $fresh = CsvReport::download(response(), 'laporan-baru.csv', AttendanceExport::HEADERS, AttendanceExport::rows(AttendanceExport::filters(['date_from' => '2020-01-04', 'date_to' => '2020-01-04'])))->getBody();
         $freshResult = AttendanceImport::inspect($fresh);
-        $this->assertFalse($freshResult['valid'], 'Existing report record is not overwritten');
+        $this->assertTrue($freshResult['valid']);
         $this->assertCount(1, $freshResult['rows'], 'Belum Absen placeholder is skipped in report parsing');
+        $this->assertTrue($freshResult['rows'][0]['existing']);
         $this->assertSame('leave', $freshResult['rows'][0]['type']);
         $this->assertSame('pending', $freshResult['rows'][0]['status']);
+    }
+
+    public function testUpdateExistingAttendanceAppliesFallbackNoteAndResetsReviewer(): void
+    {
+        $db = Database::connect();
+        $approved = AttendanceRules::normalize(['attendance_date' => '2020-01-07', 'type' => 'leave', 'status' => 'approved', 'reason' => 'Sakit', 'admin_note' => 'Lama'], true, false);
+        $created = (new AttendanceModel())->createEntry(2, 1, $approved, true);
+        $rows = [[
+            'user_id' => 2,
+            'existing_id' => (int) $created['id'],
+            'data' => AttendanceRules::normalize(['attendance_date' => '2020-01-07', 'type' => 'leave', 'status' => 'pending', 'reason' => 'Kontrol'], true, false),
+        ]];
+        $this->assertSame(['imported' => 0, 'updated' => 1], (new AttendanceModel())->importEntries($rows, 1));
+        $updated = (new AttendanceModel())->getEntry((int) $created['id']);
+        $this->assertSame('pending', $updated['status']);
+        $this->assertSame('Kontrol', $updated['reason']);
+        $this->assertSame('Diperbarui melalui impor CSV.', $updated['admin_note']);
+        $this->assertNull($updated['reviewed_by']);
+        $this->assertNull($updated['reviewed_at']);
+        $this->assertSame(2, (int) $updated['version']);
+        $mismatch = [[
+            'user_id' => 3,
+            'existing_id' => (int) $created['id'],
+            'data' => AttendanceRules::normalize(['attendance_date' => '2020-01-07', 'type' => 'leave', 'status' => 'pending', 'reason' => 'Salah'], true, false),
+        ]];
+        try {
+            (new AttendanceModel())->importEntries($mismatch, 1);
+            $this->fail('Mismatched existing row must be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(409, $exception->getCode());
+        }
+        $this->assertSame('Kontrol', (new AttendanceModel())->getEntry((int) $created['id'])['reason']);
     }
 
     public function testLegacyExportedReportLabelsRoundTripIntoEmptyDatabase(): void
@@ -241,7 +284,7 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertSame('rejected', $result['rows'][2]['status']);
         $this->assertSame('=SUM(A1)', $result['rows'][3]['reason']);
         $this->assertSame('=1+1', $result['rows'][3]['admin_note']);
-        $this->assertSame(['imported' => 4], (new AttendanceModel())->importEntries($result['entries'], 1));
+        $this->assertSame(['imported' => 4, 'updated' => 0], (new AttendanceModel())->importEntries($result['entries'], 1));
         $this->assertSame(4, Database::connect()->table('attendances')->countAllResults());
     }
 
@@ -264,7 +307,7 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertSame('leave', $result['rows'][1]['type']);
         $this->assertSame('approved', $result['rows'][1]['status']);
         $this->assertSame('Kunjungan dokter', $result['rows'][1]['reason']);
-        $this->assertSame(['imported' => 2], (new AttendanceModel())->importEntries($result['entries'], 1));
+        $this->assertSame(['imported' => 2, 'updated' => 0], (new AttendanceModel())->importEntries($result['entries'], 1));
     }
 
     public function testCsvAcceptsMoreThan500RowsForMultiMonthImport(): void
@@ -282,7 +325,7 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertTrue($result['valid']);
         $this->assertCount(502, $result['rows']);
         $this->assertCount(502, $result['entries']);
-        $this->assertSame(['imported' => 502], (new AttendanceModel())->importEntries($result['entries'], 1));
+        $this->assertSame(['imported' => 502, 'updated' => 0], (new AttendanceModel())->importEntries($result['entries'], 1));
         $this->assertSame(502, Database::connect()->table('attendances')->countAllResults());
         $this->assertSame(502, Database::connect()->table('attendance_logs')->countAllResults());
     }

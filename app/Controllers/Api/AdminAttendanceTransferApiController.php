@@ -69,7 +69,15 @@ class AdminAttendanceTransferApiController extends BaseApiController
             }
             $saved = (new AttendanceModel())->importEntries($result['entries'], $actor);
             session()->remove('attendance_import_preview');
-            return $this->jsonOk($saved + ['message' => $saved['imported'] . ' absensi berhasil diimpor beserta riwayat audit.'], 201);
+            $parts = [];
+            if ($saved['imported'] > 0) {
+                $parts[] = $saved['imported'] . ' absensi baru';
+            }
+            if ($saved['updated'] > 0) {
+                $parts[] = $saved['updated'] . ' absensi diperbarui';
+            }
+            $message = implode(' dan ', $parts) . ' beserta riwayat audit.';
+            return $this->jsonOk($saved + ['message' => $message], 201);
         } catch (InvalidArgumentException $exception) {
             return $this->jsonError($exception->getMessage(), 422);
         } catch (RuntimeException $exception) {

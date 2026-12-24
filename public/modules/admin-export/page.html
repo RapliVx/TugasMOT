@@ -27,7 +27,7 @@
     <section class="export-section" aria-labelledby="import-heading">
         <div class="export-section-heading">
             <span class="material-symbols-outlined export-section-icon" aria-hidden="true">upload_file</span>
-            <div><h2 id="import-heading">Impor Absensi CSV</h2><p class="field-hint">Tambahkan catatan absensi dari CSV. Data yang sudah ada tidak akan ditimpa.</p></div>
+            <div><h2 id="import-heading">Impor Absensi CSV</h2><p class="field-hint">Tambahkan atau perbarui catatan absensi dari CSV. Data anggota dan tanggal yang sudah ada akan diperbarui dengan riwayat audit.</p></div>
         </div>
         <details class="export-instructions">
             <summary>Panduan pengisian CSV</summary>
@@ -37,7 +37,7 @@
                 <li>Saat impor, kolom yang dibaca adalah Tanggal, Username, Jenis, Status, Waktu Masuk (WIB), Alasan, dan Catatan Pengurus. Kolom identitas dan riwayat lain hanya informasi laporan dan diabaikan.</li>
                 <li>Username harus milik anggota aktif. Tanggal memakai <code>YYYY-MM-DD</code> dan tidak boleh di masa depan. Jenis: Masuk atau Izin; status mengikuti label ekspor atau <code>pending</code>, <code>approved</code>, <code>rejected</code>. Masuk tidak dapat ditolak.</li>
                 <li>Masuk wajib mengisi Waktu Masuk <code>YYYY-MM-DD HH:mm:ss</code> WIB sesuai tanggal absensi; Alasan pada baris Masuk dipindahkan ke Catatan Pengurus. Izin wajib mengisi Alasan, dan penolakan wajib disertai Catatan Pengurus.</li>
-                <li>Satu baris per anggota/tanggal. Data yang sudah ada tidak ditimpa dan seluruh baris harus valid sebelum disimpan bersama audit pengurus. Format lama 7 kolom kode (<code>username,attendance_date,type,status,check_in_at,reason,admin_note</code>) tetap diterima.</li>
+                <li>Satu baris per anggota/tanggal dan seluruh baris harus valid sebelum disimpan bersama audit pengurus. Baris yang sudah ada diperbarui (versi naik dan TTD lama tidak lagi aktif); baris baru ditambahkan. Format lama 7 kolom kode (<code>username,attendance_date,type,status,check_in_at,reason,admin_note</code>) tetap diterima.</li>
             </ul>
         </details>
         <a class="btn-link btn-link--text" href="/admin/attendance/import-template"><span class="material-symbols-outlined" aria-hidden="true">file_download</span><span>Unduh Template CSV</span></a>
@@ -55,7 +55,7 @@
         <div class="export-table-wrap" data-import-table-wrap role="region" aria-label="Hasil validasi CSV absensi" tabindex="0" hidden><table class="export-table" data-import-table></table></div>
     </section>
     <m-dialog data-import-dialog headline="Konfirmasi Impor Absensi" divider>
-        <div class="dialog-stack"><p data-import-confirm-summary></p><p class="field-hint">Seluruh catatan akan disimpan sekaligus. Catatan yang sudah ada tidak ditimpa, dan setiap penambahan dicatat atas akun pengurus Anda.</p><p class="alert-banner alert-banner--error" data-import-dialog-error role="alert" hidden></p></div>
+        <div class="dialog-stack"><p data-import-confirm-summary></p><p class="field-hint">Seluruh catatan akan disimpan sekaligus dalam satu transaksi. Catatan yang sudah ada diperbarui dengan versi baru dan TTD lama tidak lagi aktif, setiap perubahan dicatat atas akun pengurus Anda.</p><p class="alert-banner alert-banner--error" data-import-dialog-error role="alert" hidden></p></div>
         <m-button slot="actions" type="button" variant="text" data-import-cancel>Batal</m-button>
         <m-button slot="actions" type="button" variant="filled" data-import-save>Simpan Seluruh Absensi</m-button>
     </m-dialog>

@@ -62,13 +62,23 @@ const assert = require('node:assert/strict');
     assert.equal((await saved).status(), 201);
     await dialog.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.querySelector('[data-import-form]')?.getAttribute('aria-busy') === 'false');
-    assert.match(await page.locator('[data-import-message]').textContent(), /12 absensi berhasil/);
+    assert.match(await page.locator('[data-import-message]').textContent(), /12 absensi baru/);
     assert.equal(await confirm.isDisabled(), true);
     await upload.setInputFiles(file(csv));
     await page.getByRole('button', { name: 'Periksa CSV', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-import-form]')?.getAttribute('aria-busy') === 'false');
-    assert.match(await page.locator('[data-import-table]').textContent(), /sudah ada/);
-    assert.equal(await confirm.isDisabled(), true, 'Existing records cannot be overwritten');
+    assert.match(await page.locator('[data-import-table]').textContent(), /akan diperbarui/);
+    await page.waitForFunction(() => !document.querySelector('[data-import-confirm]')?.disabled);
+    await confirm.click();
+    const updatedDialog = page.locator('[data-import-dialog][open]');
+    await updatedDialog.waitFor();
+    assert.match(await updatedDialog.locator('[data-import-confirm-summary]').textContent(), /12 catatan yang sudah ada akan diperbarui/);
+    const updated = page.waitForResponse(response => response.url().endsWith('/api/admin/attendance/import') && response.request().method() === 'POST');
+    await updatedDialog.getByRole('button', { name: 'Simpan Seluruh Absensi', exact: true }).click();
+    assert.equal((await updated).status(), 201);
+    await updatedDialog.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.querySelector('[data-import-form]')?.getAttribute('aria-busy') === 'false');
+    assert.match(await page.locator('[data-import-message]').textContent(), /12 absensi diperbarui/);
 
     // The server binds confirmation to the original bytes, regardless of client UI.
     const csrf = async () => (await (await page.request.get(`${base}/api/session`)).json()).csrf;
@@ -100,7 +110,7 @@ const assert = require('node:assert/strict');
     await page.locator('m-navigation-bar').getByRole('button', { name: 'Ekspor', exact: true }).click();
     await page.waitForURL('**/admin/export*');
     assert.deepEqual(errors, []);
-    console.log('PASS: SPA export, preview/download, 12-row import with audit, invalid/duplicate CSV, byte-bound confirmation, mobile layout.');
+    console.log('PASS: SPA export, preview/download, 12-row import and update with audit, invalid CSV, byte-bound confirmation, mobile layout.');
   } finally {
     await browser.close();
   }
