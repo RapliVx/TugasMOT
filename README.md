@@ -259,7 +259,7 @@ Gunakan urutan kolom di atas. Parser mengenali nama header, jadi kolom yang sama
 | --- | --- |
 | Encoding dan ekstensi | UTF-8 valid, ekstensi `.csv` |
 | Ukuran maksimal | 1 MiB |
-| Jumlah data maksimal | 500 baris data, baris kosong dilewati |
+| Jumlah data maksimal | Tidak dibatasi jumlah baris; baris kosong dilewati |
 | Pemisah kolom | Koma atau titik koma; nilai berkutip dapat berisi baris baru |
 | `username` | Username anggota aktif yang sudah ada |
 | `attendance_date` | `YYYY-MM-DD`, tidak boleh masa depan |
@@ -615,7 +615,7 @@ Perangkat mobile memakai app shell 480px dan bottom bar. Perangkat yang terdetek
 
 ### Unggahan ditolak
 
-PHP image mengizinkan unggahan 8 MiB dan total body 10 MiB, tetapi batas domain tetap lebih kecil: satu lampiran tugas maksimal 5 MiB dengan tipe yang diizinkan, sedangkan CSV impor maksimal 1 MiB, 500 baris data, serta ekstensi `.csv`. CSV laporan ekspor tidak dapat diimpor langsung. Periksa ukuran, tipe MIME nyata, ekstensi, header template, dan pesan validasi per baris.
+PHP image mengizinkan unggahan 8 MiB dan total body 10 MiB, tetapi batas domain tetap lebih kecil: satu lampiran tugas maksimal 5 MiB dengan tipe yang diizinkan, sedangkan CSV impor maksimal 1 MiB, tanpa batas jumlah baris, serta ekstensi `.csv`. CSV laporan ekspor tidak dapat diimpor langsung. Periksa ukuran, tipe MIME nyata, ekstensi, header template, dan pesan validasi per baris.
 
 ## Kontribusi
 

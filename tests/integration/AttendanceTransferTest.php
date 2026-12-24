@@ -200,9 +200,29 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertSame('pending', $freshResult['rows'][0]['status']);
     }
 
+    public function testCsvAcceptsMoreThan500RowsForMultiMonthImport(): void
+    {
+        $rows = [];
+        $start = new DateTimeImmutable('2020-01-01');
+        for ($day = 0; $day < 251; $day++) {
+            $date = $start->modify('+' . $day . ' days')->format('Y-m-d');
+            foreach (['test2', 'test3'] as $username) {
+                $rows[] = [$username, $date, 'leave', 'approved', '', 'Sakit', 'Impor multi bulan'];
+            }
+        }
+        $this->assertCount(502, $rows);
+        $result = AttendanceImport::inspect($this->csv($rows));
+        $this->assertTrue($result['valid']);
+        $this->assertCount(502, $result['rows']);
+        $this->assertCount(502, $result['entries']);
+        $this->assertSame(['imported' => 502], (new AttendanceModel())->importEntries($result['entries'], 1));
+        $this->assertSame(502, Database::connect()->table('attendances')->countAllResults());
+        $this->assertSame(502, Database::connect()->table('attendance_logs')->countAllResults());
+    }
+
     public function testCsvFileBoundsAndHeaders(): void
     {
-        foreach (['', "bad,header\na,b\n", "\xFF", str_repeat('a', AttendanceImport::MAX_BYTES + 1), $this->csv(array_fill(0, 501, $this->example()))] as $content) {
+        foreach (['', "bad,header\na,b\n", "\xFF", str_repeat('a', AttendanceImport::MAX_BYTES + 1)] as $content) {
             try {
                 AttendanceImport::inspect($content);
                 $this->fail('Invalid CSV accepted');

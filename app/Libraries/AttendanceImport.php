@@ -10,7 +10,6 @@ final class AttendanceImport
 {
     public const HEADERS = ['username', 'attendance_date', 'type', 'status', 'check_in_at', 'reason', 'admin_note'];
     public const MAX_BYTES = 1048576;
-    public const MAX_ROWS = 500;
 
     public static function inspect(string $content): array
     {
@@ -47,9 +46,6 @@ final class AttendanceImport
                 $line += max(1, preg_match_all('/\r\n|\r|\n/', $record));
                 if ($cells === [null]) {
                     continue;
-                }
-                if (count($rows) >= self::MAX_ROWS) {
-                    throw new InvalidArgumentException('CSV maksimal ' . self::MAX_ROWS . ' baris data. Pecah menjadi beberapa berkas.');
                 }
                 $errors = [];
                 $data = array_fill_keys(self::HEADERS, '');
