@@ -63,7 +63,8 @@ export function attendanceCard(entry, { history, edit, decision, sign, select } 
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.dataset.attendanceSelect = String(entry.id);
-    box.checked = Boolean(select.selected?.has?.(entry.id));
+    box.checked = Boolean(select.selected?.has?.(String(entry.id)));
+    box.disabled = !box.checked && (select.selected?.size || 0) >= (select.max || 50);
     box.addEventListener('change', () => select.onChange(entry, box.checked));
     pick.append(box, node('span', 'Pilih untuk diparaf'));
     body.append(pick);

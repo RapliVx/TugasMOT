@@ -306,6 +306,10 @@ final class PklWorkflowTest extends CIUnitTestCase
         $this->asUser(self::SUPERVISOR, 'supervisor')->post('api/admin/attendance/sign-batch', [
             'entries' => '[]', 'signature' => $this->drawing(),
         ])->assertStatus(422);
+        $tooMany = array_fill(0, 51, ['id' => $stale['id'], 'version' => 1]);
+        $this->asUser(self::SUPERVISOR, 'supervisor')->post('api/admin/attendance/sign-batch', [
+            'entries' => json_encode($tooMany), 'signature' => $this->drawing(),
+        ])->assertStatus(422);
         $this->asUser(self::SUPERVISOR, 'supervisor')->post('api/admin/attendance/sign-batch', [
             'entries' => json_encode([['id' => $stale['id'], 'version' => 1]]), 'signature' => 'data:image/png;base64,broken',
         ])->assertStatus(422);

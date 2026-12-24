@@ -11,6 +11,7 @@ function openSignatureDialog(initialEntries, onSaved) {
   const batch = initialEntries.length > 1;
   let entries = [...initialEntries];
   const completed = new Set();
+  const idOf = (item) => String(typeof item === 'object' ? item.id : item);
   const dialog = node('m-dialog');
   dialog.setAttribute('headline', batch ? 'Paraf absensi terpilih' : 'Tanda tangani absensi');
   dialog.setAttribute('divider', '');
@@ -104,10 +105,9 @@ function openSignatureDialog(initialEntries, onSaved) {
     save.textContent = value ? 'Menyimpan pengesahan...' : saveLabel;
   };
   const completeIds = response => {
-    if (!response.signed?.length) return;
-    const signedIds = response.signed.map((item) => typeof item === 'object' ? item.id : item);
+    const signedIds = (response.signed || []).map(idOf);
     for (const id of signedIds) completed.add(id);
-    entries = entries.filter((item) => !completed.has(item.id));
+    if (signedIds.length) entries = entries.filter((item) => !completed.has(idOf(item)));
     saveLabel = `Paraf ${entries.length} tersisa`;
     if (batchList) renderBatchList(batchList, entries);
   };
@@ -136,11 +136,11 @@ function openSignatureDialog(initialEntries, onSaved) {
         completeIds(response);
         const refreshed = await onSaved(response);
         if (Array.isArray(refreshed)) {
-          const previous = new Map(entries.map((item) => [item.id, item]));
-          const signedIds = new Set((response.signed || []).map((item) => typeof item === 'object' ? item.id : item));
+          const previous = new Map(entries.map((item) => [idOf(item), item]));
+          const signedIds = new Set((response.signed || []).map(idOf));
           entries = refreshed
-            .filter((item) => previous.has(item.id) && !signedIds.has(item.id) && canSignAttendance(item))
-            .map((item) => ({ ...previous.get(item.id), ...item }));
+            .filter((item) => previous.has(idOf(item)) && !signedIds.has(idOf(item)) && canSignAttendance(item))
+            .map((item) => ({ ...previous.get(idOf(item)), ...item }));
           saveLabel = `Paraf ${entries.length} tersisa`;
           if (batchList) renderBatchList(batchList, entries);
         }

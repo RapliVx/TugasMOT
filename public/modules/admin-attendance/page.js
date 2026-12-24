@@ -36,17 +36,38 @@ async function mount(panel) {
   const selectedCount = panel.querySelector('[data-attendance-selected-count]');
   const clearSelection = panel.querySelector('[data-attendance-clear-selection]');
   const history = bindHistory(panel, true);
+  const MAX_BATCH_SIGN = 50;
   const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false, selected: new Map() };
   const syncSelection = () => {
     const count = state.selected.size;
     signToolbar.hidden = count === 0 || !isSupervisor();
     signSelected.hidden = count === 0 || !isSupervisor();
     signSelected.disabled = count === 0 || state.sending;
-    selectedCount.textContent = `${count} absensi dipilih untuk diparaf.`;
+    selectedCount.textContent = count >= MAX_BATCH_SIGN
+      ? `${count} absensi dipilih untuk diparaf (maksimal ${MAX_BATCH_SIGN}).`
+      : `${count} absensi dipilih untuk diparaf.`;
+    panel.querySelectorAll('[data-attendance-select]').forEach((box) => {
+      const checked = state.selected.has(String(box.dataset.attendanceSelect));
+      box.checked = checked;
+      box.disabled = !checked && count >= MAX_BATCH_SIGN;
+    });
   };
   const toggleSelection = (entry, checked) => {
-    if (checked) state.selected.set(entry.id, { id: entry.id, version: entry.version, member_name: entry.member_name, attendance_date: entry.attendance_date });
-    else state.selected.delete(entry.id);
+    const id = String(entry.id);
+    if (checked) {
+      if (!state.selected.has(id) && state.selected.size >= MAX_BATCH_SIGN) {
+        const box = panel.querySelector(`[data-attendance-select="${id}"]`);
+        if (box) box.checked = false;
+        message.textContent = `Maksimal ${MAX_BATCH_SIGN} absensi dapat diparaf dalam satu pilihan.`;
+        message.setAttribute('role', 'alert');
+        message.className = 'alert-banner alert-banner--error';
+        syncSelection();
+        return;
+      }
+      state.selected.set(id, { id: entry.id, version: entry.version, member_name: entry.member_name, attendance_date: entry.attendance_date });
+    } else {
+      state.selected.delete(id);
+    }
     syncSelection();
   };
   const signEntry = (entry) => {
@@ -54,7 +75,7 @@ async function mount(panel) {
       onSaved: async (response) => {
         setFlash('success', response.message || 'Absensi ditandatangani.');
         await flushFlashMessages();
-        state.selected.delete(entry.id);
+        state.selected.delete(String(entry.id));
         syncSelection();
         await state.load();
       },
@@ -66,11 +87,13 @@ async function mount(panel) {
     if (!entries.length) return;
     openAttendanceSignature(entries, {
       onSaved: async (response) => {
-        setFlash('success', response.message || 'Absensi terpilih ditandatangani.');
-        await flushFlashMessages();
-        for (const item of response.signed || []) state.selected.delete(typeof item === 'object' ? item.id : item);
+        for (const item of response.signed || []) state.selected.delete(String(typeof item === 'object' ? item.id : item));
         syncSelection();
         const data = await state.load();
+        if (!response.failed?.length) {
+          setFlash('success', response.message || 'Absensi terpilih ditandatangani.');
+          await flushFlashMessages();
+        }
         return data?.roster || null;
       },
     });
@@ -277,7 +300,7 @@ async function mount(panel) {
       const list = panel.querySelector('[data-attendance-list]');
       const canManage = isSupervisor();
       add.hidden = !canManage;
-      const signable = new Map(data.roster.filter((entry) => entry.id && canSignAttendance(entry)).map((entry) => [entry.id, entry]));
+      const signable = new Map(data.roster.filter((entry) => entry.id && canSignAttendance(entry)).map((entry) => [String(entry.id), entry]));
       [...state.selected.keys()].forEach((id) => {
         const fresh = signable.get(id);
         if (!fresh) {
@@ -293,9 +316,10 @@ async function mount(panel) {
           edit: (item) => { if (!state.sending) edit(item); },
           decision: decide,
           sign: { canSign: canSignAttendance, onSign: signEntry },
-          select: { selected: state.selected, onChange: toggleSelection },
+          select: { selected: state.selected, onChange: toggleSelection, max: MAX_BATCH_SIGN },
         } : {}),
       })));
+      syncSelection();
       if (!data.roster.length) list.append(node('p', 'Tidak ada anggota yang sesuai filter.', 'empty-state'));
       observeConnectedShapes(list);
       add.disabled = !data.members.some((member) => Number(member.is_active));

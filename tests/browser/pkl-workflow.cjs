@@ -117,6 +117,38 @@ const assert = require('node:assert/strict');
     }
     assert.equal(roster.find((entry) => entry.id === first.id).version, 2);
     assert.equal(roster.find((entry) => entry.id === second.id).version, 3);
+    const staleOne = (await api('/api/admin/attendance', { method: 'POST', body: { user_id: student.id, attendance_date: '2011-02-10', type: 'present', status: 'pending', check_in_at: '2011-02-10T08:00', admin_note: 'Stale satu' } })).attendance;
+    const staleTwo = (await api('/api/admin/attendance', { method: 'POST', body: { user_id: student.id, attendance_date: '2011-02-11', type: 'present', status: 'pending', check_in_at: '2011-02-11T08:00', admin_note: 'Stale dua' } })).attendance;
+    await page.goto(`${base}/admin/attendance?date_from=2011-02-10&date_to=2011-02-11&user_id=${student.id}`);
+    await page.locator('[data-attendance-select]').first().waitFor();
+    await page.locator('[data-attendance-select]').nth(0).check();
+    await page.locator('[data-attendance-select]').nth(1).check();
+    await page.locator('[data-attendance-sign-selected]').click();
+    const failDialog = page.locator('[data-attendance-signature="batch"][open]');
+    await failDialog.waitFor();
+    await draw(failDialog);
+    await failDialog.locator('input[type="checkbox"]').check();
+    for (const [entry, date, note] of [[staleOne, '2011-02-10', 'Stale satu diubah'], [staleTwo, '2011-02-11', 'Stale dua diubah']]) {
+      await api(`/api/admin/attendance/${entry.id}`, { method: 'POST', body: {
+        attendance_date: date, type: 'present', status: 'pending', check_in_at: `${date}T08:00`, version: 1, admin_note: note,
+      } });
+    }
+    await failDialog.getByRole('button', { name: 'Paraf terpilih', exact: true }).click();
+    await failDialog.locator('[role="alert"]').waitFor();
+    assert.match(await failDialog.locator('[role="alert"]').innerText(), /0 absensi ditandatangani, 2 dilewati.*2 absensi tersisa/);
+    assert.equal(await page.locator('#flash-slot > *').count(), 0, 'Total batch failure shows no success flash');
+    assert.equal(await failDialog.getByRole('button', { name: 'Paraf 2 tersisa', exact: true }).count(), 1, 'Retry count reflects all failed items');
+    await draw(failDialog);
+    await failDialog.locator('input[type="checkbox"]').check();
+    await failDialog.getByRole('button', { name: 'Paraf 2 tersisa', exact: true }).click();
+    await failDialog.waitFor({ state: 'detached' });
+    await page.locator('#flash-slot .alert-banner--success').waitFor();
+    const retried = (await api(`/api/admin/attendance?date_from=2011-02-10&date_to=2011-02-11&user_id=${student.id}`)).roster;
+    assert.equal(retried.length, 2);
+    for (const entry of retried) {
+      assert.equal(entry.signature_valid, true, `Retried batch record ${entry.id}`);
+      assert.equal(entry.version, 3);
+    }
     await logout();
     await login(teacher.username, password, '/admin/dashboard');
     await page.goto(`${base}/journal?date=${date}&user_id=${student.id}`);
