@@ -44,7 +44,7 @@ export function canSignAttendance(entry) {
     && (entry.status === 'approved' || (entry.type === 'present' && entry.status === 'pending')));
 }
 
-export function attendanceCard(entry, { history, edit, decision, sign, select } = {}) {
+export function attendanceCard(entry, { history, edit, decision, sign } = {}) {
   const card = node('m-card', '', 'task-card attendance-card');
   card.setAttribute('variant', 'filled');
   card.setAttribute('full-width', '');
@@ -58,17 +58,6 @@ export function attendanceCard(entry, { history, edit, decision, sign, select } 
     card.append(avatar);
   }
   const body = node('div', '', 'task-card__body');
-  if (select && canSignAttendance(entry)) {
-    const pick = node('label', '', 'attendance-confirm attendance-select');
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.dataset.attendanceSelect = String(entry.id);
-    box.checked = Boolean(select.selected?.has?.(String(entry.id)));
-    box.disabled = !box.checked && (select.selected?.size || 0) >= (select.max || 50);
-    box.addEventListener('change', () => select.onChange(entry, box.checked));
-    pick.append(box, node('span', 'Pilih untuk diparaf'));
-    body.append(pick);
-  }
   const modifier = entry.status === 'rejected' ? 'revision' : (entry.status || 'missing');
   const status = node('span', '', `status-pill status-pill--${modifier}`);
   status.append(icon(!entry.id ? 'event_busy' : entry.status === 'approved' ? 'check_circle' : entry.status === 'rejected' ? 'cancel' : 'schedule'), node('span', entry.id ? attendanceLabel(entry.type, entry.status) : 'Belum Absen'));
@@ -105,25 +94,7 @@ export function attendanceCard(entry, { history, edit, decision, sign, select } 
     body.append(node('p', 'Belum ada catatan kehadiran atau izin untuk tanggal ini.', 'field-hint'));
     if (edit) actions.append(action('Catat Absensi', () => edit(entry)));
   } else {
-    if (decision && entry.type === 'present') {
-      const label = node('label', '', 'attendance-confirm');
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = entry.status === 'approved';
-      checkbox.disabled = entry.status === 'approved' && Boolean(entry.signature_valid);
-      checkbox.addEventListener('change', async () => {
-        const next = checkbox.checked ? 'approved' : 'pending';
-        checkbox.checked = entry.status === 'approved';
-        checkbox.disabled = true;
-        try {
-          await decision(entry, next);
-        } finally {
-          checkbox.disabled = false;
-        }
-      });
-      label.append(checkbox, node('span', 'Konfirmasi hadir'));
-      body.append(label);
-    } else if (decision && entry.type === 'leave' && entry.status === 'pending') {
+    if (decision && entry.type === 'leave' && entry.status === 'pending') {
       const decisions = node('div', '', 'card-action-group attendance-decisions');
       decisions.dataset.connected = 'row';
       const reject = action('Tolak Izin', () => decision(entry, 'rejected'));

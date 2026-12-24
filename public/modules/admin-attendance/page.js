@@ -22,83 +22,66 @@ async function mount(panel) {
   await renderPageIntro(panel.querySelector('[data-ref="intro-slot"]'), 'Absensi Anggota', 'Konfirmasi kehadiran, periksa izin, dan koreksi catatan anggota.');
   const message = panel.querySelector('[data-attendance-message]');
   const dialog = panel.querySelector('[data-attendance-editor]');
-  const filterDialog = panel.querySelector('[data-attendance-filter-dialog]');
-  const filterForm = filterDialog.querySelector('[data-attendance-filter-form]');
-  const memberSelect = filterDialog.querySelector('m-select[data-attendance-member-select]');
   const chipsEl = panel.querySelector('[data-attendance-filter-chips]');
-  const filterBtn = panel.querySelector('[data-attendance-open-filter]');
   const exportLink = panel.querySelector('[data-attendance-export]');
-  const activeWrap = panel.querySelector('[data-attendance-active-filters]');
   const searchInput = panel.querySelector('[data-attendance-search]');
+  const dateFrom = panel.querySelector('[data-attendance-date-from]');
+  const dateTo = panel.querySelector('[data-attendance-date-to]');
   const add = panel.querySelector('[data-attendance-add]');
   const signSelected = panel.querySelector('[data-attendance-sign-selected]');
   const signToolbar = panel.querySelector('[data-attendance-sign-toolbar]');
   const selectedCount = panel.querySelector('[data-attendance-selected-count]');
-  const clearSelection = panel.querySelector('[data-attendance-clear-selection]');
+  const selectAll = panel.querySelector('[data-attendance-select-all]');
   const history = bindHistory(panel, true);
   const MAX_BATCH_SIGN = 50;
-  const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false, selected: new Map() };
+  const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false, signable: [] };
   const syncSelection = () => {
-    const count = state.selected.size;
-    signToolbar.hidden = count === 0 || !isSupervisor();
-    signSelected.hidden = count === 0 || !isSupervisor();
-    signSelected.disabled = count === 0 || state.sending;
-    selectedCount.textContent = count >= MAX_BATCH_SIGN
-      ? `${count} absensi dipilih untuk diparaf (maksimal ${MAX_BATCH_SIGN}).`
-      : `${count} absensi dipilih untuk diparaf.`;
-    panel.querySelectorAll('[data-attendance-select]').forEach((box) => {
-      const checked = state.selected.has(String(box.dataset.attendanceSelect));
-      box.checked = checked;
-      box.disabled = !checked && count >= MAX_BATCH_SIGN;
-    });
-  };
-  const toggleSelection = (entry, checked) => {
-    const id = String(entry.id);
-    if (checked) {
-      if (!state.selected.has(id) && state.selected.size >= MAX_BATCH_SIGN) {
-        const box = panel.querySelector(`[data-attendance-select="${id}"]`);
-        if (box) box.checked = false;
-        message.textContent = `Maksimal ${MAX_BATCH_SIGN} absensi dapat diparaf dalam satu pilihan.`;
-        message.setAttribute('role', 'alert');
-        message.className = 'alert-banner alert-banner--error';
-        syncSelection();
-        return;
-      }
-      state.selected.set(id, { id: entry.id, version: entry.version, member_name: entry.member_name, attendance_date: entry.attendance_date });
-    } else {
-      state.selected.delete(id);
-    }
-    syncSelection();
+    const count = state.signable.length;
+    const visible = count > 0 && isSupervisor();
+    signToolbar.hidden = !visible;
+    signSelected.hidden = !visible;
+    signSelected.disabled = !visible || state.sending;
+    signSelected.textContent = count > 1 ? `Paraf semua (${count})` : 'Paraf';
+    selectAll.checked = false;
+    selectAll.disabled = !visible || state.sending;
+    selectedCount.textContent = count > MAX_BATCH_SIGN
+      ? `${count} absensi dapat diparaf. Satu batch dibatasi ${MAX_BATCH_SIGN} catatan; persempit filter terlebih dahulu.`
+      : `${count} absensi siap diparaf.`;
   };
   const signEntry = (entry) => {
     openAttendanceSignature(entry, {
       onSaved: async (response) => {
         setFlash('success', response.message || 'Absensi ditandatangani.');
         await flushFlashMessages();
-        state.selected.delete(String(entry.id));
-        syncSelection();
         await state.load();
       },
     });
   };
-  signSelected.addEventListener('click', () => {
+  const signAll = () => {
     if (state.sending) return;
-    const entries = [...state.selected.values()];
+    const entries = state.signable.slice(0, MAX_BATCH_SIGN).map((entry) => ({
+      id: entry.id, version: entry.version, member_name: entry.member_name, attendance_date: entry.attendance_date,
+    }));
     if (!entries.length) return;
+    if (state.signable.length > MAX_BATCH_SIGN) {
+      message.textContent = `Maksimal ${MAX_BATCH_SIGN} absensi diparaf sekaligus. Persempit filter untuk memilih sisanya.`;
+      message.setAttribute('role', 'alert');
+      message.className = 'alert-banner alert-banner--error';
+    }
+    selectAll.checked = false;
     openAttendanceSignature(entries, {
       onSaved: async (response) => {
-        for (const item of response.signed || []) state.selected.delete(String(typeof item === 'object' ? item.id : item));
-        syncSelection();
         const data = await state.load();
         if (!response.failed?.length) {
-          setFlash('success', response.message || 'Absensi terpilih ditandatangani.');
+          setFlash('success', response.message || 'Absensi ditandatangani.');
           await flushFlashMessages();
         }
         return data?.roster || null;
       },
     });
-  });
-  clearSelection.addEventListener('click', () => { state.selected.clear(); syncSelection(); state.load(); });
+  };
+  signSelected.addEventListener('click', signAll);
+  selectAll.addEventListener('change', () => { if (selectAll.checked) signAll(); });
   add.disabled = true;
   const edit = setupAttendanceEditor(panel, {
     getData: () => state.data ? { ...state.data, attendance_date: state.data.server_date } : null,
@@ -111,36 +94,9 @@ async function mount(panel) {
     },
     onSendingChange: (sending) => { state.sending = sending; },
   });
-  const decide = async (entry, status) => {
+  const decide = (entry, status) => {
     if (state.sending || dialog.hasAttribute('open')) return;
-    if (entry.type !== 'present' || status !== 'approved') {
-      edit(entry, status);
-      return;
-    }
-    state.sending = true;
-    try {
-      const result = await attendanceRequest(`/api/admin/attendance/${entry.id}`, {
-        method: 'POST',
-        body: {
-          attendance_date: entry.attendance_date,
-          type: entry.type,
-          status: 'approved',
-          check_in_at: entry.check_in_at,
-          version: entry.version,
-          admin_note: 'Kehadiran dikonfirmasi melalui checklist oleh pengurus.',
-        },
-      });
-      setFlash('success', result.message || 'Kehadiran berhasil dikonfirmasi.');
-      await flushFlashMessages();
-      await state.load();
-    } catch (error) {
-      message.textContent = error.message;
-      message.setAttribute('role', 'alert');
-      message.className = 'alert-banner alert-banner--error';
-      if (error.status === 409) await state.load();
-    } finally {
-      state.sending = false;
-    }
+    edit(entry, status);
   };
   add.addEventListener('click', () => { if (!state.sending) edit(); });
   const filterParams = (filters) => {
@@ -183,58 +139,17 @@ async function mount(panel) {
     state.url = new URL(target, window.location.origin);
     state.load();
   };
-  const renderMemberOptions = (members = []) => {
-    const current = String(memberSelect.value || '');
-    memberSelect.querySelectorAll('m-select-option:not([value=""])').forEach((option) => option.remove());
-    members.forEach((member) => {
-      const option = document.createElement('m-select-option');
-      option.setAttribute('value', String(member.id));
-      option.textContent = `${member.name}${Number(member.is_active) ? '' : ' (nonaktif)'}`;
-      memberSelect.appendChild(option);
-    });
-    if (current && ![...memberSelect.querySelectorAll('m-select-option')].some((option) => option.value === current)) {
-      const option = document.createElement('m-select-option');
-      option.value = current;
-      option.textContent = `Anggota #${current}`;
-      memberSelect.appendChild(option);
-    }
-    memberSelect.value = current;
-  };
-  const readFilterDialog = () => ({
-    status: state.data?.filters?.status || 'all',
-    type: filterForm.elements.type.value,
-    user_id: String(memberSelect.value || '').trim(),
-    date_from: filterForm.elements.date_from.value.trim(),
-    date_to: filterForm.elements.date_to.value.trim(),
-  });
-  const syncFilterDialog = (filters) => {
-    filterForm.elements.type.value = filters.type || 'all';
-    filterForm.elements.date_from.value = filters.date_from || '';
-    filterForm.elements.date_to.value = filters.date_to || '';
-    const member = filters.user_id ? String(filters.user_id) : '';
-    if (member && ![...memberSelect.querySelectorAll('m-select-option')].some((option) => option.value === member)) {
-      const option = document.createElement('m-select-option');
-      option.value = member;
-      option.textContent = filters.selectedMemberName || `Anggota #${member}`;
-      memberSelect.appendChild(option);
-    }
-    memberSelect.value = member;
-  };
-  filterBtn.addEventListener('click', () => {
+  const applyDateFilters = () => {
     if (!state.data) return;
-    syncFilterDialog({ ...(state.data.filters || {}), selectedMemberName: state.data.selectedMemberName });
-    filterDialog.show();
-  });
-  filterDialog.querySelectorAll('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => filterDialog.close()));
-  filterForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    filterDialog.close();
-    applyFilters({ ...(state.data?.filters || {}), ...readFilterDialog(), search: state.data?.search || '' });
-  });
-  filterDialog.querySelector('[data-attendance-filter-reset]').addEventListener('click', () => {
-    filterDialog.close();
-    applyFilters({ status: state.data?.filters?.status || 'all', user_id: '', type: 'all', date_from: '', date_to: '', search: state.data?.search || '' });
-  });
+    applyFilters({
+      ...(state.data.filters || {}),
+      date_from: dateFrom.value.trim(),
+      date_to: dateTo.value.trim(),
+      search: state.data?.search || '',
+    });
+  };
+  dateFrom.addEventListener('change', applyDateFilters);
+  dateTo.addEventListener('change', applyDateFilters);
   chipsEl.addEventListener('change', (event) => {
     if (!state.data) return;
     const raw = event.detail?.value ?? chipsEl.value;
@@ -249,9 +164,9 @@ async function mount(panel) {
       const data = await attendanceRequest(`/api/admin/attendance${target.search}`);
       if (request !== state.generation || panel.hidden || !panel.isConnected) return null;
       state.data = data;
-      renderMemberOptions(data.members || []);
       const applied = data.filters || {};
-      if (!filterDialog.hasAttribute('open')) syncFilterDialog({ ...applied, selectedMemberName: data.selectedMemberName });
+      if (document.activeElement !== dateFrom) dateFrom.value = applied.date_from || '';
+      if (document.activeElement !== dateTo) dateTo.value = applied.date_to || '';
       const exportQs = filterParams(applied).toString();
       exportLink.setAttribute('href', `/admin/attendance/export${exportQs ? `?${exportQs}` : ''}`);
       const statusValue = applied.status || 'all';
@@ -262,53 +177,10 @@ async function mount(panel) {
         if ('selected' in chip) chip.selected = selected;
         chip.toggleAttribute('selected', selected);
       });
-      const count = Number(data.advancedCount || 0);
-      filterBtn.textContent = count > 0 ? `Filter Lanjutan (${count})` : 'Filter Lanjutan';
-      if (data.search !== undefined && document.activeElement !== searchInput) {
-        searchInput.value = data.search || '';
-      }
-      activeWrap.replaceChildren();
-      if (count > 0) {
-        activeWrap.hidden = false;
-        if (data.selectedMemberName) {
-          const pill = document.createElement('span');
-          pill.className = 'active-filter-pill';
-          pill.textContent = `Anggota: ${data.selectedMemberName}`;
-          activeWrap.append(pill);
-        }
-        if (data.search) {
-          const pill = document.createElement('span');
-          pill.className = 'active-filter-pill';
-          pill.textContent = `Cari: ${data.search}`;
-          activeWrap.append(pill);
-        }
-        if (applied.type && applied.type !== 'all') {
-          const pill = document.createElement('span');
-          pill.className = 'active-filter-pill';
-          pill.textContent = `Jenis: ${applied.type === 'present' ? 'Masuk' : 'Izin'}`;
-          activeWrap.append(pill);
-        }
-        if (applied.date_from || applied.date_to) {
-          const pill = document.createElement('span');
-          pill.className = 'active-filter-pill';
-          pill.textContent = `Tanggal: ${applied.date_from || 'Awal'} s/d ${applied.date_to || 'Akhir'}`;
-          activeWrap.append(pill);
-        }
-      } else {
-        activeWrap.hidden = true;
-      }
       const list = panel.querySelector('[data-attendance-list]');
       const canManage = isSupervisor();
       add.hidden = !canManage;
-      const signable = new Map(data.roster.filter((entry) => entry.id && canSignAttendance(entry)).map((entry) => [String(entry.id), entry]));
-      [...state.selected.keys()].forEach((id) => {
-        const fresh = signable.get(id);
-        if (!fresh) {
-          state.selected.delete(id);
-          return;
-        }
-        state.selected.set(id, { id: fresh.id, version: fresh.version, member_name: fresh.member_name, attendance_date: fresh.attendance_date });
-      });
+      state.signable = data.roster.filter((entry) => entry.id && canSignAttendance(entry));
       syncSelection();
       list.replaceChildren(...data.roster.map((entry) => attendanceCard({ ...entry, attendance_date: entry.attendance_date || data.attendance_date }, {
         history,
@@ -316,7 +188,6 @@ async function mount(panel) {
           edit: (item) => { if (!state.sending) edit(item); },
           decision: decide,
           sign: { canSign: canSignAttendance, onSign: signEntry },
-          select: { selected: state.selected, onChange: toggleSelection, max: MAX_BATCH_SIGN },
         } : {}),
       })));
       syncSelection();
@@ -332,7 +203,7 @@ async function mount(panel) {
       if (request === state.generation) panel.setAttribute('aria-busy', 'false');
     }
   };
-  bindAttendanceRefresh(panel, () => { if (!state.sending && !dialog.hasAttribute('open') && !filterDialog.hasAttribute('open')) state.load(); });
+  bindAttendanceRefresh(panel, () => { if (!state.sending && !dialog.hasAttribute('open')) state.load(); });
   syncSelection();
   return state;
 }

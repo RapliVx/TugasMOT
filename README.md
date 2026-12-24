@@ -195,7 +195,7 @@ Kombinasi `present` dengan `rejected` tidak valid. Pengurus dapat menambah catat
 
 Perubahan memakai `version` untuk mencegah dua penyimpanan saling menimpa. Versi usang atau duplikasi tanggal menghasilkan HTTP `409`. Setiap perubahan dan snapshot di `attendance_logs` ditulis dalam satu transaksi. Riwayat hanya dapat dibaca pemilik atau pengurus.
 
-Pada antarmuka pengurus, mencentang hadir langsung mengirim keputusan `approved` beserta versi dan catatan konfirmasi otomatis. Membatalkan centang, mengoreksi, atau memutuskan izin membuka popup yang meminta keputusan dan catatan baru. Catatan lama ditampilkan sebagai konteks, bukan sebagai isi otomatis alasan koreksi.
+Pada antarmuka pengurus, konfirmasi kehadiran, koreksi, dan keputusan izin dilakukan melalui popup yang meminta keputusan dan catatan baru. Catatan lama ditampilkan sebagai konteks, bukan sebagai isi otomatis alasan koreksi. Filter tanggal dan pencarian anggota tersedia langsung di halaman absensi, dan pengaturan rekap bulan/anggota juga berupa kontrol inline.
 
 Aplikasi ini tidak memiliki absen pulang, GPS, lampiran absensi, perhitungan terlambat atau alpha otomatis, maupun hapus absensi. Status `missing` pada roster dan ekspor adalah label "Belum Absen" untuk anggota aktif yang belum memiliki catatan, bukan status tersimpan di database.
 
@@ -517,7 +517,7 @@ Skenario Playwright berada di `tests/browser/`. Pengujian ini memakai aplikasi u
 | Skrip | Cakupan utama |
 | --- | --- |
 | `tests/browser/attendance.cjs` | Alur tombol Back browser, editor tersembunyi, dan navigasi profil |
-| `tests/browser/attendance-editor.cjs` | Validasi catatan, checklist, keputusan, dan koreksi absensi |
+| `tests/browser/attendance-editor.cjs` | Validasi catatan, keputusan, dan koreksi absensi |
 | `tests/browser/attendance-ui.cjs` | Alur anggota dan pengurus pada lebar 320, 390, 1280, dan 1440px, filter, penyimpanan, serta mode gelap |
 | `tests/browser/pkl-workflow.cjs` | Tiga peran, gambar TTD per catatan, batas hak guru, catatan bimbingan, gambar privat, PDF, dan mobile |
 | `tests/browser/attendance-transfer.cjs` | Impor CSV, pratinjau ekspor, unduhan penuh, file berubah, konfirmasi, dan tampilan mobile gelap |

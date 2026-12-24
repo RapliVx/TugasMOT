@@ -13,7 +13,7 @@ function openSignatureDialog(initialEntries, onSaved) {
   const completed = new Set();
   const idOf = (item) => String(typeof item === 'object' ? item.id : item);
   const dialog = node('m-dialog');
-  dialog.setAttribute('headline', batch ? 'Paraf absensi terpilih' : 'Tanda tangani absensi');
+  dialog.setAttribute('headline', batch ? 'Paraf semua absensi' : 'Tanda tangani absensi');
   dialog.setAttribute('divider', '');
   dialog.dataset.attendanceSignature = batch ? 'batch' : '';
   const content = node('div', '', 'dialog-stack');
@@ -24,7 +24,7 @@ function openSignatureDialog(initialEntries, onSaved) {
   };
   let batchList = null;
   if (batch) {
-    content.append(node('p', `${initialEntries.length} absensi terpilih. Satu tanda tangan diterapkan sebagai paraf pada tiap catatan yang masih sah; setiap catatan tetap menyimpan snapshot dan riwayat sendiri.`));
+    content.append(node('p', `${initialEntries.length} absensi dapat diparaf. Satu tanda tangan diterapkan sebagai paraf pada tiap catatan yang masih sah; setiap catatan tetap menyimpan snapshot dan riwayat sendiri.`));
     batchList = node('ul', '', 'attendance-signature-list');
     content.append(batchList);
     renderBatchList(batchList, entries);
@@ -79,19 +79,19 @@ function openSignatureDialog(initialEntries, onSaved) {
   const acknowledgement = node('label', '', 'attendance-confirm');
   const checkbox = node('input');
   checkbox.type = 'checkbox';
-  acknowledgement.append(checkbox, node('span', batch ? 'Saya telah memeriksa absensi terpilih dan mengesahkan paraf pada catatan yang masih sah.' : 'Saya telah memeriksa dan mengesahkan absensi pada tanggal ini.'));
+  acknowledgement.append(checkbox, node('span', batch ? 'Saya telah memeriksa absensi yang dapat diparaf dan mengesahkan paraf pada catatan yang masih sah.' : 'Saya telah memeriksa dan mengesahkan absensi pada tanggal ini.'));
   const error = node('p', '', 'field-error');
   error.setAttribute('role', 'alert');
   error.hidden = true;
   content.append(canvas, clear, acknowledgement, error);
   if (batch && initialEntries.length > 1) {
-    content.append(node('p', `${initialEntries.length} absensi dalam pilihan. Absensi yang berhasil diparaf tidak dapat diparaf ulang; coretan baru diperlukan untuk sisanya.`, 'field-hint'));
+    content.append(node('p', `${initialEntries.length} absensi siap diparaf. Absensi yang berhasil diparaf tidak dapat diparaf ulang; coretan baru diperlukan untuk sisanya.`, 'field-hint'));
   }
   const cancel = node('m-button', 'Batal');
   cancel.slot = 'actions';
   cancel.setAttribute('type', 'button');
   cancel.setAttribute('variant', 'text');
-  let saveLabel = batch ? 'Paraf terpilih' : 'Sahkan dan tanda tangani';
+  let saveLabel = batch ? 'Paraf semua' : 'Sahkan dan tanda tangani';
   const save = node('m-button', saveLabel);
   save.slot = 'actions';
   save.setAttribute('type', 'button');

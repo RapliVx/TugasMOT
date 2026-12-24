@@ -3,14 +3,17 @@
     <div class="attendance-heading">
         <p class="field-hint">Catatan kehadiran dan pengajuan izin anggota, dalam WIB.</p>
         <div class="toolbar-actions" data-connected="row">
-            <m-button type="button" variant="filled" data-attendance-sign-selected hidden icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Paraf terpilih</m-button>
+            <m-button type="button" variant="filled" data-attendance-sign-selected hidden icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Paraf semua</m-button>
             <m-button type="button" variant="filled" data-attendance-add icon='<span class="material-symbols-outlined" aria-hidden="true">add</span>'>Tambah Absensi</m-button>
         </div>
     </div>
     <p class="alert-banner alert-banner--info" data-attendance-message role="status" aria-live="polite"></p>
     <div class="attendance-sign-toolbar" data-attendance-sign-toolbar hidden>
+        <label class="attendance-confirm attendance-select-all">
+            <input type="checkbox" data-attendance-select-all>
+            <span>Centang untuk memparaf semua absensi yang dapat diparaf</span>
+        </label>
         <p class="field-hint" data-attendance-selected-count></p>
-        <m-button type="button" variant="text" data-attendance-clear-selection>Bersihkan pilihan</m-button>
     </div>
     <section class="filter-row attendance-filter-row" aria-label="Filter dan ekspor absensi">
         <div class="chips-scroll-wrap">
@@ -23,7 +26,6 @@
             </m-chips>
         </div>
         <div class="toolbar-actions" data-connected="row">
-            <m-button type="button" variant="outlined" data-attendance-open-filter icon='<span class="material-symbols-outlined" aria-hidden="true">tune</span>'>Filter Lanjutan</m-button>
             <a class="btn-link btn-link--tonal" href="/admin/attendance/export" data-attendance-export>
                 <span class="material-symbols-outlined" aria-hidden="true">download</span><span>Ekspor CSV Absensi</span>
             </a>
@@ -34,11 +36,14 @@
                 <span class="material-symbols-outlined" aria-hidden="true">calendar_view_month</span><span>Rekap Bulanan</span>
             </a>
         </div>
+        <div class="date-range-grid attendance-date-filter">
+            <div class="field-group"><label class="field-label" for="attendance_filter_date_from">Dari Tanggal</label><input id="attendance_filter_date_from" data-attendance-date-from type="date" class="native-input"></div>
+            <div class="field-group"><label class="field-label" for="attendance_filter_date_to">Sampai Tanggal</label><input id="attendance_filter_date_to" data-attendance-date-to type="date" class="native-input"></div>
+        </div>
         <label class="field-group search-field">
             <span class="field-label">Cari anggota</span>
             <input class="native-input" type="search" data-attendance-search placeholder="Nama atau username anggota" maxlength="100">
         </label>
-        <div class="active-filter-pills" data-attendance-active-filters hidden></div>
     </section>
     <div data-attendance-list class="task-list attendance-list" data-connected="grid" aria-live="polite"></div>
     <nav class="attendance-pagination" aria-label="Halaman absensi anggota">
@@ -48,19 +53,6 @@
             <m-button type="button" variant="tonal" data-page-next>Berikutnya</m-button>
         </div>
     </nav>
-    <m-dialog data-attendance-filter-dialog headline="Filter Lanjutan Absensi" divider>
-        <form id="attendance-filter-form" data-attendance-filter-form class="dialog-stack">
-            <m-select variant="outlined" label="Anggota" data-attendance-member-select value=""><m-select-option value="">Semua Anggota</m-select-option></m-select>
-            <label class="field-group"><span class="field-label">Jenis</span><select class="native-input" name="type"><option value="all">Semua jenis</option><option value="present">Masuk</option><option value="leave">Izin</option></select></label>
-            <div class="date-range-grid">
-                <div class="field-group"><label class="field-label" for="attendance_filter_date_from">Dari Tanggal</label><input id="attendance_filter_date_from" name="date_from" type="date" class="native-input"></div>
-                <div class="field-group"><label class="field-label" for="attendance_filter_date_to">Sampai Tanggal</label><input id="attendance_filter_date_to" name="date_to" type="date" class="native-input"></div>
-            </div>
-        </form>
-        <m-button slot="actions" type="button" variant="text" data-attendance-filter-reset>Reset</m-button>
-        <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
-        <m-button slot="actions" type="button" variant="filled" data-submit-form="attendance-filter-form">Terapkan</m-button>
-    </m-dialog>
     <m-dialog data-attendance-editor headline="Catat Absensi" divider>
         <div class="dialog-stack">
             <div class="dialog-meta-box" data-editor-member-wrap hidden>

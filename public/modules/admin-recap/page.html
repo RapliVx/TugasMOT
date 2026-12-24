@@ -2,20 +2,21 @@
     <div data-ref="intro-slot"></div>
 
     <section class="filter-row" aria-label="Filter rekap absensi">
+        <div class="recap-filter-grid">
+            <label class="field-group" for="recap_filter_month">
+                <span class="field-label">Bulan</span>
+                <input id="recap_filter_month" name="month" type="month" class="native-input" data-recap-month required>
+            </label>
+            <m-select variant="outlined" label="Anggota" data-recap-member-select value="">
+                <m-select-option value="">Semua anggota</m-select-option>
+            </m-select>
+        </div>
         <div class="toolbar-actions" data-connected="row">
-            <m-button
-                type="button"
-                variant="outlined"
-                data-recap-open-filter
-                icon='<span class="material-symbols-outlined" aria-hidden="true">tune</span>'
-            >Filter Lanjutan</m-button>
             <a class="btn-link btn-link--tonal" data-recap-print target="_blank" rel="noopener" href="#">
                 <span class="material-symbols-outlined" aria-hidden="true">print</span>
                 <span>Cetak / PDF</span>
             </a>
         </div>
-
-        <div class="active-filter-pills" data-recap-active-filters aria-label="Filter aktif" hidden></div>
     </section>
 
     <p class="alert-banner alert-banner--info" data-recap-message role="status" aria-live="polite"></p>
@@ -35,19 +36,4 @@
     </div>
 
     <p class="field-hint" data-recap-hint></p>
-
-    <m-dialog data-recap-filter-dialog headline="Filter Lanjutan Rekap" divider>
-        <form id="recap-filter-form" class="dialog-stack" data-recap-filter-form>
-            <div class="field-group">
-                <label class="field-label" for="recap_filter_month">Bulan</label>
-                <input id="recap_filter_month" name="month" type="month" class="native-input" required>
-            </div>
-            <m-select variant="outlined" label="Anggota" data-recap-member-select value="">
-                <m-select-option value="">Semua anggota</m-select-option>
-            </m-select>
-        </form>
-        <m-button slot="actions" type="button" variant="text" data-recap-filter-reset>Reset</m-button>
-        <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
-        <m-button slot="actions" type="button" variant="filled" data-submit-form="recap-filter-form">Terapkan</m-button>
-    </m-dialog>
 </div>

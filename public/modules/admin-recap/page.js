@@ -1,6 +1,5 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
-import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 const CODES = {
@@ -31,25 +30,15 @@ export async function renderAdminRecapPage(panel, url) {
       'Matriks kehadiran anggota per tanggal dalam satu bulan, lengkap dengan penanda hari libur dan akhir pekan.'
     );
 
-    const openFilterBtn = panel.querySelector('[data-recap-open-filter]');
     const printLink = panel.querySelector('[data-recap-print]');
-    const pillsWrap = panel.querySelector('[data-recap-active-filters]');
     const messageEl = panel.querySelector('[data-recap-message]');
     const tableEl = panel.querySelector('[data-recap-table]');
     const hintEl = panel.querySelector('[data-recap-hint]');
-    const filterDialog = panel.querySelector('[data-recap-filter-dialog]');
-    const filterForm = panel.querySelector('[data-recap-filter-form]');
-    const monthInput = filterForm.elements.month;
+    const monthInput = panel.querySelector('[data-recap-month]');
     const memberSelect = panel.querySelector('[data-recap-member-select]');
-    const resetBtn = panel.querySelector('[data-recap-filter-reset]');
-
-    filterDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => filterDialog.close?.()));
-    filterDialog.addEventListener('cancel', () => filterDialog.close?.());
-    initExternalSubmitButtons(filterDialog);
 
     let generation = 0;
     let filters = { month: todayMonth(), user_id: '' };
-    let selectedMemberName = '';
     let latestMembers = [];
 
     const renderMemberOptions = (members = []) => {
@@ -68,27 +57,6 @@ export async function renderAdminRecapPage(panel, url) {
         memberSelect.appendChild(option);
       }
       memberSelect.value = current;
-    };
-
-    const syncPills = () => {
-      pillsWrap.replaceChildren();
-      const hasAdvanced = Boolean(filters.user_id);
-      if (hasAdvanced) {
-        const pill = document.createElement('span');
-        pill.className = 'active-filter-pill';
-        pill.textContent = `Anggota: ${selectedMemberName || `#${filters.user_id}`}`;
-        const reset = document.createElement('a');
-        reset.className = 'btn-link btn-link--text';
-        reset.href = `/admin/recap?month=${encodeURIComponent(filters.month)}`;
-        reset.setAttribute('data-reset-advanced', '');
-        reset.textContent = 'Reset Lanjutan';
-        reset.addEventListener('click', (event) => {
-          event.preventDefault();
-          load({ month: filters.month, user_id: '' }, { push: true });
-        });
-        pillsWrap.append(pill, reset);
-      }
-      pillsWrap.hidden = !hasAdvanced;
     };
 
     const buildUrl = () => {
@@ -177,10 +145,9 @@ export async function renderAdminRecapPage(panel, url) {
 
     const applyData = (data) => {
       latestMembers = data.members || [];
+      monthInput.value = filters.month;
       renderMemberOptions(latestMembers);
-      selectedMemberName = latestMembers.find((member) => String(member.id) === filters.user_id)?.name || '';
       render(data);
-      syncPills();
       messageEl.className = 'alert-banner alert-banner--info';
       messageEl.textContent = `Rekap ${data.label} siap. Gunakan tombol Cetak / PDF untuk mencetak atau menyimpan sebagai PDF.`;
     };
@@ -218,24 +185,14 @@ export async function renderAdminRecapPage(panel, url) {
       }
     };
 
-    openFilterBtn.addEventListener('click', () => {
-      monthInput.value = filters.month;
-      renderMemberOptions(latestMembers);
-      memberSelect.value = filters.user_id || '';
-      filterDialog.show();
-    });
-    filterForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      filterDialog.close?.();
+    const applyInlineFilters = () => {
       load({
-        month: monthInput.value || todayMonth(),
+        month: monthInput.value || filters.month || todayMonth(),
         user_id: String(memberSelect.value || '').trim(),
       }, { push: true });
-    });
-    resetBtn.addEventListener('click', () => {
-      filterDialog.close?.();
-      load({ month: filters.month, user_id: '' }, { push: true });
-    });
+    };
+    monthInput.addEventListener('change', applyInlineFilters);
+    memberSelect.addEventListener('change', applyInlineFilters);
 
     panel._loadRecap = (targetUrl) => load({
       month: targetUrl.searchParams.get('month') || todayMonth(),

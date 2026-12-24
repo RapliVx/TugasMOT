@@ -223,8 +223,13 @@ html[data-device="desktop"] .attendance-today {
   display: none;
 }
 
-.attendance-select {
-  margin-bottom: 8px;
+.attendance-select-all {
+  margin: 0;
+}
+
+.attendance-filter-row .attendance-date-filter {
+  flex: 1 1 100%;
+  max-width: 460px;
 }
 
 .attendance-confirm input {

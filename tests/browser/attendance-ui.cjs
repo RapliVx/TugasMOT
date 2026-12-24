@@ -54,17 +54,23 @@ const assert = require('node:assert/strict');
     });
     await page.waitForURL('**/admin/attendance?**status=missing**');
     await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
-    await page.locator('[data-attendance-open-filter]').click();
-    const advanced = page.locator('[data-attendance-filter-dialog][open]');
-    await advanced.locator('input[name="date_from"]').fill('2020-01-01');
-    await advanced.locator('input[name="date_to"]').fill('2020-01-02');
-    await advanced.getByRole('button', { name: 'Terapkan', exact: true }).click();
-    await page.waitForURL('**/admin/attendance?**date_from=2020-01-01**');
+    await page.locator('[data-attendance-date-from]').fill('2020-01-01');
+    await page.locator('[data-attendance-date-to]').fill('2020-01-02');
+    await page.waitForFunction(() => {
+      const params = new URLSearchParams(location.search);
+      return params.get('status') === 'missing' && params.get('date_from') === '2020-01-01' && params.get('date_to') === '2020-01-02';
+    });
     await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
-    assert.match(await page.locator('[data-attendance-export]').getAttribute('href'), /\/admin\/attendance\/export\?.*date_from=2020-01-01/);
-    await page.locator('[data-attendance-open-filter]').click();
-    await advanced.getByRole('button', { name: 'Reset', exact: true }).click();
-    await page.waitForURL('**/admin/attendance?**status=missing**');
+    const exportHref = await page.locator('[data-attendance-export]').getAttribute('href');
+    assert.match(exportHref, /status=missing/);
+    assert.match(exportHref, /date_from=2020-01-01/);
+    assert.match(exportHref, /date_to=2020-01-02/);
+    await page.locator('[data-attendance-date-from]').fill('');
+    await page.locator('[data-attendance-date-to]').fill('');
+    await page.waitForFunction(() => {
+      const params = new URLSearchParams(location.search);
+      return params.get('status') === 'missing' && !params.has('date_from') && !params.has('date_to');
+    });
     await page.waitForFunction(() => document.querySelector('[data-tab-panel="admin-attendance"]').getAttribute('aria-busy') === 'false');
     await page.locator('[data-attendance-filter-chips]').evaluate((chips) => {
       chips.value = 'all';
