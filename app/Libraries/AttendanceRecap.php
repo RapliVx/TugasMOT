@@ -64,7 +64,7 @@ final class AttendanceRecap
 
         $memberBuilder = $db->table('users u')
             ->select('u.id, u.name, u.username, u.is_active')
-            ->whereIn('u.role', ['student', 'user'])
+            ->where('u.role', 'student')
             ->groupStart()
                 ->where('u.is_active', 1)
                 ->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id AND a.attendance_date >= ' . $db->escape($monthStart) . ' AND a.attendance_date <= ' . $db->escape($endYmd) . ')', null, false)

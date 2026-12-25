@@ -18,6 +18,7 @@ $routes->get('admin/users', 'AppController::shell');
 $routes->get('admin/dashboard', 'AppController::shell');
 $routes->get('admin/recap', 'AppController::shell');
 $routes->get('admin/audit', 'AppController::shell');
+$routes->get('audit', 'AppController::shell');
 $routes->get('admin/settings', 'AppController::shell');
 $routes->get('announcements', 'AppController::shell');
 $routes->get('attendance', 'AppController::shell');
@@ -54,6 +55,7 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->get('notifications', 'Api\NotificationApiController::index', ['filter' => 'auth']);
     $routes->post('notifications/read', 'Api\NotificationApiController::markRead', ['filter' => 'auth']);
     $routes->get('announcements', 'Api\AnnouncementApiController::index', ['filter' => 'auth']);
+    $routes->get('audit', 'Api\AuditApiController::index', ['filter' => 'auth']);
 
     $routes->group('tasks', ['filter' => ['auth', 'role:student']], static function (RouteCollection $routes): void {
         $routes->get('/', 'Api\TaskApiController::index');

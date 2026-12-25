@@ -26,7 +26,7 @@ class AttendanceApiController extends BaseApiController
                 if (mb_strlen($search) > 100) {
                     $search = mb_substr($search, 0, 100);
                 }
-                $members = \App\Libraries\PklAccess::scope($db->table('users u'), 'u.id')->select('u.id, u.name, u.is_active')->whereIn('u.role', ['student', 'user'])
+                $members = \App\Libraries\PklAccess::scope($db->table('users u'), 'u.id')->select('u.id, u.name, u.is_active')->where('u.role', 'student')
                     ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
                     ->orderBy('u.id')->get()->getResultArray();
                 $total = 0;

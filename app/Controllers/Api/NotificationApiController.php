@@ -43,7 +43,7 @@ class NotificationApiController extends BaseApiController
                 ->select('a.id, a.attendance_date, a.type, a.status, a.updated_at, u.name AS member_name')
                 ->join('users u', 'u.id = a.user_id')
                 ->where('a.status', 'pending')
-                ->whereIn('u.role', ['student', 'user'])
+                ->where('u.role', 'student')
                 ->where('u.is_active', 1)
                 ->orderBy('a.updated_at', 'DESC')
                 ->limit(10)

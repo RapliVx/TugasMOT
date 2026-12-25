@@ -12,7 +12,7 @@ class AdminAttendanceController extends BaseController
     public function export(): ResponseInterface
     {
         try {
-            $filters = AttendanceExport::filters($this->request->getGet());
+            $filters = AttendanceExport::filters($this->request->getGet(), true, true);
             return CsvReport::download($this->response, 'absensi-' . date('Ymd-His') . '.csv', AttendanceExport::HEADERS, AttendanceExport::rows($filters));
         } catch (InvalidArgumentException $exception) {
             return $this->response->setStatusCode(422)->setContentType('text/plain')->setHeader('Cache-Control', 'private, no-store')->setBody($exception->getMessage());

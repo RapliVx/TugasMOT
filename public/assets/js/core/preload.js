@@ -23,6 +23,7 @@ const USER_TEMPLATES = [
   'modules/tasks/page.html',
   'modules/task-form/page.html',
   'modules/announcements/page.html',
+  'modules/admin-audit/page.html',
   'components/fab-create.html',
   'components/filter-dialog.html',
 ];
@@ -88,8 +89,9 @@ export function prefetchRoute(href) {
     prefetchApi('/api/admin/users');
   } else if (path === '/admin/recap') {
     preloadTemplates(['modules/admin-recap/page.html']);
-  } else if (path === '/admin/audit') {
+  } else if (path === '/admin/audit' || path === '/audit') {
     preloadTemplates(['modules/admin-audit/page.html']);
+    prefetchApi(path === '/audit' ? '/api/audit' : '/api/admin/audit');
   } else if (path === '/admin/settings') {
     preloadTemplates(['modules/admin-settings/page.html']);
   } else if (path === '/announcements') {

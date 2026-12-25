@@ -4,18 +4,23 @@ import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.j
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
-function buildAuditUrl(filters, page = 1) {
+function buildAuditUrl(basePath, filters, page = 1) {
   const params = new URLSearchParams();
   if (filters.type && filters.type !== 'all') params.set('type', filters.type);
   if (filters.date_from) params.set('date_from', filters.date_from);
   if (filters.date_to) params.set('date_to', filters.date_to);
   if (page > 1) params.set('page', String(page));
   const qs = params.toString();
-  return `/admin/audit${qs ? `?${qs}` : ''}`;
+  return `${basePath}${qs ? `?${qs}` : ''}`;
 }
 
 export async function renderAdminAuditPage(panel, url) {
-  await renderShell({ pageTitle: 'Riwayat Audit', activeNav: 'audit' });
+  const isSelfAudit = url.pathname === '/audit';
+  const basePath = isSelfAudit ? '/audit' : '/admin/audit';
+  const apiPath = isSelfAudit ? '/api/audit' : '/api/admin/audit';
+  const pageTitle = isSelfAudit ? 'Riwayat Audit Saya' : 'Riwayat Audit';
+
+  await renderShell({ pageTitle, activeNav: 'audit' });
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
@@ -23,8 +28,10 @@ export async function renderAdminAuditPage(panel, url) {
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
-      'Riwayat Audit',
-      'Jejak perubahan tugas dan absensi beserta pelaku, waktu, dan catatannya.'
+      pageTitle,
+      isSelfAudit
+        ? 'Jejak perubahan tugas dan absensi Anda beserta waktu dan catatannya.'
+        : 'Jejak perubahan tugas dan absensi beserta pelaku, waktu, dan catatannya.'
     );
 
     const chipsEl = panel.querySelector('m-chips[data-audit-chips]');
@@ -69,7 +76,7 @@ export async function renderAdminAuditPage(panel, url) {
         pill.textContent = label;
         const reset = document.createElement('a');
         reset.className = 'btn-link btn-link--text';
-        reset.href = buildAuditUrl({ type: filters.type });
+        reset.href = buildAuditUrl(basePath, { type: filters.type });
         reset.setAttribute('data-reset-advanced', '');
         reset.textContent = 'Reset Lanjutan';
         reset.addEventListener('click', (event) => {
@@ -132,7 +139,7 @@ export async function renderAdminAuditPage(panel, url) {
     };
 
     const syncUrl = (page) => {
-      const next = buildAuditUrl(filters, page);
+      const next = buildAuditUrl(basePath, filters, page);
       if (next !== window.location.pathname + window.location.search) {
         window.history.replaceState({}, '', next);
       }
@@ -141,8 +148,8 @@ export async function renderAdminAuditPage(panel, url) {
     const load = async (nextFilters, page = 1, { push = false, forceRefresh = false } = {}) => {
       const request = ++state.generation;
       filters = { ...filters, ...nextFilters };
-      const endpoint = buildAuditUrl(filters, page).replace('/admin/audit', '/api/admin/audit');
-      if (push) window.history.pushState({}, '', buildAuditUrl(filters, page));
+      const endpoint = `${apiPath}${buildAuditUrl(basePath, filters, page).slice(basePath.length)}`;
+      if (push) window.history.pushState({}, '', buildAuditUrl(basePath, filters, page));
       else syncUrl(page);
       syncChips();
       syncPills();

@@ -137,6 +137,10 @@ async function routeTo(href, { replace = false, push = true } = {}) {
     return renderProfilePage(activatePanel('profile'));
   }
 
+  if (path === '/audit') {
+    return renderAdminAuditPage(activatePanel('audit'), url);
+  }
+
   if (path === '/tasks') {
     if (!isStudent(role)) {
       return renderErrorPage(activatePanel('error'), {

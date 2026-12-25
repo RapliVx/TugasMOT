@@ -204,7 +204,7 @@ class DatabaseSeeder extends Seeder
                 ->get()
                 ->getRowArray();
             if ($existing !== null) {
-                if (in_array($existing['role'] ?? '', ['student', 'user'], true)) {
+                if (($existing['role'] ?? '') === 'student') {
                     $memberIds[] = (int) $existing['id'];
                 }
                 continue;
@@ -256,7 +256,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
         $this->db->table('users')->whereIn('id', $memberIds)
-            ->whereIn('role', ['student', 'user'])->where('teacher_id', null)
+            ->where('role', 'student')->where('teacher_id', null)
             ->set('teacher_id', (int) $teacher['id'])
             ->set('auth_version', 'auth_version + 1', false)
             ->set('updated_at', date('Y-m-d H:i:s'))->update();

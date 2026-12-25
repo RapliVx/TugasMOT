@@ -180,15 +180,82 @@ final class AttendanceTransferTest extends CIUnitTestCase
 
     public function testStrictExportFilters(): void
     {
-        foreach (['status[]=approved', 'status=bogus', 'user_id=0', 'type=late', 'date_from=2020-02-30', 'date_from=2020-01-02&date_to=2020-01-01', 'date_from=2020-01-01&date_to=2022-01-01', 'date_to=2999-01-01'] as $query) {
+        foreach (['status[]=approved', 'status=bogus', 'user_id=0', 'type=late', 'date_from=2020-02-30', 'date_from=2020-01-02&date_to=2020-01-01', 'date_to=2999-01-01'] as $query) {
             $this->login()->get('api/admin/attendance/export-preview?' . $query)->assertStatus(422);
             $this->login()->get('admin/attendance/export?' . $query)->assertStatus(422);
         }
+        try {
+            AttendanceExport::filters(['date_from' => '2020-01-01', 'date_to' => '2022-01-01']);
+            $this->fail('Daily mode must enforce the 366-day limit.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertStringContainsString('366', $exception->getMessage());
+        }
+        $full = AttendanceExport::filters(['date_from' => '2020-01-01', 'date_to' => '2022-01-01'], true, true);
+        $this->assertSame(['2020-01-01', '2022-01-01'], [$full['date_from'], $full['date_to']]);
         foreach (['status[]=approved', 'status=bogus', 'user_id=-1', 'date_from=2020-02-30', 'date_from=2020-01-02&date_to=2020-01-01'] as $query) {
             $this->login()->get('api/admin/monitor/export-preview?' . $query)->assertStatus(422);
             $this->login()->get('admin/monitor/export?' . $query)->assertStatus(422);
         }
         $this->assertSame('all', TaskExport::filters([])['status']);
+    }
+
+    public function testFullRangeAttendanceExportUsesStoredBoundsAndHonorsExplicitFilters(): void
+    {
+        $result = AttendanceImport::inspect($this->csv([$this->example()]));
+        (new AttendanceModel())->importEntries($result['entries'], 1);
+
+        $preview = $this->login()->get('api/admin/attendance/export-preview');
+        $preview->assertStatus(200);
+        $json = json_decode($preview->getJSON(), true);
+        $this->assertSame('2020-01-02', $json['filters']['date_from']);
+        $this->assertSame('2020-01-02', $json['filters']['date_to']);
+        $this->assertSame(2, $json['total']);
+
+        $download = $this->login()->get('admin/attendance/export');
+        $download->assertStatus(200);
+        $body = $download->response()->getBody();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $body);
+        $stream = fopen('php://temp', 'w+');
+        fwrite($stream, substr($body, 3));
+        rewind($stream);
+        $this->assertSame(AttendanceExport::HEADERS, fgetcsv($stream, null, ',', '"', ''));
+        $rows = [];
+        while (($row = fgetcsv($stream, null, ',', '"', '')) !== false) {
+            $rows[] = $row;
+        }
+        fclose($stream);
+        $this->assertCount(2, $rows);
+        $this->assertSame(['2020-01-02', '2020-01-02'], array_column($rows, 0));
+
+        $long = $this->login()->get('api/admin/attendance/export-preview?date_from=2020-01-01&date_to=2021-06-01');
+        $long->assertStatus(200);
+        $longJson = json_decode($long->getJSON(), true);
+        $this->assertSame('2020-01-01', $longJson['filters']['date_from']);
+        $this->assertSame('2021-06-01', $longJson['filters']['date_to']);
+        $this->assertGreaterThan(700, $longJson['total']);
+
+        $single = $this->login()->get('api/admin/attendance/export-preview?attendance_date=2020-01-02');
+        $single->assertStatus(200);
+        $singleJson = json_decode($single->getJSON(), true);
+        $this->assertSame(['2020-01-02', '2020-01-02'], [$singleJson['filters']['date_from'], $singleJson['filters']['date_to']]);
+        $this->assertSame(2, $singleJson['total']);
+
+        $toOnly = $this->login()->get('api/admin/attendance/export-preview?date_to=2020-01-01');
+        $toOnly->assertStatus(200);
+        $toJson = json_decode($toOnly->getJSON(), true);
+        $this->assertSame(['2020-01-01', '2020-01-01'], [$toJson['filters']['date_from'], $toJson['filters']['date_to']]);
+        $this->assertSame(2, $toJson['total']);
+
+        $fromOnly = AttendanceExport::filters(['date_from' => '2020-01-01'], true, true);
+        $this->assertSame('2020-01-01', $fromOnly['date_from']);
+        $this->assertSame(AttendanceRules::now()->format('Y-m-d'), $fromOnly['date_to']);
+    }
+
+    public function testFullRangeExportFallsBackToTodayWhenNoAttendanceExists(): void
+    {
+        $today = AttendanceRules::now()->format('Y-m-d');
+        $filters = AttendanceExport::filters([], true, true);
+        $this->assertSame([$today, $today], [$filters['date_from'], $filters['date_to']]);
     }
 
     public function testExportedAttendanceReportUpdatesExistingRecords(): void

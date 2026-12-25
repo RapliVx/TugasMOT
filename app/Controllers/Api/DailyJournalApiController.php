@@ -17,7 +17,7 @@ class DailyJournalApiController extends BaseApiController
         try {
             $date = AttendanceRules::date((string) ($this->request->getGet('date') ?: AttendanceRules::now()->format('Y-m-d')));
             $db = Database::connect();
-            $students = PklAccess::scope($db->table('users'), 'id')->select('id,name,username,teacher_id,supervisor_id')->whereIn('role', ['student','user'])->orderBy('name')->get()->getResultArray();
+            $students = PklAccess::scope($db->table('users'), 'id')->select('id,name,username,teacher_id,supervisor_id')->where('role', 'student')->orderBy('name')->get()->getResultArray();
             $rawId = $this->request->getGet('user_id');
             $userId = $rawId === null || $rawId === '' ? (int) ($students[0]['id'] ?? 0) : $this->studentId($rawId);
             if ($userId === 0) return $this->jsonOk(['date'=>$date,'student'=>null,'students'=>[],'attendance'=>null,'tasks'=>[],'comments'=>[],'can_sign'=>false,'can_comment'=>false]);

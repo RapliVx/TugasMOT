@@ -103,6 +103,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             { value: 'attendance', href: '/attendance', icon: 'event_available', label: 'Absensi', spa: true },
             { value: 'create', href: '/tasks/create', icon: 'add_circle', label: 'Catat Kegiatan', spa: true },
             { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', spa: true },
+            { value: 'audit', href: '/audit', icon: 'history', label: 'Audit', spa: true },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },
           ];
       if (!isCoordinator()) {
@@ -117,7 +118,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
         // Mobile bottom bar keeps a focused set; desktop sidebar lists every destination.
         const mobileNavItems = isStaff(role)
           ? navItems.filter((item) => ['dashboard', 'journal', 'attendance', 'export', 'profile'].includes(item.value))
-          : navItems.filter((item) => ['journal', 'tasks', 'attendance', 'create', 'profile'].includes(item.value));
+          : navItems.filter((item) => ['journal', 'tasks', 'attendance', 'audit', 'profile'].includes(item.value));
         mobileNavItems.forEach((item) => {
           const el = document.createElement('m-navigation-bar-item');
           el.setAttribute('value', item.value);

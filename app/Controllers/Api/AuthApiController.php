@@ -33,7 +33,7 @@ class AuthApiController extends BaseApiController
             'user_username' => $user['username'] ?? '',
             'user_email'    => $user['email'],
             'role'          => \App\Libraries\PklAccess::role($user['role']),
-            'is_coordinator' => (int) ($user['is_coordinator'] ?? ($user['role'] === 'admin' ? 1 : 0)),
+            'is_coordinator' => (int) ($user['is_coordinator'] ?? 0),
             'auth_version'  => (int) ($user['auth_version'] ?? 0),
         ]);
 
@@ -97,7 +97,7 @@ class AuthApiController extends BaseApiController
             'user_username' => (string) ($user['username'] ?? ''),
             'user_email'    => (string) $user['email'],
             'role'          => \App\Libraries\PklAccess::role($user['role']),
-            'is_coordinator' => (int) ($user['is_coordinator'] ?? ($user['role'] === 'admin' ? 1 : 0)),
+            'is_coordinator' => (int) ($user['is_coordinator'] ?? 0),
             'auth_version'  => (int) ($user['auth_version'] ?? 0),
         ]);
 

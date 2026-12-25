@@ -14,7 +14,7 @@ class AdminAttendanceTransferApiController extends BaseApiController
     public function preview(): ResponseInterface
     {
         try {
-            $filters = AttendanceExport::filters($this->request->getGet());
+            $filters = AttendanceExport::filters($this->request->getGet(), true, true);
             $preview = [];
             $total = 0;
             foreach (AttendanceExport::rows($filters) as $row) {

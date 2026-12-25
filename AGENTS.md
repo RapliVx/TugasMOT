@@ -9,7 +9,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - **Siswa (`role: student`)**: mencatat jurnal kegiatan, absensi sendiri, membaca hasil pengesahan/TTD dan catatan bimbingan pada `/journal`, memperbaiki revisi, serta mengelola tugas pending.
 - **Guru pembimbing (`role: teacher`)**: membaca dan memantau siswa dengan `teacher_id` yang sesuai, memberi catatan; tidak dapat mengesahkan absensi atau memverifikasi kegiatan.
 - **Pembimbing PKL (`role: supervisor`)**: memantau siswa dengan `supervisor_id` yang sesuai, memverifikasi kegiatan, mengelola absensi, menggambar TTD per catatan, dan memberi catatan.
-- **Koordinator (`is_coordinator`)**: izin tambahan guru/pembimbing untuk mengelola akun, penugasan, pengaturan, dan pengumuman; bukan peran keempat dan tidak melewati batas penugasan siswa. `PklAccess` menjadi acuan otorisasi. Peran lama `admin`/`user` dikonversi migrasi `000009`; istilah anggota/pengurus pada bagian historis di bawah tidak berarti akses global.
+- **Koordinator (`is_coordinator`)**: izin tambahan guru/pembimbing untuk mengelola akun, penugasan, pengaturan, dan pengumuman; bukan peran keempat dan tidak melewati batas penugasan siswa. `PklAccess` menjadi acuan otorisasi. Peran lama `admin`/`user` dikonversi migrasi `000009` dan `000012`; kolom `users.role` dibatasi ke `student`, `teacher`, `supervisor`. Istilah anggota/pengurus pada bagian historis di bawah tidak berarti akses global.
 
 ---
 
@@ -99,7 +99,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - TTD gambar baru per catatan melalui `shared/attendance-signature.js`, `AttendanceSignatureApiController`, `AttendanceSignature::png`, dan `AttendanceModel::signEntry`. Tombol `Paraf` per kartu dan checkbox/tombol `Paraf semua` memakai satu gambar per sesi dialog; `sign-batch` memanggil `signEntry` per record sehingga item gagal masuk `failed[]` tanpa membatalkan sisanya. Simpan PNG privat di `attendance_signatures` bersama identitas, waktu WIB, snapshot, versi absensi, serta audit dalam satu transaksi. Jangan membuat stempel massal atau memakai ulang gambar tersimpan.
 - TTD hanya aktif pada versi absensi yang cocok; koreksi mengharuskan penandatanganan baru tanpa menghapus riwayat lama. `/files/attendance-signature/:id` memeriksa akses penugasan dan mengirim `private, no-store`.
 - Gunakan `PklAccess::scope`/`assertStudent` pada semua daftar, detail, lampiran, ekspor, audit, dan mutasi. Guru read-only selain catatan; penandatanganan/verifikasi hanya pembimbing PKL siswa tersebut.
-- Migrasi `000008` sampai `000011` menambah peran/penugasan, konversi peran lama, komentar, dan TTD. Jangan seed/reset database aktif. `000009` menolak rollback data otomatis.
+- Migrasi `000008` sampai `000012` menambah peran/penugasan, konversi peran lama, komentar, TTD, dan constraint peran kanonik. Jangan seed/reset database aktif. `000009` dan `000012` menolak rollback data otomatis.
 - Tes `PklWorkflowTest`, `AttendanceSignatureTest`, dan browser `tests/browser/pkl-workflow.cjs` hanya pada lingkungan uji sekali pakai; PHP fixture melepas penugasan akun browser tambahan dari pembimbing fixture agar roster deterministik.
 
 ## Absensi Harian
@@ -124,7 +124,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
 - Pengumuman: tabel `announcements`, API `AnnouncementApiController` (pengurus CRUD di `/api/admin/announcements*`, anggota membaca aktif di `/api/announcements`), halaman `/announcements`.
 - Notifikasi ringan: `GET /api/notifications` dan `POST /api/notifications/read` (penanda baca disimpan di sesi per pengguna). Jangan menambah tabel notifikasi.
 - Dashboard `/admin/dashboard`: `AdminDashboardApiController` (KPI, tren tugas 14 hari, absensi hari ini, tren kehadiran 7 hari). Grafik memakai Chart.js (`chart.js` `^4.4`, build UMD di `public/assets/vendor/chartjs/chart.umd.min.js`, disalin oleh `bun run sync:chartjs` / entrypoint) dan dibungkus `shared/charts.js` (dimuat dinamis, mengikuti mode terang/gelap, `destroyAllCharts()` dipanggil saat pergantian peran).
-- Audit gabungan `/admin/audit`: `AuditApiController` membaca `task_logs` dan `attendance_logs` (read-only, 20 baris/halaman, filter `type`, `date_from`, `date_to`, `page`).
+- Audit gabungan `/audit` (semua login, dibatasi `PklAccess`) dan `/admin/audit` (pengurus): `AuditApiController` membaca `task_logs` dan `attendance_logs` (read-only, 20 baris/halaman, filter `type`, `date_from`, `date_to`, `page`).
 - PWA: `public/manifest.webmanifest`, `public/sw.js`, `public/assets/icons/`. Service worker hanya mencache app-shell statis; jangan pernah mencache `/api/*`, `/files/*`, `/admin/*`, ekspor, atau respons terautentikasi. Tombol pasang memakai event `beforeinstallprompt` (`core/pwa.js`).
 - `app/Config/App.php` menggabungkan hostname tambahan dari env `app.allowedHostnames` (dipisah koma) agar tidak perlu edit PHP saat IP LAN berubah.
 

@@ -91,15 +91,15 @@ function initPage(panel) {
     input('status').replaceChildren(...STATUS_OPTIONS[report].map(([value, label]) => new Option(label, value)));
     find('[data-export-type]').hidden = report !== 'attendance';
     find('[data-export-hint]').textContent = report === 'attendance'
-      ? 'Tanggal dan waktu dalam WIB. Maksimal 366 hari; Belum Absen berarti belum ada catatan, bukan alpha. Tanggal kosong mengikuti hari server.'
+      ? 'Tanggal dan waktu dalam WIB. Kosongkan rentang tanggal untuk seluruh data absensi; Belum Absen berarti belum ada catatan, bukan alpha.'
       : 'Tanggal mengikuti tanggal penyelesaian tugas. Kosongkan rentang tanggal untuk seluruh riwayat tugas.';
     input('date_from').required = false;
     input('date_to').required = false;
     input('date_from').max = report === 'attendance' ? serverDate : '';
     input('date_to').max = report === 'attendance' ? serverDate : '';
     if (reset) {
-      input('date_from').value = report === 'attendance' ? serverDate : '';
-      input('date_to').value = report === 'attendance' ? serverDate : '';
+      input('date_from').value = '';
+      input('date_to').value = '';
       input('type').value = 'all';
       input('user_id').value = '';
     }

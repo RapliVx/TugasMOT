@@ -10,7 +10,7 @@ final class AttendanceExport
 {
     public const HEADERS = ['Tanggal', 'ID Anggota', 'Username', 'Nama Anggota', 'Email Anggota', 'Anggota Aktif', 'Jenis', 'Status', 'Waktu Masuk (WIB)', 'Alasan', 'Catatan Pengurus', 'ID Absensi', 'Dicatat Oleh', 'Waktu Pencatatan (WIB)', 'Diperiksa Oleh', 'Waktu Pemeriksaan (WIB)', 'Versi', 'Diperbarui (WIB)'];
 
-    public static function filters(array $query, bool $allowMissing = true): array
+    public static function filters(array $query, bool $allowMissing = true, bool $fullRange = false): array
     {
         $text = static function (string $key, string $default = '') use ($query): string {
             return AttendanceRules::text($query[$key] ?? $default);
@@ -18,10 +18,27 @@ final class AttendanceExport
         $today = AttendanceRules::now()->format('Y-m-d');
         $rawFrom = $text('date_from');
         $rawTo = $text('date_to');
+        $rawSingle = $text('attendance_date');
         if ($rawFrom === '' && $rawTo === '') {
-            $single = AttendanceRules::date($text('attendance_date') ?: $today);
-            $from = $single;
-            $to = $single;
+            if ($fullRange && $rawSingle === '') {
+                [$from, $to] = self::dataRange($today);
+            } else {
+                $single = AttendanceRules::date($rawSingle !== '' ? $rawSingle : $today);
+                $from = $single;
+                $to = $single;
+            }
+        } elseif ($fullRange) {
+            [$minDate] = self::dataRange($today);
+            if ($rawFrom !== '' && $rawTo !== '') {
+                $from = AttendanceRules::date($rawFrom);
+                $to = AttendanceRules::date($rawTo);
+            } elseif ($rawFrom !== '') {
+                $from = AttendanceRules::date($rawFrom);
+                $to = $today;
+            } else {
+                $to = AttendanceRules::date($rawTo);
+                $from = $minDate <= $to ? $minDate : $to;
+            }
         } else {
             $to = AttendanceRules::date($rawTo !== '' ? $rawTo : $today);
             $from = $rawFrom !== '' ? AttendanceRules::date($rawFrom) : (new DateTimeImmutable($to))->modify('-365 days')->format('Y-m-d');
@@ -29,7 +46,7 @@ final class AttendanceExport
         if ($from > $to || $to > $today) {
             throw new InvalidArgumentException('Rentang tanggal harus berurutan dan tidak boleh di masa depan.');
         }
-        if ((new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->days >= 366) {
+        if (! $fullRange && (new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->days >= 366) {
             throw new InvalidArgumentException('Rentang ekspor maksimal 366 hari.');
         }
         $status = $text('status', 'all') ?: 'all';
@@ -44,9 +61,26 @@ final class AttendanceExport
         return ['date_from' => $from, 'date_to' => $to, 'user_id' => $user === '' ? null : (int) $user, 'status' => $status, 'type' => $type];
     }
 
+    /**
+     * @return array{0: string, 1: string} Stored attendance date bounds, falling back to today.
+     */
+    private static function dataRange(string $today): array
+    {
+        $row = Database::connect()->table('attendances')->selectMin('attendance_date', 'min_date')->selectMax('attendance_date', 'max_date')->get()->getRowArray();
+        $min = isset($row['min_date']) && $row['min_date'] !== null && $row['min_date'] !== '' ? (string) $row['min_date'] : $today;
+        $max = isset($row['max_date']) && $row['max_date'] !== null && $row['max_date'] !== '' ? (string) $row['max_date'] : $today;
+        if ($max > $today) {
+            $max = $today;
+        }
+        if ($min > $max) {
+            $min = $max;
+        }
+        return [$min, $max];
+    }
+
     public static function members(): array
     {
-        return PklAccess::scope(Database::connect()->table('users u'), 'u.id')->select('u.id, u.name, u.username, u.is_active')->whereIn('u.role', ['student', 'user'])
+        return PklAccess::scope(Database::connect()->table('users u'), 'u.id')->select('u.id, u.name, u.username, u.is_active')->whereIn('u.role', ['student'])
             ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
             ->orderBy('u.name')->orderBy('u.id')->get()->getResultArray();
     }
@@ -68,7 +102,7 @@ final class AttendanceExport
             $builder = $db->table('users u')->select('u.id AS member_id, u.username, u.name AS member_name, u.email, u.is_active, a.*, c.name AS creator_name, r.name AS reviewer_name')
                 ->join('attendances a', 'a.user_id = u.id AND a.attendance_date = ' . $db->escape($ymd), 'left')
                 ->join('users c', 'c.id = a.created_by', 'left')->join('users r', 'r.id = a.reviewed_by', 'left')
-                ->whereIn('u.role', ['student', 'user'])->groupStart()->where('u.is_active', 1)->orWhere('a.id IS NOT NULL', null, false)->groupEnd();
+                ->whereIn('u.role', ['student'])->groupStart()->where('u.is_active', 1)->orWhere('a.id IS NOT NULL', null, false)->groupEnd();
             PklAccess::scope($builder, 'u.id');
             // When skipping off-days, members without a record are omitted entirely.
             if ($isOffDay) {

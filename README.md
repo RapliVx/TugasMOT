@@ -41,7 +41,7 @@ Koordinator adalah izin tambahan pada akun guru/pembimbing, bukan peran keempat.
 
 ### Migrasi dari peran lama
 
-Setelah backup privat, jalankan `php spark migrate` tanpa seeder/reset. Migrasi `000008` sampai `000011` menambah penugasan siswa, komentar harian, dan penyimpanan TTD. Akun `admin` lama menjadi `supervisor` dengan izin koordinator, akun `user` menjadi `student`, dan sesi lama dibatalkan. Siswa lama yang belum memiliki pembimbing PKL ditautkan ke admin aktif pertama; koordinator perlu memeriksa serta menyesuaikan penugasan dan menambahkan guru pembimbing. Tugas, absensi, lampiran, dan riwayat lama tidak dihapus. Keputusan absensi lama tetap tersimpan tetapi **tidak memperoleh TTD otomatis**. Migrasi konversi peran tidak menyediakan rollback data otomatis.
+Setelah backup privat, jalankan `php spark migrate` tanpa seeder/reset. Migrasi `000008` sampai `000012` menambah penugasan siswa, komentar harian, penyimpanan TTD, dan batasan peran kanonik. Akun `admin` lama menjadi `supervisor` dengan izin koordinator, akun `user` menjadi `student`, dan sesi lama dibatalkan. Migrasi `000012` menormalkan sisa nilai lama lalu membatasi kolom `users.role` ke `student`, `teacher`, dan `supervisor` dengan default `student`; aplikasi tidak lagi mengenali `admin` atau `user` sebagai peran basis data. Siswa lama yang belum memiliki pembimbing PKL ditautkan ke admin aktif pertama; koordinator perlu memeriksa serta menyesuaikan penugasan dan menambahkan guru pembimbing. Tugas, absensi, lampiran, dan riwayat lama tidak dihapus. Keputusan absensi lama tetap tersimpan tetapi **tidak memperoleh TTD otomatis**. Migrasi konversi peran tidak menyediakan rollback data otomatis.
 
 Bagian panduan lama di bawah masih memakai istilah anggota/pengurus untuk alur historis. Untuk hak akses, matriks tiga peran dan batas penugasan di atas menjadi acuan.
 
@@ -154,6 +154,7 @@ Login dapat memakai email, username, atau nama akun. Percobaan login dibatasi li
 | `/admin/recap` | Rekap absensi bulanan (matriks anggota x tanggal) dan cetak PDF | Pengurus |
 | `/admin/export` | Pratinjau ekspor dan impor absensi | Pengurus |
 | `/admin/users` | Kelola akun pengguna | Pengurus |
+| `/audit` | Riwayat audit tugas dan absensi milik sendiri atau siswa penugasan | Semua (sesuai `PklAccess`) |
 | `/admin/audit` | Riwayat audit gabungan tugas dan absensi | Pengurus |
 | `/admin/settings` | Hari libur, opsi lewati akhir pekan/libur, pengumuman | Pengurus |
 | `/announcements` | Pengumuman aktif untuk anggota | Siswa |
@@ -211,7 +212,7 @@ Pengumuman aktif yang dibuat pengurus tampil di halaman `/announcements` anggota
 
 - `/admin/dashboard` menampilkan KPI, grafik garis tren tugas 14 hari, ringkasan absensi hari ini, dan grafik garis tren kehadiran 7 hari. Grafik memakai Chart.js melalui `public/assets/js/shared/charts.js` dan mengikuti mode terang/gelap.
 - `/admin/users` mengelola akun: tambah, ubah, aktif/nonaktif, reset kata sandi, dan hapus akun tanpa riwayat. Akun dengan riwayat tugas atau absensi tidak dapat dihapus; nonaktifkan sebagai gantinya. Perubahan kata sandi atau penonaktifan menaikkan `users.auth_version` sehingga sesi lain berakhir.
-- `/admin/audit` menggabungkan `task_logs` dan `attendance_logs` dengan filter jenis dan rentang tanggal.
+- `/audit` menampilkan riwayat audit gabungan `task_logs` dan `attendance_logs` yang dibatasi `PklAccess` ke data siswa sendiri atau siswa penugasan. `/admin/audit` tetap menjadi tampilan pengurus dengan data penugasan yang sama.
 - `public/manifest.webmanifest` dan `public/sw.js` menyediakan dukungan PWA (cache app-shell saja; API, lampiran privat, ekspor, dan halaman terautentikasi tidak pernah dicache). Tombol **Pasang Aplikasi** muncul di profil bila browser mendukung.
 
 ## Ekspor dan Impor CSV
@@ -234,12 +235,12 @@ CSV tugas berisi 17 kolom: ID tugas, identitas anggota, judul, deskripsi, status
 
 | Parameter | Nilai | Keterangan |
 | --- | --- | --- |
-| `date_from`, `date_to`, atau `attendance_date` | `YYYY-MM-DD` | Default hari server; rentang inklusif maksimal 366 hari dan tidak boleh melewati hari ini |
+| `date_from`, `date_to`, atau `attendance_date` | `YYYY-MM-DD` | Kosongkan rentang untuk seluruh data absensi tersimpan; filter eksplisit dibatasi rentang inklusif dan tidak boleh melewati hari ini |
 | `user_id` | ID anggota positif | Opsional |
 | `status` | `all`, `missing`, `pending`, `approved`, `rejected` | Default `all` |
 | `type` | `all`, `present`, `leave` | Default `all` |
 
-CSV absensi berisi 18 kolom: `Tanggal,ID Anggota,Username,Nama Anggota,Email Anggota,Anggota Aktif,Jenis,Status,Waktu Masuk (WIB),Alasan,Catatan Pengurus,ID Absensi,Dicatat Oleh,Waktu Pencatatan (WIB),Diperiksa Oleh,Waktu Pemeriksaan (WIB),Versi,Diperbarui (WIB)`. Header yang sama dipakai oleh laporan ekspor dan template impor. Anggota aktif yang belum memiliki catatan pada tanggal dalam rentang mendapat baris placeholder **Belum Absen**. Anggota nonaktif hanya muncul pada tanggal yang memiliki catatan. Tanggal masa depan dan rentang lebih dari 366 hari menghasilkan HTTP `422`.
+CSV absensi berisi 18 kolom: `Tanggal,ID Anggota,Username,Nama Anggota,Email Anggota,Anggota Aktif,Jenis,Status,Waktu Masuk (WIB),Alasan,Catatan Pengurus,ID Absensi,Dicatat Oleh,Waktu Pencatatan (WIB),Diperiksa Oleh,Waktu Pemeriksaan (WIB),Versi,Diperbarui (WIB)`. Header yang sama dipakai oleh laporan ekspor dan template impor. Tanpa filter tanggal eksplisit, ekspor dan pratinjau pengurus mencakup seluruh rentang data absensi tersimpan dalam satu CSV; bila belum ada data, rentang jatuh ke hari server. Filter `date_from`/`date_to`/`attendance_date` yang diberikan tetap dihormati. Anggota aktif yang belum memiliki catatan pada tanggal dalam rentang mendapat baris placeholder **Belum Absen**. Anggota nonaktif hanya muncul pada tanggal yang memiliki catatan. Tanggal masa depan dan rentang terbalik menghasilkan HTTP `422`.
 
 ### Format file
 
@@ -380,7 +381,7 @@ Rute `/api/tasks` dan `/api/attendance` kini memakai peran `student`. Rute baca 
 
 ### Tugas anggota
 
-Semua endpoint di bawah ini memerlukan peran `user` dan membatasi data ke pemilik sesi.
+Semua endpoint di bawah ini memerlukan peran `student` dan membatasi data ke pemilik sesi.
 
 | Metode | Endpoint | Fungsi dan isian utama |
 | --- | --- | --- |
@@ -404,7 +405,7 @@ Detail catatan memuat `id`, `user_id`, `attendance_date`, `type`, `status`, `che
 
 ### Monitoring tugas pengurus
 
-Semua rute berada di grup yang memerlukan autentikasi dan peran `admin`.
+Semua rute berada di grup yang memerlukan autentikasi dan peran `teacher` atau `supervisor`; nama path `admin` dipertahankan untuk kompatibilitas tautan.
 
 | Metode | Endpoint | Fungsi |
 | --- | --- | --- |
@@ -429,7 +430,8 @@ Semua rute berada di grup yang memerlukan autentikasi dan peran `admin`.
 | POST | `/api/admin/settings/skip-off-days` | Pengurus | Aktifkan/nonaktifkan pelewatan akhir pekan dan hari libur |
 | GET | `/api/admin/attendance/recap` | Pengurus | Rekap bulanan (`month`, `user_id` opsional) |
 | GET | `/admin/attendance/recap/print` | Pengurus | Halaman cetak/PDF rekap bulanan |
-| GET | `/api/admin/audit` | Pengurus | Audit gabungan (`type`, `date_from`, `date_to`, `page`) |
+| GET | `/api/audit` | Login | Audit gabungan sesuai `PklAccess` (`type`, `date_from`, `date_to`, `page`) |
+| GET | `/api/admin/audit` | Pengurus | Audit gabungan siswa penugasan (`type`, `date_from`, `date_to`, `page`) |
 | GET | `/api/announcements` | Login | Pengumuman aktif untuk anggota; semua pengumuman untuk pengurus |
 | POST | `/api/admin/announcements` | Pengurus | Publikasikan pengumuman (`title`, `body`, `is_active`) |
 | POST | `/api/admin/announcements/:id` | Pengurus | Perbarui pengumuman |

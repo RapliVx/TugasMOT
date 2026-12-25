@@ -197,6 +197,56 @@ final class PklWorkflowTest extends CIUnitTestCase
         PklAccess::assertStudent(self::STUDENT, true);
     }
 
+    public function testAuditFeedIsScopedByAssignmentAndAdminAuditRemainsStaffOnly(): void
+    {
+        $this->createEntry(self::STUDENT, ['attendance_date' => '2026-12-18', 'check_in_at' => '2026-12-18T08:00']);
+        $this->createEntry(self::OTHER_STUDENT, ['attendance_date' => '2026-12-19', 'check_in_at' => '2026-12-19T08:00']);
+
+        $student = $this->asUser(self::STUDENT, 'student')->get('api/audit?type=attendance');
+        $student->assertStatus(200);
+        $studentJson = json_decode($student->getJSON(), true);
+        $this->assertSame(1, $studentJson['total']);
+        $this->assertSame('PKL Uji ' . self::STUDENT, $studentJson['entries'][0]['owner_name']);
+        $this->asUser(self::STUDENT, 'student')->get('api/admin/audit')->assertStatus(403);
+
+        foreach ([[self::SUPERVISOR, 'supervisor'], [self::TEACHER, 'teacher']] as [$id, $role]) {
+            $feed = $this->asUser($id, $role)->get('api/audit?type=attendance');
+            $feed->assertStatus(200);
+            $feedJson = json_decode($feed->getJSON(), true);
+            $this->assertSame(1, $feedJson['total']);
+            $this->assertSame('PKL Uji ' . self::STUDENT, $feedJson['entries'][0]['owner_name']);
+            $this->asUser($id, $role)->get('api/admin/audit?type=attendance')->assertStatus(200);
+        }
+
+        $other = $this->asUser(self::OTHER_SUPERVISOR, 'supervisor')->get('api/audit?type=attendance');
+        $other->assertStatus(200);
+        $otherJson = json_decode($other->getJSON(), true);
+        $this->assertSame(1, $otherJson['total']);
+        $this->assertSame('PKL Uji ' . self::OTHER_STUDENT, $otherJson['entries'][0]['owner_name']);
+    }
+
+    public function testDatabaseRoleConstraintAcceptsOnlyCanonicalRoles(): void
+    {
+        $this->assertSame('', PklAccess::role('admin'));
+        $this->assertSame('', PklAccess::role('user'));
+        foreach (['user', 'admin', 'owner'] as $legacy) {
+            try {
+                $this->db->table('users')->insert([
+                    'name' => 'Peran Lama', 'username' => 'legacy-' . $legacy, 'email' => 'legacy-' . $legacy . '@example.test',
+                    'password_hash' => 'x', 'role' => $legacy, 'is_active' => 1,
+                ]);
+                $this->fail('Legacy role was accepted: ' . $legacy);
+            } catch (Throwable $exception) {
+                $this->assertNotSame('', $exception->getMessage());
+            }
+        }
+        $this->db->table('users')->insert([
+            'name' => 'Peran Default', 'username' => 'default-role', 'email' => 'default-role@example.test',
+            'password_hash' => 'x', 'is_active' => 1,
+        ]);
+        $this->assertSame('student', $this->db->table('users')->where('username', 'default-role')->get()->getRowArray()['role']);
+    }
+
     public function testDailyJournalIsScopedAndHasIndependentSignatureState(): void
     {
         $this->createEntry();

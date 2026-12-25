@@ -11,11 +11,8 @@ final class PklAccess
 {
     public static function role(?string $role = null): string
     {
-        return match ($role ?? (string) session()->get('role')) {
-            'admin' => 'supervisor', 'user' => 'student',
-            'teacher' => 'teacher', 'supervisor' => 'supervisor', 'student' => 'student',
-            default => '',
-        };
+        $value = $role ?? (string) session()->get('role');
+        return in_array($value, ['student', 'teacher', 'supervisor'], true) ? $value : '';
     }
 
     public static function actor(): ?array
@@ -30,7 +27,7 @@ final class PklAccess
     {
         $actor = self::actor();
         return $actor !== null && self::role($actor['role']) !== 'student'
-            && ((int) ($actor['is_coordinator'] ?? 0) === 1 || $actor['role'] === 'admin');
+            && (int) ($actor['is_coordinator'] ?? 0) === 1;
     }
 
     /** @return list<int> */
@@ -40,11 +37,9 @@ final class PklAccess
         if ($actor === null) return [];
         $role = self::role($actor['role']);
         if ($role === 'student') return [(int) $actor['id']];
-        $builder = Database::connect()->table('users')->select('id')->whereIn('role', ['student', 'user']);
-        if ($actor['role'] !== 'admin') {
-            if (! in_array($role, ['teacher', 'supervisor'], true)) return [];
-            $builder->where($role === 'teacher' ? 'teacher_id' : 'supervisor_id', (int) $actor['id']);
-        }
+        if (! in_array($role, ['teacher', 'supervisor'], true)) return [];
+        $builder = Database::connect()->table('users')->select('id')->whereIn('role', ['student'])
+            ->where($role === 'teacher' ? 'teacher_id' : 'supervisor_id', (int) $actor['id']);
         return array_map('intval', array_column($builder->get()->getResultArray(), 'id'));
     }
 

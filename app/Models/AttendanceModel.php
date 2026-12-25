@@ -209,7 +209,7 @@ class AttendanceModel extends Model
 
     private function insertEntry(int $userId, int $actorId, array $data, bool $admin): array
     {
-        $member = $this->db->table('users')->where('id', $userId)->whereIn('role', ['student', 'user'])->where('is_active', 1)->get()->getRowArray();
+        $member = $this->db->table('users')->where('id', $userId)->where('role', 'student')->where('is_active', 1)->get()->getRowArray();
         if ($member === null) {
             throw new RuntimeException('Pilih anggota aktif untuk absensi baru.', 422);
         }
