@@ -16,7 +16,7 @@ class AttendanceRecapApiController extends BaseApiController
         try {
             $now = AttendanceRules::now();
             $month = QueryFilters::month($this->request->getGet('month'), $now->format('Y-m'), true);
-            $userId = QueryFilters::positiveInt($this->request->getGet('user_id'), true, 'Nomor anggota tidak valid.');
+            $userId = QueryFilters::positiveInt($this->request->getGet('user_id'), true, 'Nomor siswa tidak valid.');
             $skip = (new SettingModel())->skipOffDaysEnabled();
             $recap = AttendanceRecap::build($month, $skip, $userId, $now);
 
@@ -46,10 +46,12 @@ class AttendanceRecapApiController extends BaseApiController
 
             return $this->jsonOk([
                 'month'          => $recap['month'],
+                'month_end'      => $recap['month_end'],
                 'label'          => $recap['label'],
                 'days'           => $days,
                 'members'        => $members,
                 'all_members'    => $recap['all_members'] ?? $members,
+                'summary'        => $recap['summary'],
                 'skip_off_days'  => $recap['skip_off_days'],
                 'holidays'       => $recap['holidays'],
                 'today'          => $recap['today'],

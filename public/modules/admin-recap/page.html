@@ -1,28 +1,75 @@
 <div class="page-stack recap-page">
     <div data-ref="intro-slot"></div>
 
-    <section class="filter-row" aria-label="Filter rekap absensi">
-        <div class="recap-filter-grid">
-            <label class="field-group" for="recap_filter_month">
-                <span class="field-label">Bulan</span>
-                <input id="recap_filter_month" name="month" type="month" class="native-input" data-recap-month required>
-            </label>
-            <label class="field-group" for="recap_filter_member">
+    <section class="recap-controls" aria-label="Filter dan tampilan rekap absensi">
+        <div class="recap-controls__main">
+            <div class="recap-controls__month">
+                <label class="field-label" for="recap_filter_month">Bulan</label>
+                <div class="recap-month-stepper">
+                    <m-icon-button type="button" variant="tonal" data-recap-prev aria-label="Bulan sebelumnya" icon='<span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>'></m-icon-button>
+                    <input id="recap_filter_month" name="month" type="month" class="native-input" data-recap-month required>
+                    <m-button type="button" variant="outlined" data-recap-today>Bulan Ini</m-button>
+                    <m-icon-button type="button" variant="tonal" data-recap-next aria-label="Bulan berikutnya" icon='<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>'></m-icon-button>
+                </div>
+            </div>
+
+            <label class="field-group recap-controls__member" for="recap_filter_member">
                 <span class="field-label">Siswa</span>
                 <select id="recap_filter_member" name="user_id" class="native-input" data-recap-member-select>
                     <option value="">Semua siswa</option>
                 </select>
             </label>
+
+            <div class="toolbar-actions recap-controls__actions" data-connected="row">
+                <a class="btn-link btn-link--outlined" data-recap-export data-link href="/admin/export?report=attendance">
+                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                    <span>Ekspor CSV</span>
+                </a>
+                <a class="btn-link btn-link--tonal" data-recap-print target="_blank" rel="noopener" href="#">
+                    <span class="material-symbols-outlined" aria-hidden="true">print</span>
+                    <span>Cetak / PDF</span>
+                </a>
+            </div>
         </div>
-        <div class="toolbar-actions" data-connected="row">
-            <a class="btn-link btn-link--tonal" data-recap-print target="_blank" rel="noopener" href="#">
-                <span class="material-symbols-outlined" aria-hidden="true">print</span>
-                <span>Cetak / PDF</span>
-            </a>
+
+        <div class="recap-controls__sub">
+            <div class="chips-scroll-wrap recap-chips-wrap">
+                <m-chips scrollable selection="single" selection-required value="all" data-recap-condition-chips aria-label="Filter kondisi siswa">
+                    <m-chip variant="filter" value="all">Semua</m-chip>
+                    <m-chip variant="filter" value="has_alpha">Ada Belum Absen</m-chip>
+                    <m-chip variant="filter" value="has_pending">Ada Menunggu</m-chip>
+                    <m-chip variant="filter" value="low_rate">Kehadiran &lt; 80%</m-chip>
+                </m-chips>
+            </div>
+
+            <div class="recap-controls__tools">
+                <label class="field-group recap-sort-group" for="recap_sort">
+                    <span class="field-label">Urutkan</span>
+                    <select id="recap_sort" class="native-input" data-recap-sort>
+                        <option value="name">Nama A-Z</option>
+                        <option value="rate_asc">Kehadiran terendah</option>
+                        <option value="alpha_desc">Belum absen terbanyak</option>
+                        <option value="pending_desc">Menunggu terbanyak</option>
+                    </select>
+                </label>
+
+                <label class="recap-toggle">
+                    <input type="checkbox" data-recap-workdays-only>
+                    <span>Hanya hari kerja</span>
+                </label>
+
+                <div class="recap-view-switch" data-connected="row" role="group" aria-label="Mode tampilan">
+                    <m-button type="button" variant="filled" data-recap-view="matrix" icon='<span class="material-symbols-outlined" aria-hidden="true">table_chart</span>'>Matriks</m-button>
+                    <m-button type="button" variant="tonal" data-recap-view="cards" icon='<span class="material-symbols-outlined" aria-hidden="true">calendar_view_month</span>'>Kartu</m-button>
+                </div>
+            </div>
         </div>
     </section>
 
-    <p class="alert-banner alert-banner--info" data-recap-message role="status" aria-live="polite"></p>
+    <m-progress class="page-loading-bar" indeterminate data-ref="loading-bar" hidden aria-label="Memuat rekap bulanan"></m-progress>
+    <p class="alert-banner alert-banner--error" data-recap-message role="status" aria-live="polite" hidden></p>
+
+    <section class="status-strip recap-kpi-strip" data-connected="grid" aria-label="Ringkasan rekap bulanan" data-recap-kpi></section>
 
     <section class="recap-legend" aria-label="Keterangan simbol">
         <span class="recap-legend__item"><span class="recap-cell recap-cell--hadir">H</span> Hadir</span>
@@ -32,11 +79,57 @@
         <span class="recap-legend__item"><span class="recap-cell recap-cell--alpha">A</span> Belum absen / ditolak</span>
         <span class="recap-legend__item"><span class="recap-cell recap-cell--libur">-</span> Libur / akhir pekan</span>
         <span class="recap-legend__item"><span class="recap-cell recap-cell--kosong">&middot;</span> Belum berlangsung / nonaktif</span>
+        <span class="recap-legend__item"><span class="recap-sig-dot recap-sig-dot--legend" aria-hidden="true"></span> Terparaf aktif</span>
     </section>
 
-    <div class="recap-table-wrap" role="region" aria-label="Tabel rekap absensi bulanan" tabindex="0">
+    <div class="recap-table-wrap" data-recap-matrix-wrap role="region" aria-label="Tabel rekap absensi bulanan" tabindex="0">
         <table class="recap-table" data-recap-table></table>
     </div>
 
+    <div class="recap-cards-grid" data-connected="grid" data-recap-cards hidden></div>
+
     <p class="field-hint" data-recap-hint></p>
+
+    <m-dialog data-recap-cell-dialog headline="Detail Kehadiran" divider>
+        <div class="dialog-stack recap-cell-detail">
+            <div class="recap-cell-detail__head">
+                <div>
+                    <h3 class="recap-cell-detail__student" data-recap-cell-student></h3>
+                    <p class="field-hint" data-recap-cell-date></p>
+                </div>
+                <span class="status-pill" data-recap-cell-pill></span>
+            </div>
+
+            <div class="recap-cell-detail__meta">
+                <p class="recap-cell-detail__row" data-recap-cell-checkin-row hidden>
+                    <span class="field-label">Waktu masuk</span>
+                    <span data-recap-cell-checkin></span>
+                </p>
+                <p class="recap-cell-detail__row" data-recap-cell-sig-row>
+                    <span class="field-label">Status paraf</span>
+                    <span data-recap-cell-sig></span>
+                </p>
+                <p class="recap-cell-detail__row" data-recap-cell-reason-row hidden>
+                    <span class="field-label">Alasan izin</span>
+                    <span data-recap-cell-reason></span>
+                </p>
+                <p class="recap-cell-detail__row" data-recap-cell-note-row hidden>
+                    <span class="field-label">Catatan pembimbing</span>
+                    <span data-recap-cell-note></span>
+                </p>
+            </div>
+
+            <div class="toolbar-actions recap-cell-detail__links" data-connected="row">
+                <a class="btn-link btn-link--filled" data-recap-cell-journal data-link href="/journal">
+                    <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                    <span>Buka Catatan Harian</span>
+                </a>
+                <a class="btn-link btn-link--tonal" data-recap-cell-attendance data-link href="/admin/attendance">
+                    <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+                    <span>Buka Absensi Tanggal Ini</span>
+                </a>
+            </div>
+        </div>
+        <m-button slot="actions" type="button" variant="text" data-recap-cell-close>Tutup</m-button>
+    </m-dialog>
 </div>
