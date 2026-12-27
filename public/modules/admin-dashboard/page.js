@@ -14,6 +14,24 @@ function buildDashboardCards(kpi) {
   ];
 }
 
+function renderDashboardCharts(taskChartEl, attendanceChartEl, data) {
+  renderLineChart(taskChartEl, (data.task_trend || []).map((row) => ({
+    date: row.date,
+    values: [
+      { label: 'Selesai', value: row.completed },
+      { label: 'Diverifikasi', value: row.verified },
+    ],
+  })), { ariaLabel: 'Tren kegiatan selesai dan diverifikasi 14 hari terakhir', yMax: 10 });
+
+  renderLineChart(attendanceChartEl, (data.attendance_trend || []).map((row) => ({
+    date: row.date,
+    values: [
+      { label: 'Masuk', value: row.present },
+      { label: 'Izin', value: row.leave },
+    ],
+  })), { ariaLabel: 'Tren kehadiran siswa 7 hari terakhir', yMax: 10 });
+}
+
 const SHARED_QUICK_LABELS = {
   journal: 'Catatan & Paraf',
   monitor: 'Verifikasi Kegiatan',
@@ -76,21 +94,7 @@ export async function renderAdminDashboardPage(panel) {
 
       attendanceHintEl.textContent = `Dari ${today.total_members ?? 0} siswa PKL aktif per ${data.server_date || 'hari ini'}.`;
 
-      renderLineChart(taskChartEl, (data.task_trend || []).map((row) => ({
-        date: row.date,
-        values: [
-          { label: 'Selesai', value: row.completed },
-          { label: 'Diverifikasi', value: row.verified },
-        ],
-      })), { ariaLabel: 'Tren kegiatan selesai dan diverifikasi 14 hari terakhir', yMax: 10 });
-
-      renderLineChart(attendanceChartEl, (data.attendance_trend || []).map((row) => ({
-        date: row.date,
-        values: [
-          { label: 'Masuk', value: row.present },
-          { label: 'Izin', value: row.leave },
-        ],
-      })), { ariaLabel: 'Tren kehadiran siswa 7 hari terakhir' });
+      renderDashboardCharts(taskChartEl, attendanceChartEl, data);
     };
   }
 

@@ -82,9 +82,7 @@ function buildConfig(groups, { ariaLabel, yMax = null }) {
   const normalized = step / magnitude;
   const nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
   step = nice * magnitude;
-  const max = yMax !== null && Number(yMax) > 0
-    ? targetMax
-    : Math.ceil(rawMax / step) * step;
+  const max = Math.ceil(targetMax / step) * step;
   const yScale = { step, max };
 
   const palette = [
@@ -120,6 +118,7 @@ function buildConfig(groups, { ariaLabel, yMax = null }) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: { padding: { top: 6 } },
       animation: { duration: 420, easing: 'easeOutQuart' },
       interaction: { mode: 'index', intersect: false },
       plugins: {
