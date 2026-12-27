@@ -67,11 +67,17 @@ class AttendanceModel extends Model
         ]);
     }
 
+    private function lockEntry(int $id): ?array
+    {
+        $row = $this->db->query('SELECT * FROM ' . $this->table . ' WHERE id = ? FOR UPDATE', [$id])->getRowArray();
+        return $row === null ? null : $this->withSignature($row);
+    }
+
     /** Explicit per-record approval/signing; record, image and audit commit atomically. */
     public function signEntry(int $id, int $actorId, int $version, string $png): array
     {
         return $this->write(function () use ($id, $actorId, $version, $png): array {
-            $before = $this->getEntry($id);
+            $before = $this->lockEntry($id);
             if ($before === null) {
                 throw new RuntimeException('Absensi tidak ditemukan.', 404);
             }
@@ -235,7 +241,7 @@ class AttendanceModel extends Model
     public function updateEntry(int $id, int $actorId, int $version, array $data): array
     {
         return $this->write(function () use ($id, $actorId, $version, $data): array {
-            $before = $this->getEntry($id);
+            $before = $this->lockEntry($id);
             if ($before === null) {
                 throw new RuntimeException('Absensi tidak ditemukan.', 404);
             }

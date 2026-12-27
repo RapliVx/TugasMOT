@@ -1,9 +1,10 @@
-import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
+import { apiRequest, getCachedResponse, invalidateApiCache } from '../../assets/js/core/api.js';
+import { setFlash } from '../../assets/js/core/state.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { isStudent, roleLabel } from '../../assets/js/core/access.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { createFilterStore, populateSelectOptions, renderFilterPills } from '../../assets/js/shared/filters.js';
-import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+import { flushFlashMessages, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { attendanceCard, node, displayDate, todayJakarta } from '../../assets/js/shared/attendance.js';
 import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
 import { setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
@@ -146,7 +147,16 @@ export async function renderJournalPage(panel, url) {
           sign.setAttribute('type', 'button');
           sign.setAttribute('variant', 'filled');
           sign.addEventListener('click', () => {
-            if (loaded === data) openAttendanceSignature(entry, { onSaved: () => load(currentFilters, { forceRefresh: true }) });
+            if (loaded === data) {
+              openAttendanceSignature(entry, {
+                onSaved: async (response) => {
+                  invalidateApiCache('/api/daily-journal');
+                  setFlash('success', response?.message || 'Absensi disahkan dan ditandatangani.');
+                  await flushFlashMessages();
+                  await load(currentFilters, { forceRefresh: true });
+                },
+              });
+            }
           });
           attendanceTarget.append(sign);
         }

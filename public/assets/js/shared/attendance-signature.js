@@ -1,13 +1,14 @@
 import { attendanceRequest, canSignAttendance, displayDate, node } from './attendance.js';
 
 /** A fresh drawing and explicit acknowledgement are required for every record. */
-export function openAttendanceSignature(entry, { onSaved = () => {} } = {}) {
+export function openAttendanceSignature(entry, { onSaved = () => {}, onClosedAfterPartial = null } = {}) {
+  if (document.querySelector('m-dialog[data-attendance-signature][open]')) return;
   const entries = Array.isArray(entry) ? entry : [entry];
   if (!entries.length || entries.some((item) => !item?.id || !item?.version)) return;
-  return openSignatureDialog(entries, onSaved);
+  return openSignatureDialog(entries, onSaved, onClosedAfterPartial);
 }
 
-function openSignatureDialog(initialEntries, onSaved) {
+function openSignatureDialog(initialEntries, onSaved, onClosedAfterPartial) {
   const batch = initialEntries.length > 1;
   let entries = [...initialEntries];
   const initialMap = new Map(initialEntries.map((item) => [String(item.id), item]));
@@ -110,7 +111,16 @@ function openSignatureDialog(initialEntries, onSaved) {
   let activeStroke = null;
   let drawing = false;
 
-  const hasInk = () => strokes.some((stroke) => stroke.length > 1);
+  const hasInk = () => {
+    let length = 0;
+    for (const stroke of strokes) {
+      for (let i = 1; i < stroke.length; i++) {
+        length += Math.hypot(stroke[i][0] - stroke[i - 1][0], stroke[i][1] - stroke[i - 1][1]);
+        if (length >= 18) return true;
+      }
+    }
+    return false;
+  };
 
   const redrawCanvas = () => {
     context.fillStyle = '#ffffff';
@@ -312,6 +322,7 @@ function openSignatureDialog(initialEntries, onSaved) {
           if (reviewList) renderReviewList();
         }
         if (!entries.length) {
+          if (onClosedAfterPartial) await onClosedAfterPartial(response);
           dialog.close();
           return;
         }

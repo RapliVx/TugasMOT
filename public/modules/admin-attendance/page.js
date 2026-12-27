@@ -164,6 +164,10 @@ async function mount(panel) {
         }
         return data?.roster || null;
       },
+      onClosedAfterPartial: async (response) => {
+        setFlash(response.signed?.length ? 'success' : 'error', response.message || 'Sebagian absensi dilewati.');
+        await flushFlashMessages();
+      },
     });
   };
   signSelected.addEventListener('click', signAll);
@@ -308,7 +312,11 @@ async function mount(panel) {
       if (request === state.generation) panel.setAttribute('aria-busy', 'false');
     }
   };
-  bindAttendanceRefresh(panel, () => { if (!state.sending && !dialog.hasAttribute('open')) state.load(); });
+  bindAttendanceRefresh(panel, () => {
+    if (!state.sending && !dialog.hasAttribute('open') && !document.querySelector('m-dialog[data-attendance-signature][open]')) {
+      state.load();
+    }
+  });
   syncSelection();
   return state;
 }

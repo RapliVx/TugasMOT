@@ -20,6 +20,9 @@ class DailyJournalPrintController extends BaseController
                 throw new InvalidArgumentException('Tanggal jurnal tidak boleh di masa depan.');
             }
             $actor = PklAccess::actor();
+            if ($actor === null) {
+                return $this->response->setStatusCode(401)->setBody('Sesi tidak valid.');
+            }
             $id = PklAccess::role($actor['role']) === 'student' ? (int) $actor['id'] : filter_var($this->request->getGet('user_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if (! $id) {
                 throw new InvalidArgumentException('Pilih siswa untuk mencetak catatan harian.');
@@ -69,7 +72,8 @@ class DailyJournalPrintController extends BaseController
             $html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Catatan harian PKL</title><link rel="stylesheet" href="/assets/css/journal-print.css"></head><body>'
                 . '<div class="toolbar"><button type="button" id="print-button">Cetak / Simpan PDF</button></div><h1>Catatan Harian PKL</h1>'
                 . '<p>Siswa: ' . $e($student['name']) . ' (' . $e($student['username']) . ')</p><p>Tanggal: ' . $e($date) . '</p><h2>Absensi</h2><p>' . $e($attendanceText) . '</p>'
-                . '<p>' . nl2br($e($attendance['reason'] ?? '')) . '</p><h2>Kegiatan</h2><table><thead><tr><th>Waktu selesai (WIB)</th><th>Pekerjaan</th><th>Hasil pemeriksaan</th></tr></thead><tbody>' . $taskRows . '</tbody></table>'
+                . (! empty($attendance['reason']) ? '<p>' . nl2br($e($attendance['reason'])) . '</p>' : '')
+                . '<h2>Kegiatan</h2><table><thead><tr><th>Waktu selesai (WIB)</th><th>Pekerjaan</th><th>Hasil pemeriksaan</th></tr></thead><tbody>' . $taskRows . '</tbody></table>'
                 . '<section class="comments"><h2>Catatan Bimbingan</h2>' . $commentHtml . '</section>'
                 . '<section class="endorsement"><h2>Pengesahan absensi oleh pembimbing PKL</h2>' . $signature . '<p class="note">Pengesahan kehadiran terpisah dari persetujuan jurnal kegiatan. Gambar tanda tangan ini bukan tanda tangan elektronik tersertifikasi.</p></section><script src="/assets/js/print.js"></script></body></html>';
             return $this->response->setContentType('text/html')->setHeader('Cache-Control', 'private, no-store, max-age=0')->setBody($html);

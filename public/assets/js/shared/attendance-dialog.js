@@ -114,8 +114,10 @@ export function setupAttendanceEditor(panel, { getData, onSaved, onConflict, onS
     description.textContent = entry.type === 'leave' ? `Alasan: ${entry.reason || ''}` : `Waktu masuk: ${displayDate(entry.check_in_at)}`;
     description.hidden = !editing;
     const previousNote = dialog.querySelector('[data-editor-previous-note]');
-    previousNote.textContent = entry.admin_note ? `Catatan Pengurus Sebelumnya: ${entry.admin_note}` : '';
+    previousNote.textContent = entry.admin_note ? `Catatan Pembimbing Sebelumnya: ${entry.admin_note}` : '';
     previousNote.hidden = !entry.admin_note;
+    const signatureWarning = dialog.querySelector('[data-editor-signature-warning]');
+    if (signatureWarning) signatureWarning.hidden = !(editing && entry.signature_valid);
     dialog.querySelector('[data-editor-user]').hidden = Boolean(editing);
     const members = form.elements.user_id;
     members.disabled = Boolean(editing);

@@ -75,22 +75,26 @@ class AttendanceApiController extends BaseApiController
                     $roster = $attendanceModel->withSignatures($roster);
                 }
 
-                $pendingLeaveBuilder = \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
-                    ->where('a.type', 'leave')
-                    ->where('a.status', 'pending')
-                    ->where('a.attendance_date >=', $filters['date_from'])
-                    ->where('a.attendance_date <=', $filters['date_to']);
-                if ($filters['user_id'] !== null) {
-                    $pendingLeaveBuilder->where('a.user_id', $filters['user_id']);
+                if ($filters['type'] === 'present') {
+                    $pendingLeaveCount = 0;
+                } else {
+                    $pendingLeaveBuilder = \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
+                        ->where('a.type', 'leave')
+                        ->where('a.status', 'pending')
+                        ->where('a.attendance_date >=', $filters['date_from'])
+                        ->where('a.attendance_date <=', $filters['date_to']);
+                    if ($filters['user_id'] !== null) {
+                        $pendingLeaveBuilder->where('a.user_id', $filters['user_id']);
+                    }
+                    if ($needle !== '') {
+                        $pendingLeaveBuilder->join('users u', 'u.id = a.user_id')
+                            ->groupStart()
+                            ->like('u.name', $search)
+                            ->orLike('u.username', $search)
+                            ->groupEnd();
+                    }
+                    $pendingLeaveCount = (int) $pendingLeaveBuilder->countAllResults();
                 }
-                if ($needle !== '') {
-                    $pendingLeaveBuilder->join('users u', 'u.id = a.user_id')
-                        ->groupStart()
-                        ->like('u.name', $search)
-                        ->orLike('u.username', $search)
-                        ->groupEnd();
-                }
-                $pendingLeaveCount = (int) $pendingLeaveBuilder->countAllResults();
 
                 $selectedMemberName = null;
                 if ($filters['user_id'] !== null) {
