@@ -10,7 +10,7 @@ final class AttendanceExport
 {
     public const HEADERS = ['Tanggal', 'ID Anggota', 'Username', 'Nama Anggota', 'Email Anggota', 'Anggota Aktif', 'Jenis', 'Status', 'Waktu Masuk (WIB)', 'Alasan', 'Catatan Pengurus', 'ID Absensi', 'Dicatat Oleh', 'Waktu Pencatatan (WIB)', 'Diperiksa Oleh', 'Waktu Pemeriksaan (WIB)', 'Versi', 'Diperbarui (WIB)'];
 
-    public static function filters(array $query, bool $allowMissing = true, bool $fullRange = false): array
+    public static function filters(array $query, bool $allowMissing = true, bool $fullRange = false, bool $allowSignable = false): array
     {
         $text = static function (string $key, string $default = '') use ($query): string {
             return AttendanceRules::text($query[$key] ?? $default);
@@ -50,6 +50,9 @@ final class AttendanceExport
             throw new InvalidArgumentException('Rentang ekspor maksimal 366 hari.');
         }
         $allowedStatuses = $allowMissing ? ['all', 'missing', 'pending', 'approved', 'rejected'] : ['all', 'pending', 'approved', 'rejected'];
+        if ($allowSignable) {
+            $allowedStatuses[] = 'signable';
+        }
         $status = QueryFilters::enum($query['status'] ?? 'all', $allowedStatuses, 'all', true, 'Filter ekspor absensi tidak valid.');
         $type = QueryFilters::enum($query['type'] ?? 'all', ['all', 'present', 'leave'], 'all', true, 'Filter ekspor absensi tidak valid.');
         $userId = QueryFilters::positiveInt($query['user_id'] ?? '', true, 'Filter ekspor absensi tidak valid.');
@@ -148,7 +151,10 @@ final class AttendanceExport
                 if ($filters['status'] === 'missing' && ! $missing) {
                     continue;
                 }
-                if ($filters['status'] !== 'all' && $filters['status'] !== 'missing' && ($missing || (string) $row['status'] !== $filters['status'])) {
+                if ($filters['status'] === 'signable' && ($missing || ! AttendanceRules::canSign($row))) {
+                    continue;
+                }
+                if ($filters['status'] !== 'all' && $filters['status'] !== 'missing' && $filters['status'] !== 'signable' && ($missing || (string) $row['status'] !== $filters['status'])) {
                     continue;
                 }
                 if ($filters['type'] !== 'all' && ($missing || (string) $row['type'] !== $filters['type'])) {

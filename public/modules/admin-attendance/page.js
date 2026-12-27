@@ -7,7 +7,7 @@ import { setupAttendanceEditor } from '../../assets/js/shared/attendance-dialog.
 import { bindDebouncedSearch, bindFilterChips, createFilterStore, syncFilterChips } from '../../assets/js/shared/filters.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { renderEmptyState } from '../../assets/js/shared/task-list.js';
-import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, canSignAttendance, pageControls } from '../../assets/js/shared/attendance.js';
+import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, canSignAttendance, displayDate, pageControls } from '../../assets/js/shared/attendance.js';
 import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
 
 export async function renderAdminAttendancePage(panel, url) {
@@ -43,19 +43,70 @@ async function mount(panel) {
   const add = panel.querySelector('[data-attendance-add]');
   const importLink = panel.querySelector('[data-attendance-import]');
   const signSelected = panel.querySelector('[data-attendance-sign-selected]');
+  const bulkBar = panel.querySelector('[data-attendance-bulk-bar]');
+  const bulkCount = panel.querySelector('[data-attendance-bulk-count]');
+  const clearSelection = panel.querySelector('[data-attendance-clear-selection]');
+  const pendingLeaveHint = panel.querySelector('[data-attendance-pending-leave]');
+  const quickGroupsWrap = panel.querySelector('[data-attendance-quick-groups]');
+  const quickGroupMode = panel.querySelector('[data-attendance-quick-group-mode]');
+  const quickGroupList = panel.querySelector('[data-attendance-quick-group-list]');
   const signToolbar = panel.querySelector('[data-attendance-sign-toolbar]');
   const selectedCount = panel.querySelector('[data-attendance-selected-count]');
   const selectAll = panel.querySelector('[data-attendance-select-all]');
   const history = bindHistory(panel, true);
   const MAX_BATCH_SIGN = 50;
-  const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false, signable: [], selected: new Set() };
+  const state = { url: new URL(window.location.href), generation: 0, data: null, sending: false, signable: [], selected: new Set(), groupMode: 'date' };
   const selectedEntries = () => state.signable.filter((entry) => state.selected.has(String(entry.id)));
+  const renderQuickGroups = () => {
+    if (!quickGroupsWrap || !quickGroupList) return;
+    const showGroups = isSupervisor() && state.signable.length > 1;
+    quickGroupsWrap.hidden = !showGroups;
+    if (!showGroups) {
+      quickGroupList.replaceChildren();
+      return;
+    }
+    const groups = new Map();
+    for (const entry of state.signable) {
+      const key = state.groupMode === 'member' ? `u:${entry.user_id}` : `d:${entry.attendance_date}`;
+      const label = state.groupMode === 'member' ? (entry.member_name || `Siswa #${entry.user_id}`) : displayDate(entry.attendance_date);
+      if (!groups.has(key)) groups.set(key, { key, label, items: [] });
+      groups.get(key).items.push(entry);
+    }
+    quickGroupList.replaceChildren(...[...groups.values()].map((group) => {
+      const allSelected = group.items.every((item) => state.selected.has(String(item.id)));
+      const btn = document.createElement('m-button');
+      btn.setAttribute('type', 'button');
+      btn.setAttribute('variant', allSelected ? 'tonal' : 'outlined');
+      btn.className = 'attendance-quick-group-btn';
+      btn.dataset.groupKey = group.key;
+      btn.disabled = state.sending;
+      btn.textContent = `${group.label} (${group.items.length})`;
+      btn.addEventListener('click', () => {
+        if (state.sending) return;
+        const targetChecked = !group.items.every((item) => state.selected.has(String(item.id)));
+        for (const item of group.items) {
+          const id = String(item.id);
+          if (targetChecked) state.selected.add(id);
+          else state.selected.delete(id);
+          const box = panel.querySelector(`[data-attendance-select="${id}"]`);
+          if (box) box.checked = targetChecked;
+          const card = panel.querySelector(`[data-attendance-card-id="${id}"]`);
+          if (card) card.classList.toggle('attendance-card--selected', targetChecked);
+        }
+        syncSelection();
+      });
+      return btn;
+    }));
+  };
   const syncSelection = () => {
     const signable = state.signable.length;
     const selected = selectedEntries();
     const count = selected.length;
     const visible = signable > 0 && isSupervisor();
     signToolbar.hidden = !visible;
+    bulkBar.hidden = !(count > 0 && isSupervisor());
+    bulkCount.textContent = `${count} absensi dipilih`;
+    clearSelection.disabled = state.sending;
     signSelected.hidden = !(count > 0 && isSupervisor());
     signSelected.disabled = !(count > 0) || state.sending;
     signSelected.textContent = count > 1 ? `Paraf semua (${count})` : 'Paraf';
@@ -65,16 +116,20 @@ async function mount(panel) {
     selectedCount.textContent = signable > MAX_BATCH_SIGN
       ? `${signable} absensi dapat diparaf. Satu batch dibatasi ${MAX_BATCH_SIGN} catatan; persempit filter terlebih dahulu.`
       : `${count} dipilih dari ${signable} absensi siap diparaf.`;
+    renderQuickGroups();
   };
   const setSelected = (id, checked) => {
     const key = String(id);
     if (checked) state.selected.add(key);
     else state.selected.delete(key);
+    const card = panel.querySelector(`[data-attendance-card-id="${key}"]`);
+    if (card) card.classList.toggle('attendance-card--selected', checked);
     syncSelection();
   };
   const toggleAll = (checked) => {
     state.selected = new Set(checked ? state.signable.map((entry) => String(entry.id)) : []);
     panel.querySelectorAll('[data-attendance-select]').forEach((box) => { box.checked = checked; });
+    panel.querySelectorAll('[data-attendance-card-id]').forEach((card) => { card.classList.toggle('attendance-card--selected', checked); });
     syncSelection();
   };
   const signEntry = (entry) => {
@@ -90,7 +145,7 @@ async function mount(panel) {
     if (state.sending) return;
     const chosen = selectedEntries();
     const entries = chosen.slice(0, MAX_BATCH_SIGN).map((entry) => ({
-      id: entry.id, version: entry.version, member_name: entry.member_name, attendance_date: entry.attendance_date,
+      id: entry.id, version: entry.version, member_name: entry.member_name, attendance_date: entry.attendance_date, type: entry.type,
     }));
     if (!entries.length) return;
     if (chosen.length > MAX_BATCH_SIGN) {
@@ -112,7 +167,12 @@ async function mount(panel) {
     });
   };
   signSelected.addEventListener('click', signAll);
+  clearSelection.addEventListener('click', () => toggleAll(false));
   selectAll.addEventListener('change', (event) => toggleAll(Boolean(event.detail?.checked ?? selectAll.checked)));
+  bindFilterChips(quickGroupMode, (mode) => {
+    state.groupMode = mode === 'member' ? 'member' : 'date';
+    renderQuickGroups();
+  });
   add.disabled = true;
   const edit = setupAttendanceEditor(panel, {
     getData: () => state.data ? { ...state.data, attendance_date: state.data.server_date } : null,
@@ -195,11 +255,19 @@ async function mount(panel) {
         dateTo.max = data.server_date;
       }
       searchControl.setValue(data.search || '');
-      const exportQs = filterParams(applied).toString();
+      const exportFilters = applied.status === 'signable' ? { ...applied, status: 'all' } : applied;
+      const exportQs = filterParams(exportFilters).toString();
       exportLink.setAttribute('href', `/admin/attendance/export${exportQs ? `?${exportQs}` : ''}`);
       syncFilterChips(chipsEl, applied.status || 'all');
       const list = panel.querySelector('[data-attendance-list]');
       const canManage = isSupervisor();
+      const pendingLeaves = Number(data.pending_leave_count || 0);
+      if (pendingLeaveHint) {
+        pendingLeaveHint.hidden = !(canManage && pendingLeaves > 0);
+        pendingLeaveHint.textContent = pendingLeaves > 0
+          ? `Ada ${pendingLeaves} pengajuan izin menunggu keputusan sebelum dapat diparaf.`
+          : '';
+      }
       add.hidden = !canManage;
       if (importLink) importLink.hidden = !canManage;
       state.signable = data.roster.filter((entry) => entry.id && canSignAttendance(entry));

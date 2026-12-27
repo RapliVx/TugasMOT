@@ -22,33 +22,76 @@ class AttendanceApiController extends BaseApiController
             $page = QueryFilters::page($this->request->getGet('page'), true);
             $db = Database::connect();
             if ($this->admin) {
-                $filters = AttendanceExport::filters($this->request->getGet());
+                $filters = AttendanceExport::filters($this->request->getGet(), true, false, true);
                 $search = QueryFilters::search($this->request->getGet('search'), 100) ?? '';
                 $members = \App\Libraries\PklAccess::scope($db->table('users u'), 'u.id')->select('u.id, u.name, u.is_active')->where('u.role', 'student')
                     ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
                     ->orderBy('u.id')->get()->getResultArray();
-                $total = 0;
-                $roster = [];
-                $offset = ($page - 1) * 20;
+                $perPage = $filters['status'] === 'signable' ? 50 : 20;
+                $offset = ($page - 1) * $perPage;
                 $needle = $search !== '' ? mb_strtolower($search) : '';
-                foreach (AttendanceExport::records($filters) as $row) {
-                    if ($needle !== '' && ! str_contains(mb_strtolower((string) $row['member_name']), $needle) && ! str_contains(mb_strtolower((string) $row['username']), $needle)) {
-                        continue;
-                    }
-                    if ($total >= $offset && count($roster) < 20) {
-                        if ($row['missing']) {
-                            $roster[] = ['id' => null, 'user_id' => $row['user_id'], 'member_name' => $row['member_name'], 'is_active' => $row['is_active'], 'attendance_date' => $row['attendance_date'], 'status_label' => 'Belum Absen', 'missing' => true];
-                        } else {
+                $attendanceModel = new AttendanceModel();
+
+                if ($filters['status'] === 'signable') {
+                    $candidates = [];
+                    foreach (AttendanceExport::records($filters) as $row) {
+                        if ($needle !== '' && ! str_contains(mb_strtolower((string) $row['member_name']), $needle) && ! str_contains(mb_strtolower((string) $row['username']), $needle)) {
+                            continue;
+                        }
+                        if (! $row['missing']) {
                             $entry = $this->serializeEntry($row, false);
                             $entry['member_name'] = $row['member_name'];
                             $entry['is_active'] = $row['is_active'];
                             $entry['missing'] = false;
-                            $roster[] = $entry;
+                            $candidates[] = $entry;
                         }
                     }
-                    $total++;
+                    $signableRows = array_values(array_filter(
+                        $attendanceModel->withSignatures($candidates),
+                        static fn (array $entry): bool => empty($entry['signature_valid'])
+                    ));
+                    $total = count($signableRows);
+                    $roster = array_slice($signableRows, $offset, $perPage);
+                } else {
+                    $total = 0;
+                    $roster = [];
+                    foreach (AttendanceExport::records($filters) as $row) {
+                        if ($needle !== '' && ! str_contains(mb_strtolower((string) $row['member_name']), $needle) && ! str_contains(mb_strtolower((string) $row['username']), $needle)) {
+                            continue;
+                        }
+                        if ($total >= $offset && count($roster) < $perPage) {
+                            if ($row['missing']) {
+                                $roster[] = ['id' => null, 'user_id' => $row['user_id'], 'member_name' => $row['member_name'], 'is_active' => $row['is_active'], 'attendance_date' => $row['attendance_date'], 'status_label' => 'Belum Absen', 'missing' => true];
+                            } else {
+                                $entry = $this->serializeEntry($row, false);
+                                $entry['member_name'] = $row['member_name'];
+                                $entry['is_active'] = $row['is_active'];
+                                $entry['missing'] = false;
+                                $roster[] = $entry;
+                            }
+                        }
+                        $total++;
+                    }
+                    $roster = $attendanceModel->withSignatures($roster);
                 }
-                $roster = (new AttendanceModel())->withSignatures($roster);
+
+                $pendingLeaveBuilder = \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
+                    ->where('a.type', 'leave')
+                    ->where('a.status', 'pending')
+                    ->where('a.attendance_date >=', $filters['date_from'])
+                    ->where('a.attendance_date <=', $filters['date_to']);
+                if ($filters['user_id'] !== null) {
+                    $pendingLeaveBuilder->where('a.user_id', $filters['user_id']);
+                }
+                if ($needle !== '') {
+                    $pendingLeaveBuilder->join('users u', 'u.id = a.user_id')
+                        ->groupStart()
+                        ->like('u.name', $search)
+                        ->orLike('u.username', $search)
+                        ->groupEnd();
+                }
+                $pendingLeaveCount = (int) $pendingLeaveBuilder->countAllResults();
+
                 $selectedMemberName = null;
                 if ($filters['user_id'] !== null) {
                     foreach ($members as $member) {
@@ -60,8 +103,9 @@ class AttendanceApiController extends BaseApiController
                 }
                 $advancedCount = ($filters['user_id'] !== null ? 1 : 0) + ($filters['type'] !== 'all' ? 1 : 0) + (($filters['date_from'] !== $now->format('Y-m-d') || $filters['date_to'] !== $now->format('Y-m-d')) ? 1 : 0) + ($search !== '' ? 1 : 0);
                 return ['roster' => $roster, 'members' => $members, 'filters' => $filters, 'selectedMemberName' => $selectedMemberName,
-                    'search' => $search, 'advancedCount' => $advancedCount, 'attendance_date' => $filters['date_from'], 'date_from' => $filters['date_from'], 'date_to' => $filters['date_to'],
-                    'server_date' => $now->format('Y-m-d'), 'server_now' => $now->format('Y-m-d H:i:s'), 'page' => $page, 'total' => $total, 'per_page' => 20];
+                    'search' => $search, 'advancedCount' => $advancedCount, 'pending_leave_count' => $pendingLeaveCount,
+                    'attendance_date' => $filters['date_from'], 'date_from' => $filters['date_from'], 'date_to' => $filters['date_to'],
+                    'server_date' => $now->format('Y-m-d'), 'server_now' => $now->format('Y-m-d H:i:s'), 'page' => $page, 'total' => $total, 'per_page' => $perPage];
             }
             $month = QueryFilters::month($this->request->getGet('month'), $now->format('Y-m'), true);
             $userId = (int) session()->get('user_id');

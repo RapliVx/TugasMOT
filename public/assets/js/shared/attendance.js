@@ -71,6 +71,23 @@ export function attendanceCard(entry, { history, edit, decision, select, sign } 
     card.append(avatar);
   }
   const body = node('div', '', 'task-card__body');
+  if (select && entry.id) {
+    card.dataset.attendanceCardId = String(entry.id);
+    card.classList.toggle('attendance-card--selected', Boolean(select.checked));
+    const selectRow = node('div', '', 'attendance-card__select-row');
+    const chooser = node('m-checkbox', '', 'attendance-confirm attendance-card-select');
+    chooser.setAttribute('label', 'Pilih untuk paraf');
+    chooser.dataset.attendanceSelect = String(entry.id);
+    chooser.checked = Boolean(select.checked);
+    chooser.disabled = Boolean(select.disabled);
+    chooser.addEventListener('change', (event) => {
+      const checked = Boolean(event.detail?.checked ?? chooser.checked);
+      card.classList.toggle('attendance-card--selected', checked);
+      select.onChange(checked);
+    });
+    selectRow.append(chooser);
+    body.append(selectRow);
+  }
   const modifier = entry.status === 'rejected' ? 'revision' : (entry.status || 'missing');
   const status = node('span', '', `status-pill status-pill--${modifier}`);
   status.append(icon(!entry.id ? 'event_busy' : entry.status === 'approved' ? 'check_circle' : entry.status === 'rejected' ? 'cancel' : 'schedule'), node('span', entry.id ? attendanceLabel(entry.type, entry.status) : 'Belum Absen'));
@@ -114,15 +131,6 @@ export function attendanceCard(entry, { history, edit, decision, select, sign } 
       reject.className = 'card-action-group__danger';
       decisions.append(action('Setujui Izin', () => decision(entry, 'approved')), reject);
       body.append(decisions);
-    }
-    if (select) {
-      const chooser = node('m-checkbox', '', 'attendance-confirm attendance-card-select');
-      chooser.setAttribute('label', 'Pilih untuk paraf');
-      chooser.dataset.attendanceSelect = String(entry.id);
-      chooser.checked = Boolean(select.checked);
-      chooser.disabled = Boolean(select.disabled);
-      chooser.addEventListener('change', (event) => select.onChange(Boolean(event.detail?.checked ?? chooser.checked)));
-      body.append(chooser);
     }
     if (sign && canSignAttendance(entry)) {
       const button = action('Paraf', () => sign.onSign(entry), 'filled');

@@ -1,6 +1,7 @@
 <?php
 
 use App\Libraries\AnnouncementRules;
+use App\Libraries\AttendanceExport;
 use App\Libraries\AttendanceRecap;
 use App\Libraries\AttendanceRules;
 use App\Libraries\QueryFilters;
@@ -161,5 +162,14 @@ final class FeatureRulesTest extends CIUnitTestCase
         } catch (InvalidArgumentException) {
             $this->addToAssertionCount(1);
         }
+    }
+
+    public function testAttendanceExportAllowsSignableOnlyWhenOptedIn(): void
+    {
+        $filters = AttendanceExport::filters(['status' => 'signable'], true, false, true);
+        $this->assertSame('signable', $filters['status']);
+
+        $this->expectException(InvalidArgumentException::class);
+        AttendanceExport::filters(['status' => 'signable'], true, false, false);
     }
 }

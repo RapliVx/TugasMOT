@@ -3,19 +3,27 @@
     <div class="attendance-heading">
         <p class="field-hint">Catatan kehadiran dan pengajuan izin siswa, dalam WIB.</p>
         <div class="toolbar-actions" data-connected="row">
-            <m-button type="button" variant="filled" data-attendance-sign-selected hidden icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Paraf semua</m-button>
             <m-button type="button" variant="filled" data-attendance-add icon='<span class="material-symbols-outlined" aria-hidden="true">add</span>'>Tambah Absensi</m-button>
         </div>
     </div>
     <p class="alert-banner alert-banner--info" data-attendance-message role="status" aria-live="polite"></p>
+    <p class="field-hint attendance-pending-leave-hint" data-attendance-pending-leave hidden></p>
     <div class="attendance-sign-toolbar" data-attendance-sign-toolbar hidden>
         <m-checkbox class="attendance-select-all" data-attendance-select-all label="Pilih semua absensi yang dapat diparaf"></m-checkbox>
         <p class="field-hint" data-attendance-selected-count></p>
+        <div class="attendance-quick-groups" data-attendance-quick-groups hidden>
+            <m-chips selection="single" selection-required value="date" data-attendance-quick-group-mode aria-label="Kelompokkan pilihan cepat">
+                <m-chip variant="filter" value="date">Per Tanggal</m-chip>
+                <m-chip variant="filter" value="member">Per Siswa</m-chip>
+            </m-chips>
+            <div class="attendance-quick-groups__list" data-attendance-quick-group-list></div>
+        </div>
     </div>
     <section class="filter-row attendance-filter-row" aria-label="Filter dan ekspor absensi">
         <div class="chips-scroll-wrap">
             <m-chips scrollable selection="single" selection-required value="all" data-attendance-filter-chips aria-label="Filter status absensi">
                 <m-chip variant="filter" value="all">Semua</m-chip>
+                <m-chip variant="filter" value="signable">Siap Diparaf</m-chip>
                 <m-chip variant="filter" value="missing">Belum Absen</m-chip>
                 <m-chip variant="filter" value="pending">Menunggu</m-chip>
                 <m-chip variant="filter" value="approved">Dikonfirmasi / Disetujui</m-chip>
@@ -45,6 +53,13 @@
         </div>
     </section>
     <div data-attendance-list class="task-list attendance-list" data-connected="grid" aria-live="polite"></div>
+    <div class="attendance-bulk-bar" data-attendance-bulk-bar hidden role="region" aria-label="Aksi paraf terpilih">
+        <span class="attendance-bulk-bar__count" data-attendance-bulk-count></span>
+        <div class="attendance-bulk-bar__actions">
+            <m-button type="button" variant="text" data-attendance-clear-selection>Batal pilih</m-button>
+            <m-button type="button" variant="filled" data-attendance-sign-selected icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Paraf semua</m-button>
+        </div>
+    </div>
     <nav class="attendance-pagination" aria-label="Halaman absensi siswa">
         <span class="field-hint" data-page-label></span>
         <div class="toolbar-actions" data-connected="row">
