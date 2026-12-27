@@ -23,7 +23,7 @@ export async function renderAdminSettingsPage(panel) {
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
       'Pengaturan',
-      'Kelola hari libur, perilaku roster absensi, dan pengumuman untuk anggota.'
+      'Kelola branding, hari libur, perilaku roster absensi, dan pengumuman PKL.'
     );
 
     const messageEl = panel.querySelector('[data-settings-message]');

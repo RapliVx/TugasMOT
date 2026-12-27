@@ -63,7 +63,7 @@ export function attendanceCard(entry, { history, edit, decision, select, sign } 
   card.setAttribute('full-width', '');
   card.setAttribute('actions-align', 'end');
   card.setAttribute('headline', entry.member_name || displayDate(entry.attendance_date));
-  card.setAttribute('subhead', `${entry.id ? (entry.type === 'present' ? 'Masuk' : 'Izin') : 'Absensi anggota'} | ${displayDate(entry.attendance_date)}`);
+  card.setAttribute('subhead', `${entry.id ? (entry.type === 'present' ? 'Masuk' : 'Izin') : 'Absensi siswa'} | ${displayDate(entry.attendance_date)}`);
   if (entry.member_name) {
     const avatar = node('span', entry.member_name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(), 'avatar-initials');
     avatar.slot = 'avatar';

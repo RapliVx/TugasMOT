@@ -46,6 +46,18 @@ m-radio {
   --tm-status-revision-fg: var(--mtrl-sys-color-on-error-container);
   --tm-shell-backdrop: var(--mtrl-sys-color-surface-container-highest);
   --tm-dialog-inset-bg: var(--mtrl-sys-color-surface-container);
+  --tm-role-student-bg: #cceef5;
+  --tm-role-student-fg: #004e5d;
+  --tm-role-student-accent: #00687a;
+  --tm-role-teacher-bg: #dfe6ff;
+  --tm-role-teacher-fg: #1d3270;
+  --tm-role-teacher-accent: #314ea8;
+  --tm-role-supervisor-bg: #d1f2e4;
+  --tm-role-supervisor-fg: #0d4b34;
+  --tm-role-supervisor-accent: #136c4c;
+  --tm-active-role-bg: var(--mtrl-sys-color-secondary-container);
+  --tm-active-role-fg: var(--mtrl-sys-color-on-secondary-container);
+  --tm-active-role-accent: var(--mtrl-sys-color-primary);
 }
 
 [data-theme-mode="dark"] {
@@ -59,6 +71,15 @@ m-radio {
   --tm-status-revision-fg: var(--mtrl-sys-color-on-error-container);
   --tm-shell-backdrop: var(--mtrl-sys-color-surface-container-lowest);
   --tm-dialog-inset-bg: var(--mtrl-sys-color-surface-container);
+  --tm-role-student-bg: #004e5d;
+  --tm-role-student-fg: #b2ecfa;
+  --tm-role-student-accent: #73d2e8;
+  --tm-role-teacher-bg: #24366b;
+  --tm-role-teacher-fg: #d7e2ff;
+  --tm-role-teacher-accent: #a6beff;
+  --tm-role-supervisor-bg: #114734;
+  --tm-role-supervisor-fg: #bdf2da;
+  --tm-role-supervisor-accent: #72d6ad;
 }
 
 *,

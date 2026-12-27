@@ -9,7 +9,7 @@ const STATUS_OPTIONS = {
   tasks: [['all', 'Semua status'], ['pending', 'Pending'], ['approved', 'Disetujui'], ['revision', 'Revisi']],
   attendance: [['all', 'Semua status'], ['missing', 'Belum Absen'], ['pending', 'Menunggu'], ['approved', 'Dikonfirmasi / Disetujui'], ['rejected', 'Izin Ditolak']],
 };
-const IMPORT_HEADERS = ['Baris CSV', 'Username', 'Nama anggota', 'Tanggal', 'Jenis', 'Status', 'Waktu masuk (WIB)', 'Alasan', 'Catatan pengurus', 'Hasil validasi'];
+const IMPORT_HEADERS = ['Baris CSV', 'Username', 'Nama siswa', 'Tanggal', 'Jenis', 'Status', 'Waktu masuk (WIB)', 'Alasan', 'Catatan pembimbing', 'Hasil validasi'];
 
 function message(element, text, variant = 'info') {
   element.textContent = text;
@@ -127,7 +127,7 @@ function initPage(panel) {
       serverDate = data.server_date || serverDate;
       const filters = data.filters || readFilters();
       const memberValue = String(filters.user_id || '');
-      input('user_id').replaceChildren(new Option('Semua anggota', ''), ...(data.members || []).map((member) => new Option(`${member.name}${Number(member.is_active ?? 1) === 0 ? ' (nonaktif)' : ''}`, String(member.id))));
+      input('user_id').replaceChildren(new Option('Semua siswa', ''), ...(data.members || []).map((member) => new Option(`${member.name}${Number(member.is_active ?? 1) === 0 ? ' (nonaktif)' : ''}`, String(member.id))));
       if (memberValue && ![...input('user_id').options].some((option) => option.value === memberValue)) {
         input('user_id').add(new Option(`Anggota #${memberValue}`, memberValue));
       }

@@ -63,6 +63,31 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   color: var(--mtrl-sys-color-on-surface-variant);
 }
 
+.app-shell[data-role="student"] {
+  --tm-active-role-bg: var(--tm-role-student-bg);
+  --tm-active-role-fg: var(--tm-role-student-fg);
+  --tm-active-role-accent: var(--tm-role-student-accent);
+}
+
+.app-shell[data-role="teacher"] {
+  --tm-active-role-bg: var(--tm-role-teacher-bg);
+  --tm-active-role-fg: var(--tm-role-teacher-fg);
+  --tm-active-role-accent: var(--tm-role-teacher-accent);
+}
+
+.app-shell[data-role="supervisor"] {
+  --tm-active-role-bg: var(--tm-role-supervisor-bg);
+  --tm-active-role-fg: var(--tm-role-supervisor-fg);
+  --tm-active-role-accent: var(--tm-role-supervisor-accent);
+}
+
+.app-topbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .app-topbar__wordmark {
   display: inline-flex;
   align-items: baseline;
@@ -72,6 +97,27 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   letter-spacing: -0.02em;
   color: var(--mtrl-sys-color-on-surface);
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-topbar__role {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background-color: var(--tm-active-role-bg);
+  color: var(--tm-active-role-fg);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (max-width: 440px) {
+  .app-topbar__page,
+  .app-topbar__role {
+    display: none;
+  }
 }
 
 .app-topbar__page {
@@ -231,39 +277,80 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
 
   html[data-device="desktop"] .app-side-nav__user {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
-    padding: 12px;
+    padding: 14px 12px;
     border-radius: 16px;
     background-color: var(--mtrl-sys-color-surface-container);
+    border-top: 3px solid var(--tm-active-role-accent);
+  }
+
+  html[data-device="desktop"] .app-side-nav__avatar {
+    background-color: var(--tm-active-role-bg);
+    color: var(--tm-active-role-fg);
+    flex-shrink: 0;
   }
 
   html[data-device="desktop"] .app-side-nav__user-meta {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  html[data-device="desktop"] .app-side-nav__workspace {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--tm-active-role-accent);
   }
 
   html[data-device="desktop"] .app-side-nav__user-name {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 700;
     color: var(--mtrl-sys-color-on-surface);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-width: 100%;
   }
 
-  html[data-device="desktop"] .app-side-nav__user-role {
+  html[data-device="desktop"] .app-side-nav__role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background-color: var(--tm-active-role-bg);
+    color: var(--tm-active-role-fg);
     font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--mtrl-sys-color-on-surface-variant);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  html[data-device="desktop"] .app-side-nav__role-badge .material-symbols-outlined {
+    font-size: 15px;
+    flex-shrink: 0;
   }
 
   html[data-device="desktop"] .app-side-nav__list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 14px;
+  }
+
+  html[data-device="desktop"] .side-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  html[data-device="desktop"] .side-nav-group__label {
+    padding: 0 14px 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--mtrl-sys-color-on-surface-variant);
   }
 
   html[data-device="desktop"] .side-nav-item {
@@ -271,14 +358,14 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     align-items: center;
     gap: 12px;
     width: 100%;
-    min-height: 48px;
-    padding: 0 16px;
+    min-height: 44px;
+    padding: 0 14px;
     border: none;
-    border-radius: 9999px;
+    border-radius: 14px;
     background: transparent;
     color: var(--mtrl-sys-color-on-surface-variant);
     font-family: inherit;
-    font-size: 0.9375rem;
+    font-size: 0.9rem;
     font-weight: 500;
     text-align: left;
     text-decoration: none;
@@ -292,8 +379,8 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   }
 
   html[data-device="desktop"] .side-nav-item.is-active {
-    background-color: var(--mtrl-sys-color-secondary-container);
-    color: var(--mtrl-sys-color-on-secondary-container);
+    background-color: var(--tm-active-role-bg);
+    color: var(--tm-active-role-fg);
     font-weight: 700;
   }
 

@@ -17,7 +17,10 @@ class ProfileApiController extends BaseApiController
         $taskModel = new TaskModel();
 
         $stats = \App\Libraries\PklAccess::isStaff()
-            ? $taskModel->getAdminProfileStats($userId)
+            ? array_merge($taskModel->getAdminProfileStats($userId), [
+                'assigned_students' => count(\App\Libraries\PklAccess::studentIds()),
+                'comments_by_me'    => (int) \Config\Database::connect()->table('pkl_comments')->where('actor_id', $userId)->countAllResults(),
+            ])
             : $taskModel->getStatusSummaryForUser($userId);
 
         return $this->jsonOk([
@@ -27,6 +30,7 @@ class ProfileApiController extends BaseApiController
                 'username'            => (string) ($user['username'] ?? session()->get('user_username') ?? ''),
                 'email'               => (string) ($user['email'] ?? session()->get('user_email') ?? ''),
                 'role'                => $role,
+                'is_coordinator'      => \App\Libraries\PklAccess::isCoordinator(),
                 'initials'            => user_initials((string) ($user['name'] ?? '')),
                 'last_login_at_label' => format_id_datetime($user['last_login_at'] ?? null),
                 'created_at_label'    => format_id_datetime($user['created_at'] ?? null),

@@ -3,7 +3,21 @@
         <span class="auth-brand__mark" aria-hidden="true">TM</span>
         <h1 id="login-heading" class="auth-brand__wordmark" data-ref="brand-name">TugasMOT</h1>
         <p class="auth-brand__institution" data-ref="brand-institution" hidden></p>
-        <p class="auth-brand__role-note" data-ref="brand-tagline">Catat laporan tugas yang selesai dikerjakan dan pantau status verifikasinya.</p>
+        <p class="auth-brand__role-note" data-ref="brand-tagline">Catatan harian PKL untuk siswa, guru pembimbing, dan pembimbing PKL.</p>
+        <div class="auth-roles" aria-label="Peran yang didukung">
+            <span class="auth-roles__item auth-roles__item--student">
+                <span class="material-symbols-outlined" aria-hidden="true">school</span>
+                <span>Siswa</span>
+            </span>
+            <span class="auth-roles__item auth-roles__item--teacher">
+                <span class="material-symbols-outlined" aria-hidden="true">co_present</span>
+                <span>Guru Pembimbing</span>
+            </span>
+            <span class="auth-roles__item auth-roles__item--supervisor">
+                <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+                <span>Pembimbing PKL</span>
+            </span>
+        </div>
     </div>
 
     <div data-ref="notice-slot"></div>
@@ -15,7 +29,7 @@
             type="text"
             label="Email atau Nama Pengguna"
             autocomplete="username"
-            supporting-text="Masuk dengan email, username, atau nama akun."
+            supporting-text="Masuk dengan email atau username akun PKL Anda."
             required
         ></m-text-field>
 

@@ -62,9 +62,9 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
       if (mode === 'admin') {
         noteTitle.textContent = 'Catatan Verifikasi';
       } else if (task.status === 'pending') {
-        noteTitle.textContent = 'Catatan Pengurus Sebelumnya';
+        noteTitle.textContent = 'Catatan Pembimbing Sebelumnya';
       } else {
-        noteTitle.textContent = `Catatan Pengurus${task.verifier_name ? ` (${task.verifier_name})` : ''}`;
+        noteTitle.textContent = `Catatan Pembimbing${task.verifier_name ? ` (${task.verifier_name})` : ''}`;
       }
       setMultilineText(noteBody, task.admin_note);
     }
@@ -155,7 +155,7 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
   const list = document.createElement('section');
   list.className = 'task-list';
   list.setAttribute('data-connected', 'grid');
-  list.setAttribute('aria-label', mode === 'admin' ? 'Daftar tugas anggota' : 'Daftar tugas saya');
+  list.setAttribute('aria-label', mode === 'admin' ? 'Daftar kegiatan siswa' : 'Daftar kegiatan saya');
   list.append(...cardFrags);
   container.replaceChildren(list);
   observeConnectedShapes(list);

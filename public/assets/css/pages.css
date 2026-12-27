@@ -54,6 +54,61 @@
   color: var(--mtrl-sys-color-on-surface-variant);
 }
 
+.auth-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.auth-roles__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.auth-roles__item .material-symbols-outlined {
+  font-size: 15px;
+}
+
+.auth-roles__item--student {
+  background-color: var(--tm-role-student-bg);
+  color: var(--tm-role-student-fg);
+}
+
+.auth-roles__item--teacher {
+  background-color: var(--tm-role-teacher-bg);
+  color: var(--tm-role-teacher-fg);
+}
+
+.auth-roles__item--supervisor {
+  background-color: var(--tm-role-supervisor-bg);
+  color: var(--tm-role-supervisor-fg);
+}
+
+.role-context-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background-color: var(--tm-active-role-bg);
+  color: var(--tm-active-role-fg);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.role-context-banner .material-symbols-outlined {
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
 /* Profile page (uses data-connected="col") */
 .profile-stack {
   display: flex;
@@ -117,14 +172,24 @@
   color: inherit;
 }
 
-.profile-role-badge--user {
-  background-color: var(--mtrl-sys-color-success);
-  color: var(--mtrl-sys-color-on-success);
+.profile-role-badge--student {
+  background-color: var(--tm-role-student-bg);
+  color: var(--tm-role-student-fg);
 }
 
-.profile-role-badge--admin {
-  background-color: var(--mtrl-sys-color-tertiary);
-  color: var(--mtrl-sys-color-on-tertiary);
+.profile-role-badge--teacher {
+  background-color: var(--tm-role-teacher-bg);
+  color: var(--tm-role-teacher-fg);
+}
+
+.profile-role-badge--supervisor {
+  background-color: var(--tm-role-supervisor-bg);
+  color: var(--tm-role-supervisor-fg);
+}
+
+.profile-role-badge--coordinator {
+  background-color: var(--mtrl-sys-color-surface-container-highest);
+  color: var(--mtrl-sys-color-on-surface);
 }
 
 .profile-info-row {

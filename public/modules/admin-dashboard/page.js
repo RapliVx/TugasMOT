@@ -1,23 +1,21 @@
-import { isCoordinator } from '../../assets/js/core/access.js';
-import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
+import { isCoordinator, isTeacher } from '../../assets/js/core/access.js';
+import { apiRequest } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
 import { renderLineChart } from '../../assets/js/shared/charts.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 export async function renderAdminDashboardPage(panel) {
-  await renderShell({ pageTitle: 'Dashboard', activeNav: 'dashboard' });
+  const teacher = isTeacher();
+  await renderShell({
+    pageTitle: teacher ? 'Dashboard Guru Pembimbing' : 'Dashboard Pembimbing PKL',
+    activeNav: 'dashboard',
+  });
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
     const frag = await renderTemplate('modules/admin-dashboard/page.html');
     panel.replaceChildren(frag);
-
-    await renderPageIntro(
-      panel.querySelector('[data-ref="intro-slot"]'),
-      'Dashboard Pembimbing',
-      'Ringkasan antrean verifikasi, kehadiran hari ini, dan tren aktivitas siswa.'
-    );
 
     const kpiGridEl = panel.querySelector('[data-ref="kpi-grid"]');
     const attendanceStripEl = panel.querySelector('[data-ref="attendance-strip"]');
@@ -27,12 +25,20 @@ export async function renderAdminDashboardPage(panel) {
 
     panel._applyDashboard = async (data) => {
       const kpi = data.kpi || {};
-      const cards = [
-        { label: 'Antrean Tugas', icon: 'schedule', value: kpi.pending_tasks ?? 0, modifier: 'highlight', href: '/admin/monitor?status=pending' },
-        { label: 'Absensi Menunggu', icon: 'event_available', value: kpi.pending_attendance ?? 0, modifier: '', href: '/admin/attendance?status=pending' },
-        { label: 'Siswa Aktif', icon: 'group', value: kpi.active_members ?? 0, modifier: '', href: isCoordinator() ? '/admin/users?role=student&active=1' : '/journal' },
-        { label: 'Tingkat Disetujui', icon: 'task_alt', value: `${Number(kpi.approved_rate ?? 0).toLocaleString('id-ID')}%`, modifier: 'approved', href: '/admin/monitor?status=approved' },
-      ];
+      const teacherMode = isTeacher();
+      const cards = teacherMode
+        ? [
+            { label: 'Belum Diverifikasi', icon: 'schedule', value: kpi.pending_tasks ?? 0, modifier: 'highlight', href: '/admin/monitor?status=pending' },
+            { label: 'Absensi Menunggu', icon: 'event_available', value: kpi.pending_attendance ?? 0, modifier: '', href: '/admin/attendance?status=pending' },
+            { label: 'Siswa Bimbingan', icon: 'school', value: kpi.active_members ?? 0, modifier: '', href: isCoordinator() ? '/admin/users?role=student&active=1' : '/journal' },
+            { label: 'Kegiatan Disetujui', icon: 'task_alt', value: `${Number(kpi.approved_rate ?? 0).toLocaleString('id-ID')}%`, modifier: 'approved', href: '/admin/monitor?status=approved' },
+          ]
+        : [
+            { label: 'Antrean Verifikasi', icon: 'schedule', value: kpi.pending_tasks ?? 0, modifier: 'highlight', href: '/admin/monitor?status=pending' },
+            { label: 'Menunggu Paraf', icon: 'draw', value: kpi.pending_attendance ?? 0, modifier: '', href: '/admin/attendance?status=pending' },
+            { label: 'Siswa PKL Aktif', icon: 'school', value: kpi.active_members ?? 0, modifier: '', href: isCoordinator() ? '/admin/users?role=student&active=1' : '/journal' },
+            { label: 'Tingkat Disetujui', icon: 'task_alt', value: `${Number(kpi.approved_rate ?? 0).toLocaleString('id-ID')}%`, modifier: 'approved', href: '/admin/monitor?status=approved' },
+          ];
 
       const kpiFrags = await Promise.all(cards.map((card) => renderTemplate('components/kpi-card.html', (f) => {
         const cardEl = ref(f, 'card');
@@ -63,13 +69,7 @@ export async function renderAdminDashboardPage(panel) {
       attendanceStripEl.replaceChildren(...tileFrags);
       observeConnectedShapes(attendanceStripEl);
 
-      attendanceHintEl.textContent = `Dari ${today.total_members ?? 0} siswa aktif per ${data.server_date || 'hari ini'}.`;
-
-      panel.querySelectorAll('[data-coordinator-only]').forEach((el) => {
-        el.hidden = !isCoordinator();
-      });
-      const quickLinks = panel.querySelector('.quick-links');
-      if (quickLinks) observeConnectedShapes(quickLinks);
+      attendanceHintEl.textContent = `Dari ${today.total_members ?? 0} ${teacherMode ? 'siswa bimbingan' : 'siswa PKL'} aktif per ${data.server_date || 'hari ini'}.`;
 
       renderLineChart(taskChartEl, (data.task_trend || []).map((row) => ({
         date: row.date,
@@ -77,7 +77,7 @@ export async function renderAdminDashboardPage(panel) {
           { label: 'Selesai', value: row.completed },
           { label: 'Diverifikasi', value: row.verified },
         ],
-      })), { ariaLabel: 'Tren tugas selesai dan diverifikasi 14 hari terakhir', yMax: 10 });
+      })), { ariaLabel: 'Tren kegiatan selesai dan diverifikasi 14 hari terakhir', yMax: 10 });
 
       renderLineChart(attendanceChartEl, (data.attendance_trend || []).map((row) => ({
         date: row.date,
@@ -85,18 +85,53 @@ export async function renderAdminDashboardPage(panel) {
           { label: 'Masuk', value: row.present },
           { label: 'Izin', value: row.leave },
         ],
-      })), { ariaLabel: 'Tren kehadiran anggota 7 hari terakhir' });
+      })), { ariaLabel: 'Tren kehadiran siswa 7 hari terakhir' });
     };
   }
 
-  const syncRoleLinks = () => {
-    panel.querySelectorAll('[data-coordinator-only]').forEach((el) => {
-      el.hidden = !isCoordinator();
-    });
-    const quickLinks = panel.querySelector('.quick-links');
-    if (quickLinks) observeConnectedShapes(quickLinks);
-  };
-  syncRoleLinks();
+  await renderPageIntro(
+    panel.querySelector('[data-ref="intro-slot"]'),
+    teacher ? 'Dashboard Guru Pembimbing' : 'Dashboard Pembimbing PKL',
+    teacher
+      ? 'Pantau catatan harian, kehadiran, dan progres kegiatan siswa bimbingan Anda.'
+      : 'Verifikasi kegiatan harian, sahkan kehadiran dengan TTD, dan pantau siswa PKL.'
+  );
+
+  const bannerEl = panel.querySelector('[data-role-banner]');
+  const bannerIconEl = panel.querySelector('[data-role-banner-icon]');
+  const bannerTextEl = panel.querySelector('[data-role-banner-text]');
+  if (bannerEl && bannerTextEl) {
+    if (teacher) {
+      bannerEl.hidden = false;
+      if (bannerIconEl) bannerIconEl.textContent = 'co_present';
+      bannerTextEl.textContent = 'Mode Pemantauan Guru Pembimbing: Anda dapat meninjau jurnal, absensi, dan rekap siswa bimbingan serta menulis catatan di Catatan Harian. Verifikasi kegiatan dan TTD dilakukan oleh Pembimbing PKL.';
+    } else {
+      bannerEl.hidden = true;
+      bannerTextEl.textContent = '';
+    }
+  }
+
+  const menuTitle = panel.querySelector('[data-ref="menu-title"]');
+  const menuHint = panel.querySelector('[data-ref="menu-hint"]');
+  if (menuTitle) menuTitle.textContent = teacher ? 'Menu Guru Pembimbing' : 'Menu Pembimbing PKL';
+  if (menuHint) {
+    menuHint.textContent = teacher
+      ? 'Pintasan pemantauan dan laporan siswa bimbingan.'
+      : 'Pintasan verifikasi, pengesahan absensi, dan laporan PKL.';
+  }
+  const labels = teacher
+    ? { journal: 'Catatan Harian', monitor: 'Pantau Kegiatan', attendance: 'Pantau Absensi', recap: 'Rekap Bulanan', export: 'Ekspor Laporan' }
+    : { journal: 'Catatan & Paraf', monitor: 'Verifikasi Kegiatan', attendance: 'Kelola Absensi', recap: 'Rekap Bulanan', export: 'Ekspor & Impor' };
+  Object.entries(labels).forEach(([key, text]) => {
+    const el = panel.querySelector(`[data-quick-label="${key}"]`);
+    if (el) el.textContent = text;
+  });
+
+  panel.querySelectorAll('[data-coordinator-only]').forEach((el) => {
+    el.hidden = !isCoordinator();
+  });
+  const quickLinks = panel.querySelector('.quick-links');
+  if (quickLinks) observeConnectedShapes(quickLinks);
 
   const load = async () => {
     try {

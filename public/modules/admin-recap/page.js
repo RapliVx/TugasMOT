@@ -27,7 +27,7 @@ export async function renderAdminRecapPage(panel, url) {
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
       'Rekap Absensi Bulanan',
-      'Matriks kehadiran anggota per tanggal dalam satu bulan, lengkap dengan penanda hari libur dan akhir pekan.'
+      'Matriks kehadiran siswa per tanggal dalam satu bulan, lengkap dengan penanda hari libur dan akhir pekan.'
     );
 
     const printLink = panel.querySelector('[data-recap-print]');
@@ -100,7 +100,7 @@ export async function renderAdminRecapPage(panel, url) {
         const td = document.createElement('td');
         td.colSpan = data.days.length + 5;
         td.className = 'recap-table__empty';
-        td.textContent = 'Tidak ada anggota untuk ditampilkan pada bulan ini.';
+        td.textContent = 'Tidak ada siswa untuk ditampilkan pada bulan ini.';
         tr.appendChild(td);
         body.appendChild(tr);
       }
@@ -139,7 +139,7 @@ export async function renderAdminRecapPage(panel, url) {
       tableEl.append(head, body);
 
       const holidayCount = Object.keys(data.holidays || {}).length;
-      hintEl.textContent = `Menampilkan ${data.members.length} anggota pada ${data.label}. ${holidayCount} hari libur tercatat.`
+      hintEl.textContent = `Menampilkan ${data.members.length} siswa pada ${data.label}. ${holidayCount} hari libur tercatat.`
         + (data.skip_off_days ? ' Pengaturan saat ini melewati akhir pekan dan hari libur pada roster/ekspor.' : '');
     };
 

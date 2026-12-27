@@ -9,7 +9,11 @@ import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, 
 import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
 
 export async function renderAdminAttendancePage(panel, url) {
-  await renderShell({ pageTitle: 'Absensi Anggota', activeNav: 'attendance' });
+  const canManage = isSupervisor();
+  await renderShell({
+    pageTitle: canManage ? 'Kelola Absensi & Paraf' : 'Pantau Absensi Siswa',
+    activeNav: 'attendance',
+  });
   if (!panel._attendance) panel._attendance = mount(panel);
   const state = await panel._attendance;
   state.url = url;
@@ -17,9 +21,16 @@ export async function renderAdminAttendancePage(panel, url) {
 }
 
 async function mount(panel) {
+  const supervisor = isSupervisor();
   panel.replaceChildren(await renderTemplate('modules/admin-attendance/page.html'));
   initExternalSubmitButtons(panel);
-  await renderPageIntro(panel.querySelector('[data-ref="intro-slot"]'), 'Absensi Siswa', 'Konfirmasi kehadiran, periksa izin, dan koreksi catatan siswa.');
+  await renderPageIntro(
+    panel.querySelector('[data-ref="intro-slot"]'),
+    supervisor ? 'Kelola Absensi & Paraf' : 'Pantau Absensi Siswa',
+    supervisor
+      ? 'Konfirmasi kehadiran, periksa izin, koreksi catatan, dan bubuhkan tanda tangan siswa PKL.'
+      : 'Pantau kehadiran dan pengajuan izin siswa bimbingan Anda (hanya baca).'
+  );
   const message = panel.querySelector('[data-attendance-message]');
   const dialog = panel.querySelector('[data-attendance-editor]');
   const chipsEl = panel.querySelector('[data-attendance-filter-chips]');
@@ -219,7 +230,7 @@ async function mount(panel) {
         } : {}),
       })));
       syncSelection();
-      if (!data.roster.length) list.append(node('p', 'Tidak ada anggota yang sesuai filter.', 'empty-state'));
+      if (!data.roster.length) list.append(node('p', 'Tidak ada siswa yang sesuai filter.', 'empty-state'));
       observeConnectedShapes(list);
       add.disabled = !data.members.some((member) => Number(member.is_active));
       pageControls(panel, data, target);

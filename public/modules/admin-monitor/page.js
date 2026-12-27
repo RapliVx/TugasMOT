@@ -1,3 +1,4 @@
+import { isTeacher } from '../../assets/js/core/access.js';
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
 import { todayJakarta } from '../../assets/js/shared/attendance.js';
@@ -22,8 +23,9 @@ function buildMonitorUrl(filters) {
 }
 
 export async function renderAdminMonitorPage(panel, url) {
+  const teacher = isTeacher();
   await renderShell({
-    pageTitle: 'Monitoring Tugas',
+    pageTitle: teacher ? 'Pantau Kegiatan Siswa' : 'Verifikasi Kegiatan Siswa',
     activeNav: 'monitor',
     exportQuery: url.search.replace(/^\?/, ''),
   });
@@ -42,8 +44,10 @@ export async function renderAdminMonitorPage(panel, url) {
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
-      'Monitoring Jurnal',
-      'Periksa laporan siswa, tinjau lampiran bukti, dan tetapkan status verifikasi.'
+      teacher ? 'Pantau Kegiatan Siswa' : 'Verifikasi Kegiatan Siswa',
+      teacher
+        ? 'Pantau jurnal kegiatan dan lampiran bukti siswa bimbingan Anda. Untuk menulis catatan, buka Catatan Harian.'
+        : 'Periksa laporan kegiatan siswa PKL, tinjau lampiran bukti, dan tetapkan status verifikasi.'
     );
 
     const kpiGridEl = panel.querySelector('[data-ref="kpi-grid"]');
@@ -179,7 +183,7 @@ export async function renderAdminMonitorPage(panel, url) {
         if (data.selectedMemberName) {
           const pill = document.createElement('span');
           pill.className = 'active-filter-pill';
-          pill.textContent = `Anggota: ${data.selectedMemberName}`;
+          pill.textContent = `Siswa: ${data.selectedMemberName}`;
           pillsWrap.appendChild(pill);
         }
         if (currentFilters.date_from || currentFilters.date_to) {
@@ -208,16 +212,16 @@ export async function renderAdminMonitorPage(panel, url) {
       const emptyConfig = hasAnyFilter
         ? {
             icon: 'inbox',
-            title: 'Tidak ada tugas yang cocok dengan filter',
-            body: 'Ubah status, anggota, rentang tanggal, atau kata kunci pencarian untuk melihat laporan tugas lainnya.',
+            title: 'Tidak ada kegiatan yang cocok dengan filter',
+            body: 'Ubah status, siswa, rentang tanggal, atau kata kunci pencarian untuk melihat laporan kegiatan lainnya.',
             actionHref: '/admin/monitor',
             actionLabel: 'Reset Semua Filter',
             actionVariant: 'outlined',
           }
         : {
             icon: 'inbox',
-            title: 'Belum ada tugas yang disetor anggota',
-            body: 'Laporan tugas dari anggota akan muncul di sini setelah dikirim.',
+            title: 'Belum ada kegiatan yang disetor siswa',
+            body: 'Laporan kegiatan dari siswa akan muncul di sini setelah dikirim.',
           };
 
       await renderTaskList(tasksContent, data.tasks || [], 'admin', emptyConfig);

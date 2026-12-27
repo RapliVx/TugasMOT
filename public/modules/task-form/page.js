@@ -213,7 +213,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
     panel.querySelector('[data-ref="intro-slot"]'),
     isEdit ? 'Perbarui Laporan Tugas' : 'Setor Laporan Tugas',
     isEdit
-      ? 'Perbaiki rincian tugas Anda agar dapat diperiksa ulang oleh pengurus.'
+      ? 'Perbaiki rincian kegiatan Anda agar dapat diperiksa ulang oleh pembimbing PKL.'
       : 'Isi rincian pekerjaan yang telah diselesaikan beserta lampiran bukti jika ada.'
   );
 
@@ -246,7 +246,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
 
         if (task.admin_note) {
           const noteDiv = document.createElement('div');
-          noteDiv.textContent = `Catatan pengurus: ${task.admin_note}`;
+          noteDiv.textContent = `Catatan pembimbing PKL: ${task.admin_note}`;
           container.appendChild(noteDiv);
         }
 

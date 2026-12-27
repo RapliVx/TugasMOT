@@ -1,7 +1,7 @@
 <div class="page-stack attendance-page">
     <div data-ref="intro-slot"></div>
     <div class="attendance-heading">
-        <p class="field-hint">Catatan kehadiran dan pengajuan izin anggota, dalam WIB.</p>
+        <p class="field-hint">Catatan kehadiran dan pengajuan izin siswa, dalam WIB.</p>
         <div class="toolbar-actions" data-connected="row">
             <m-button type="button" variant="filled" data-attendance-sign-selected hidden icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Paraf semua</m-button>
             <m-button type="button" variant="filled" data-attendance-add icon='<span class="material-symbols-outlined" aria-hidden="true">add</span>'>Tambah Absensi</m-button>
@@ -38,12 +38,12 @@
             <div class="field-group"><label class="field-label" for="attendance_filter_date_to">Sampai Tanggal</label><input id="attendance_filter_date_to" data-attendance-date-to type="date" class="native-input"></div>
         </div>
         <label class="field-group search-field">
-            <span class="field-label">Cari anggota</span>
-            <input class="native-input" type="search" data-attendance-search placeholder="Nama atau username anggota" maxlength="100">
+            <span class="field-label">Cari siswa</span>
+            <input class="native-input" type="search" data-attendance-search placeholder="Nama atau username siswa" maxlength="100">
         </label>
     </section>
     <div data-attendance-list class="task-list attendance-list" data-connected="grid" aria-live="polite"></div>
-    <nav class="attendance-pagination" aria-label="Halaman absensi anggota">
+    <nav class="attendance-pagination" aria-label="Halaman absensi siswa">
         <span class="field-hint" data-page-label></span>
         <div class="toolbar-actions" data-connected="row">
             <m-button type="button" variant="tonal" data-page-prev>Sebelumnya</m-button>

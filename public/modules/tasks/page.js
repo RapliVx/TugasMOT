@@ -21,7 +21,7 @@ export async function renderTasksPage(panel, url) {
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
       'Tugas Saya',
-      'Ringkasan laporan yang Anda setor beserta status verifikasi pengurus.'
+      'Ringkasan kegiatan yang Anda catat beserta status verifikasi pembimbing PKL.'
     );
 
     const stripEl = panel.querySelector('[data-ref="status-strip"]');
@@ -105,7 +105,7 @@ export async function renderTasksPage(panel, url) {
         ? {
             icon: 'assignment',
             title: 'Belum ada tugas yang disetor',
-            body: 'Mulai catat pekerjaan yang sudah selesai beserta lampiran buktinya agar dapat diperiksa pengurus.',
+            body: 'Mulai catat pekerjaan yang sudah selesai beserta lampiran buktinya agar dapat diperiksa pembimbing PKL.',
             actionHref: '/tasks/create',
             actionLabel: 'Setor Tugas Pertama',
             actionVariant: 'filled',

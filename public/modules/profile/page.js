@@ -1,4 +1,4 @@
-import { isStaff, roleLabel } from '../../assets/js/core/access.js';
+import { canonicalRole, roleIcon, roleLabel } from '../../assets/js/core/access.js';
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { canInstall, promptInstall } from '../../assets/js/core/pwa.js';
 import { setFlash } from '../../assets/js/core/state.js';
@@ -114,15 +114,15 @@ export async function renderProfilePage(panel) {
     panel._applyProfile = async (data) => {
       const user = data.user || {};
       const stats = data.stats || {};
-      const isAdmin = isStaff(user.role);
+      const role = canonicalRole(user.role) || 'student';
 
       panel.querySelector('[data-ref="avatar"]').textContent = user.initials || 'TM';
       panel.querySelector('[data-ref="name"]').textContent = user.name || '';
 
       const badge = panel.querySelector('[data-ref="role-badge"]');
-      badge.className = `profile-role-badge profile-role-badge--${isAdmin ? 'admin' : 'user'}`;
-      panel.querySelector('[data-ref="role-icon"]').textContent = isAdmin ? 'admin_panel_settings' : 'badge';
-      panel.querySelector('[data-ref="role-label"]').textContent = roleLabel(user.role);
+      badge.className = `profile-role-badge profile-role-badge--${role}`;
+      panel.querySelector('[data-ref="role-icon"]').textContent = roleIcon(role);
+      panel.querySelector('[data-ref="role-label"]').textContent = `${roleLabel(role)}${user.is_coordinator ? ' · Koordinator' : ''}`;
 
       const profileStack = panel.querySelector('[data-ref="profile-stack"]');
       profileStack.querySelectorAll('.profile-info-row').forEach((row) => row.remove());
@@ -142,19 +142,30 @@ export async function renderProfilePage(panel) {
       })));
       profileStack.append(...rowFrags);
 
-      panel.querySelector('[data-ref="activity-title"]').textContent = isAdmin ? 'Aktivitas verifikasi' : 'Aktivitas tugas';
+      const activityTitle = role === 'teacher'
+        ? 'Ringkasan siswa bimbingan'
+        : role === 'supervisor'
+          ? 'Aktivitas pembimbing PKL'
+          : 'Aktivitas jurnal siswa';
+      panel.querySelector('[data-ref="activity-title"]').textContent = activityTitle;
 
-      const tilesConfig = isAdmin
+      const tilesConfig = role === 'teacher'
         ? [
-            { href: '/admin/monitor', icon: 'assignment', value: stats.total_tasks ?? 0, label: 'Total tugas', modifier: 'info' },
-            { href: '/admin/monitor?status=pending', icon: 'schedule', value: stats.pending_queue ?? 0, label: 'Antrean pending', modifier: (stats.pending_queue ?? 0) > 0 ? 'attention' : 'pending' },
-            { href: '/admin/monitor', icon: 'fact_check', value: stats.verified_by_me ?? 0, label: 'Diverifikasi Anda', modifier: 'approved' },
+            { href: '/journal', icon: 'school', value: stats.assigned_students ?? 0, label: 'Siswa bimbingan', modifier: 'info' },
+            { href: '/admin/monitor', icon: 'assignment', value: stats.total_tasks ?? 0, label: 'Total kegiatan', modifier: '' },
+            { href: '/journal', icon: 'comment', value: stats.comments_by_me ?? 0, label: 'Catatan ditulis', modifier: 'approved' },
           ]
-        : [
-            { href: '/tasks?status=pending', icon: 'schedule', value: stats.pending ?? 0, label: 'Pending', modifier: 'pending' },
-            { href: '/tasks?status=approved', icon: 'check_circle', value: stats.approved ?? 0, label: 'Disetujui', modifier: 'approved' },
-            { href: '/tasks?status=revision', icon: 'edit_note', value: stats.revision ?? 0, label: 'Perlu revisi', modifier: (stats.revision ?? 0) > 0 ? 'attention' : '' },
-          ];
+        : role === 'supervisor'
+          ? [
+              { href: '/admin/monitor', icon: 'assignment', value: stats.total_tasks ?? 0, label: 'Total kegiatan', modifier: 'info' },
+              { href: '/admin/monitor?status=pending', icon: 'schedule', value: stats.pending_queue ?? 0, label: 'Antrean verifikasi', modifier: (stats.pending_queue ?? 0) > 0 ? 'attention' : 'pending' },
+              { href: '/admin/monitor', icon: 'fact_check', value: stats.verified_by_me ?? 0, label: 'Diverifikasi Anda', modifier: 'approved' },
+            ]
+          : [
+              { href: '/tasks?status=pending', icon: 'schedule', value: stats.pending ?? 0, label: 'Pending', modifier: 'pending' },
+              { href: '/tasks?status=approved', icon: 'check_circle', value: stats.approved ?? 0, label: 'Disetujui', modifier: 'approved' },
+              { href: '/tasks?status=revision', icon: 'edit_note', value: stats.revision ?? 0, label: 'Perlu revisi', modifier: (stats.revision ?? 0) > 0 ? 'attention' : '' },
+            ];
 
       const stripEl = panel.querySelector('[data-ref="activity-strip"]');
       const tileFrags = await Promise.all(tilesConfig.map((tile) => renderTemplate('components/status-tile.html', (f) => {
