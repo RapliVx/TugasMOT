@@ -96,9 +96,9 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 14px;
-  background-color: var(--tm-active-role-bg);
-  color: var(--tm-active-role-fg);
+  border-radius: 16px;
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -173,18 +173,18 @@
 }
 
 .profile-role-badge--student {
-  background-color: var(--tm-role-student-bg);
-  color: var(--tm-role-student-fg);
+  background-color: var(--mtrl-sys-color-primary);
+  color: var(--mtrl-sys-color-on-primary);
 }
 
 .profile-role-badge--teacher {
-  background-color: var(--tm-role-teacher-bg);
-  color: var(--tm-role-teacher-fg);
+  background-color: var(--mtrl-sys-color-secondary);
+  color: var(--mtrl-sys-color-on-secondary);
 }
 
 .profile-role-badge--supervisor {
-  background-color: var(--tm-role-supervisor-bg);
-  color: var(--tm-role-supervisor-fg);
+  background-color: var(--mtrl-sys-color-tertiary);
+  color: var(--mtrl-sys-color-on-tertiary);
 }
 
 .profile-role-badge--coordinator {

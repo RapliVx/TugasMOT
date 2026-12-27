@@ -282,7 +282,6 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     padding: 14px 12px;
     border-radius: 16px;
     background-color: var(--mtrl-sys-color-surface-container);
-    border-top: 3px solid var(--tm-active-role-accent);
   }
 
   html[data-device="desktop"] .app-side-nav__avatar {
@@ -303,7 +302,7 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.02em;
-    color: var(--tm-active-role-accent);
+    color: var(--mtrl-sys-color-on-surface-variant);
   }
 
   html[data-device="desktop"] .app-side-nav__user-name {
@@ -358,14 +357,14 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
     align-items: center;
     gap: 12px;
     width: 100%;
-    min-height: 44px;
-    padding: 0 14px;
+    min-height: 48px;
+    padding: 0 16px;
     border: none;
-    border-radius: 14px;
+    border-radius: 9999px;
     background: transparent;
     color: var(--mtrl-sys-color-on-surface-variant);
     font-family: inherit;
-    font-size: 0.9rem;
+    font-size: 0.9375rem;
     font-weight: 500;
     text-align: left;
     text-decoration: none;
@@ -379,8 +378,8 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   }
 
   html[data-device="desktop"] .side-nav-item.is-active {
-    background-color: var(--tm-active-role-bg);
-    color: var(--tm-active-role-fg);
+    background-color: var(--mtrl-sys-color-secondary-container);
+    color: var(--mtrl-sys-color-on-secondary-container);
     font-weight: 700;
   }
 
