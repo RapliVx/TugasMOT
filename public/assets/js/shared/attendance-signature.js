@@ -13,6 +13,7 @@ function openSignatureDialog(initialEntries, onSaved) {
   const initialMap = new Map(initialEntries.map((item) => [String(item.id), item]));
   const completed = new Set();
   const idOf = (item) => String(typeof item === 'object' ? item.id : item);
+  const typeText = (item) => (item?.type === 'leave' ? 'Izin' : (item?.type === 'present' ? 'Masuk' : ''));
 
   const dialog = node('m-dialog');
   dialog.setAttribute('headline', batch ? 'Paraf semua absensi' : 'Tanda tangani absensi');
@@ -20,18 +21,21 @@ function openSignatureDialog(initialEntries, onSaved) {
   dialog.dataset.attendanceSignature = batch ? 'batch' : '';
 
   const content = node('div', '', 'dialog-stack');
-  const summaryText = node('p', '');
   const reviewList = batch ? node('div', '', 'attendance-signature-review') : null;
+  let summaryBadge = null;
+  let metaTitle = null;
+  let metaSub = null;
 
   let saveLabel = batch ? 'Paraf semua' : 'Sahkan dan tanda tangani';
   let busy = false;
 
   const updateSummary = () => {
-    if (batch) {
-      summaryText.textContent = `${entries.length} absensi dipilih. Satu tanda tangan diterapkan sebagai paraf pada tiap catatan yang masih sah; setiap catatan tetap menyimpan snapshot dan riwayat sendiri.`;
-    } else if (entries[0]) {
-      const typeLabel = entries[0].type === 'leave' ? 'Izin' : (entries[0].type === 'present' ? 'Masuk' : '');
-      summaryText.textContent = `${entries[0].member_name || 'Siswa'} | ${displayDate(entries[0].attendance_date)}${typeLabel ? ` | ${typeLabel}` : ''}`;
+    if (batch && summaryBadge) {
+      summaryBadge.textContent = `${entries.length} absensi dipilih`;
+    } else if (entries[0] && metaTitle && metaSub) {
+      const typeLabel = typeText(entries[0]);
+      metaTitle.textContent = entries[0].member_name || 'Siswa';
+      metaSub.textContent = `${displayDate(entries[0].attendance_date)}${typeLabel ? ` · ${typeLabel}` : ''}`;
     }
   };
 
@@ -39,10 +43,14 @@ function openSignatureDialog(initialEntries, onSaved) {
     if (!reviewList) return;
     reviewList.replaceChildren(...entries.map((item) => {
       const row = node('div', '', 'attendance-signature-review__item');
-      const typeLabel = item.type === 'leave' ? 'Izin' : (item.type === 'present' ? 'Masuk' : '');
-      const label = node('span', `${item.member_name || 'Siswa'} | ${displayDate(item.attendance_date)}${typeLabel ? ` | ${typeLabel}` : ''}`);
-      row.append(label);
-      const removeBtn = node('m-icon-button');
+      const textWrap = node('div', '', 'attendance-signature-review__text');
+      const nameEl = node('strong', item.member_name || 'Siswa', 'attendance-signature-review__name');
+      const typeLabel = typeText(item);
+      const metaEl = node('span', `${displayDate(item.attendance_date)}${typeLabel ? ` · ${typeLabel}` : ''}`, 'attendance-signature-review__meta');
+      textWrap.append(nameEl, metaEl);
+      row.append(textWrap);
+
+      const removeBtn = node('m-icon-button', '', 'attendance-signature-review__remove');
       removeBtn.setAttribute('type', 'button');
       removeBtn.setAttribute('aria-label', `Keluarkan ${item.member_name || 'siswa'} ${displayDate(item.attendance_date)}`);
       removeBtn.setAttribute('icon', '<span class="material-symbols-outlined" aria-hidden="true">close</span>');
@@ -60,15 +68,32 @@ function openSignatureDialog(initialEntries, onSaved) {
     }));
   };
 
-  updateSummary();
-  content.append(summaryText);
-  if (reviewList) {
+  if (batch) {
+    const summaryBox = node('div', '', 'attendance-signature-summary');
+    summaryBadge = node('span', '', 'attendance-signature-summary__badge');
+    const summaryNote = node('p', 'Satu goresan diterapkan per catatan dengan snapshot & audit terpisah. Tidak otomatis menyetujui kegiatan.', 'field-hint');
+    summaryBox.append(summaryBadge, summaryNote);
+    content.append(summaryBox);
+    updateSummary();
     renderReviewList();
     content.append(reviewList);
+  } else {
+    const metaBox = node('div', '', 'dialog-meta-box');
+    const metaLabel = node('span', 'Detail Absensi', 'dialog-section-label');
+    metaTitle = node('h3', '', 'dialog-meta-title');
+    metaSub = node('p', '', 'dialog-meta-sub');
+    const metaHint = node('p', 'Pengesahan absensi tidak otomatis menyetujui jurnal kegiatan.', 'dialog-meta-desc');
+    metaBox.append(metaLabel, metaTitle, metaSub, metaHint);
+    updateSummary();
+    content.append(metaBox);
   }
-  content.append(node('p', 'Periksa catatan kehadiran sebelum membubuhkan tanda tangan. Pengesahan absensi tidak otomatis menyetujui jurnal kegiatan.', 'field-hint'));
 
-  // Canvas with DOM-only guide overlay so exported PNG never includes placeholder ink.
+  // Structured canvas box with DOM-only guide overlay so exported PNG never includes placeholder ink.
+  const canvasBox = node('div', '', 'attendance-signature-box');
+  const canvasHead = node('div', '', 'attendance-signature-box__head');
+  canvasHead.append(node('span', 'Kotak Tanda Tangan', 'dialog-section-label'));
+  const tools = node('div', '', 'attendance-signature-tools');
+
   const pad = node('div', '', 'attendance-signature-pad');
   const canvas = node('canvas', '', 'attendance-signature-canvas');
   canvas.width = 640;
@@ -143,6 +168,7 @@ function openSignatureDialog(initialEntries, onSaved) {
     if (busy || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault();
     drawing = true;
+    pad.classList.add('is-drawing');
     canvas.setPointerCapture(event.pointerId);
     activeStroke = [point(event)];
     strokes.push(activeStroke);
@@ -157,6 +183,7 @@ function openSignatureDialog(initialEntries, onSaved) {
 
   const end = () => {
     drawing = false;
+    pad.classList.remove('is-drawing');
     if (activeStroke && activeStroke.length < 2) {
       strokes.pop();
     }
@@ -176,14 +203,17 @@ function openSignatureDialog(initialEntries, onSaved) {
     if (!busy) resetCanvas();
   });
 
-  const tools = node('div', '', 'attendance-signature-tools');
   tools.append(undo, clear);
+  canvasHead.append(tools);
+  canvasBox.append(canvasHead, pad);
 
+  const ackBox = node('div', '', 'attendance-signature-ack');
   const acknowledgement = node('m-checkbox', '', 'attendance-confirm');
   acknowledgement.setAttribute('label', batch
     ? 'Saya telah memeriksa absensi yang dapat diparaf dan mengesahkan paraf pada catatan yang masih sah.'
     : 'Saya telah memeriksa dan mengesahkan absensi pada tanggal ini.');
   const checkbox = acknowledgement;
+  ackBox.append(acknowledgement);
 
   const error = node('p', '', 'field-error');
   error.setAttribute('role', 'alert');
@@ -192,10 +222,12 @@ function openSignatureDialog(initialEntries, onSaved) {
   const failedList = node('ul', '', 'attendance-signature-failed');
   failedList.hidden = true;
 
-  content.append(pad, tools, acknowledgement, error, failedList);
-  if (batch && initialEntries.length > 1) {
-    content.append(node('p', 'Absensi yang berhasil diparaf tidak dapat diparaf ulang; coretan baru diperlukan untuk sisanya.', 'field-hint'));
-  }
+  const progress = node('m-progress', '', 'form-loading-bar');
+  progress.setAttribute('indeterminate', '');
+  progress.setAttribute('aria-label', 'Menyimpan pengesahan');
+  progress.hidden = true;
+
+  content.append(canvasBox, ackBox, error, failedList);
 
   const cancel = node('m-button', 'Batal');
   cancel.slot = 'actions';
@@ -212,6 +244,13 @@ function openSignatureDialog(initialEntries, onSaved) {
     cancel.disabled = value;
     save.disabled = value;
     checkbox.disabled = value;
+    if (value) {
+      progress.hidden = false;
+      if (!progress.isConnected) content.append(progress);
+    } else {
+      progress.hidden = true;
+      progress.remove();
+    }
     save.textContent = value ? 'Menyimpan pengesahan...' : saveLabel;
     syncToolButtons();
     if (reviewList) renderReviewList();

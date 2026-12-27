@@ -71,10 +71,13 @@ export function attendanceCard(entry, { history, edit, decision, select, sign } 
     card.append(avatar);
   }
   const body = node('div', '', 'task-card__body');
+  const modifier = entry.status === 'rejected' ? 'revision' : (entry.status || 'missing');
+  const status = node('span', '', `status-pill status-pill--${modifier}`);
+  status.append(icon(!entry.id ? 'event_busy' : entry.status === 'approved' ? 'check_circle' : entry.status === 'rejected' ? 'cancel' : 'schedule'), node('span', entry.id ? attendanceLabel(entry.type, entry.status) : 'Belum Absen'));
   if (select && entry.id) {
     card.dataset.attendanceCardId = String(entry.id);
     card.classList.toggle('attendance-card--selected', Boolean(select.checked));
-    const selectRow = node('div', '', 'attendance-card__select-row');
+    const topRow = node('div', '', 'attendance-card__top-row');
     const chooser = node('m-checkbox', '', 'attendance-confirm attendance-card-select');
     chooser.setAttribute('label', 'Pilih untuk paraf');
     chooser.dataset.attendanceSelect = String(entry.id);
@@ -85,13 +88,11 @@ export function attendanceCard(entry, { history, edit, decision, select, sign } 
       card.classList.toggle('attendance-card--selected', checked);
       select.onChange(checked);
     });
-    selectRow.append(chooser);
-    body.append(selectRow);
+    topRow.append(chooser, status);
+    body.append(topRow);
+  } else {
+    body.append(status);
   }
-  const modifier = entry.status === 'rejected' ? 'revision' : (entry.status || 'missing');
-  const status = node('span', '', `status-pill status-pill--${modifier}`);
-  status.append(icon(!entry.id ? 'event_busy' : entry.status === 'approved' ? 'check_circle' : entry.status === 'rejected' ? 'cancel' : 'schedule'), node('span', entry.id ? attendanceLabel(entry.type, entry.status) : 'Belum Absen'));
-  body.append(status);
   if (entry.check_in_at) {
     const time = node('p', '', 'attendance-card-time');
     time.append(icon('schedule'), node('span', `Waktu masuk: ${displayDate(entry.check_in_at)}`));
@@ -107,7 +108,12 @@ export function attendanceCard(entry, { history, edit, decision, select, sign } 
   }
   if (entry.id) {
     const signature = node('section', '', 'attendance-signature-status');
-    signature.append(node('p', entry.signature_valid ? `Disahkan oleh ${entry.signed_by_name || 'Pembimbing PKL'} | ${displayDate(entry.signed_at)}` : 'Belum disahkan dengan tanda tangan pembimbing.', 'field-hint'));
+    const sigMeta = node('p', '', 'attendance-signature-status__meta');
+    sigMeta.append(
+      icon(entry.signature_valid ? 'verified' : 'pending'),
+      node('span', entry.signature_valid ? `Disahkan oleh ${entry.signed_by_name || 'Pembimbing PKL'} | ${displayDate(entry.signed_at)}` : 'Belum disahkan dengan tanda tangan pembimbing.')
+    );
+    signature.append(sigMeta);
     if (entry.signature_valid && entry.signature_url) {
       const image = node('img', '', 'attendance-signature-image');
       image.src = entry.signature_url;
