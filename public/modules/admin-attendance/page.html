@@ -33,14 +33,16 @@
                 <span class="material-symbols-outlined" aria-hidden="true">calendar_view_month</span><span>Rekap Bulanan</span>
             </a>
         </div>
-        <div class="date-range-grid attendance-date-filter">
-            <div class="field-group"><label class="field-label" for="attendance_filter_date_from">Dari Tanggal</label><input id="attendance_filter_date_from" data-attendance-date-from type="date" class="native-input"></div>
-            <div class="field-group"><label class="field-label" for="attendance_filter_date_to">Sampai Tanggal</label><input id="attendance_filter_date_to" data-attendance-date-to type="date" class="native-input"></div>
+        <div class="filter-fields-row">
+            <div class="date-range-grid attendance-date-filter">
+                <div class="field-group"><label class="field-label" for="attendance_filter_date_from">Dari Tanggal</label><input id="attendance_filter_date_from" data-attendance-date-from type="date" class="native-input"></div>
+                <div class="field-group"><label class="field-label" for="attendance_filter_date_to">Sampai Tanggal</label><input id="attendance_filter_date_to" data-attendance-date-to type="date" class="native-input"></div>
+            </div>
+            <label class="field-group search-field">
+                <span class="field-label">Cari siswa</span>
+                <input class="native-input" type="search" data-attendance-search placeholder="Nama atau username siswa" maxlength="100">
+            </label>
         </div>
-        <label class="field-group search-field">
-            <span class="field-label">Cari siswa</span>
-            <input class="native-input" type="search" data-attendance-search placeholder="Nama atau username siswa" maxlength="100">
-        </label>
     </section>
     <div data-attendance-list class="task-list attendance-list" data-connected="grid" aria-live="polite"></div>
     <nav class="attendance-pagination" aria-label="Halaman absensi siswa">

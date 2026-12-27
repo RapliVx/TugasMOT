@@ -1,9 +1,12 @@
 <m-dialog data-filter-dialog headline="Filter Lanjutan" divider>
     <form class="dialog-stack" data-filter-form>
         <div data-filter-field="member">
-            <m-select variant="outlined" label="Siswa" data-member-select value="">
-                <m-select-option value="">Semua Siswa</m-select-option>
-            </m-select>
+            <label class="field-group">
+                <span class="field-label">Siswa</span>
+                <select name="user_id" class="native-input" data-member-select>
+                    <option value="">Semua Siswa</option>
+                </select>
+            </label>
         </div>
 
         <div class="date-range-grid" data-filter-field="dateRange">

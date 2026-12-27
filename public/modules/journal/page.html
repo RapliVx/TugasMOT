@@ -4,9 +4,12 @@
   <section class="journal-controls" aria-label="Filter catatan harian">
     <div class="journal-controls__row">
       <div class="journal-controls__student" data-journal-student-wrap>
-        <m-select variant="outlined" label="Siswa" data-journal-student-select value="">
-          <m-select-option value="">Pilih siswa</m-select-option>
-        </m-select>
+        <label class="field-group" for="journal_student">
+          <span class="field-label">Siswa</span>
+          <select id="journal_student" name="user_id" class="native-input" data-journal-student-select>
+            <option value="">Pilih siswa</option>
+          </select>
+        </label>
       </div>
 
       <div class="journal-controls__date">

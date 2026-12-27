@@ -256,8 +256,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 20px;
-  background-color: var(--mtrl-sys-color-surface-container-high);
+  border-radius: var(--tm-shape-outer, 20px);
+  background-color: var(--mtrl-sys-color-surface-container-low);
 }
 
 .journal-controls__row {
@@ -290,8 +290,8 @@
 .journal-date-stepper .native-input {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 44px;
-  height: 44px;
+  min-height: 48px;
+  height: 48px;
 }
 
 .journal-date-stepper > m-button,
@@ -304,6 +304,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.journal-controls__actions .btn-link {
+  min-height: 48px;
+  height: 48px;
 }
 
 .journal-top-grid {
@@ -413,12 +418,20 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 16px;
+  border-radius: var(--tm-shape-outer, 20px);
+  background-color: var(--mtrl-sys-color-surface-container-low);
 }
 
 .users-filter-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
+  align-items: end;
+}
+
+.users-search {
+  grid-column: 1 / -1;
 }
 
 .users-summary {
@@ -434,9 +447,10 @@
 .recap-filter-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
+  align-items: end;
   flex: 1 1 320px;
-  max-width: 560px;
+  max-width: 600px;
   min-width: 0;
 }
 
@@ -772,6 +786,14 @@
 }
 
 @media (min-width: 720px) {
+  html[data-device="desktop"] .users-filter-grid {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-device="desktop"] .users-search {
+    grid-column: auto;
+  }
+
   html[data-device="desktop"] .users-list,
   html[data-device="desktop"] .announcement-list,
   html[data-device="desktop"] .announcement-admin-list {

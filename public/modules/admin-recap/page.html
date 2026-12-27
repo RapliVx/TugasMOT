@@ -7,9 +7,12 @@
                 <span class="field-label">Bulan</span>
                 <input id="recap_filter_month" name="month" type="month" class="native-input" data-recap-month required>
             </label>
-            <m-select variant="outlined" label="Siswa" data-recap-member-select value="">
-                <m-select-option value="">Semua siswa</m-select-option>
-            </m-select>
+            <label class="field-group" for="recap_filter_member">
+                <span class="field-label">Siswa</span>
+                <select id="recap_filter_member" name="user_id" class="native-input" data-recap-member-select>
+                    <option value="">Semua siswa</option>
+                </select>
+            </label>
         </div>
         <div class="toolbar-actions" data-connected="row">
             <a class="btn-link btn-link--tonal" data-recap-print target="_blank" rel="noopener" href="#">

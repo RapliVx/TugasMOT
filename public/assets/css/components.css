@@ -214,7 +214,19 @@
 .filter-row {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--tm-shape-outer, 20px);
+  background-color: var(--mtrl-sys-color-surface-container-low);
+}
+
+.filter-fields-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -502,6 +514,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  html[data-device="desktop"] .filter-row:has(.recap-filter-grid) {
+    align-items: flex-end;
+  }
+
+  html[data-device="desktop"] .filter-fields-row .search-field {
+    flex: 1 1 260px;
+    max-width: 360px;
   }
 
   html[data-device="desktop"] .filter-row:has(.toolbar-actions) .chips-scroll-wrap {
