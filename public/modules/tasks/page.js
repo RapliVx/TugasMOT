@@ -1,6 +1,7 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
 import { setupDeleteDialog } from '../../assets/js/shared/dialogs.js';
+import { bindDebouncedSearch, bindFilterChips, createFilterStore, syncFilterChips } from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { renderTaskList } from '../../assets/js/shared/task-list.js';
 
@@ -65,6 +66,14 @@ export async function renderTasksPage(panel, url) {
       }
     };
 
+    const taskStore = createFilterStore({
+      basePath: '/tasks',
+      schema: {
+        status: { default: '' },
+        search: { default: '' },
+      },
+    });
+
     const applyData = async (data) => {
       const summary = data.summary || { all: 0, pending: 0, approved: 0, revision: 0 };
       const activeStatus = data.activeStatus || 'all';
@@ -84,8 +93,6 @@ export async function renderTasksPage(panel, url) {
       })));
       stripEl.replaceChildren(...tileFrags);
 
-      chipsEl.value = activeStatus;
-      chipsEl.setAttribute('value', activeStatus);
       const chipLabels = {
         all: `Semua (${summary.all ?? 0})`,
         pending: `Pending (${summary.pending ?? 0})`,
@@ -97,10 +104,8 @@ export async function renderTasksPage(panel, url) {
         if (val && chipLabels[val]) {
           chip.textContent = chipLabels[val];
         }
-        const selected = val === activeStatus;
-        if ('selected' in chip) chip.selected = selected;
-        chip.toggleAttribute('selected', selected);
       });
+      syncFilterChips(chipsEl, activeStatus);
 
       const emptyConfig = (summary.all ?? 0) === 0
         ? {
@@ -173,33 +178,26 @@ export async function renderTasksPage(panel, url) {
 
     const currentSearch = () => new URL(window.location.href).searchParams.get('search') || '';
 
-    const applyFilter = async (href, push = true) => {
+    const searchControl = bindDebouncedSearch(searchInput, (val) => {
+      const status = new URL(window.location.href).searchParams.get('status') || '';
+      taskStore.syncUrl({ status, search: val }, { push: false });
+      loadData(status, val);
+    });
+
+    const applyFilter = async (href, { push = true, resetSearch = false } = {}) => {
       const nextUrl = new URL(href, window.location.origin);
-      if (!nextUrl.searchParams.has('search') && searchInput.value.trim()) {
+      if (resetSearch) {
+        searchControl.setValue('', { force: true });
+      } else if (!nextUrl.searchParams.has('search') && searchInput.value.trim()) {
         nextUrl.searchParams.set('search', searchInput.value.trim());
       }
-      const nextTarget = nextUrl.pathname + nextUrl.search;
-      const currentTarget = window.location.pathname + window.location.search;
+      const nextValues = taskStore.readFromUrl(nextUrl);
       if (push) {
-        if (nextTarget === currentTarget) return;
-        window.history.pushState({}, '', nextTarget);
+        const changed = taskStore.syncUrl(nextValues, { push: true });
+        if (!changed && !resetSearch) return;
       }
-      await loadData(nextUrl.searchParams.get('status'), nextUrl.searchParams.get('search') || '');
+      await loadData(nextValues.status || null, nextValues.search || '');
     };
-
-    let searchTimer = null;
-    searchInput.addEventListener('input', () => {
-      window.clearTimeout(searchTimer);
-      searchTimer = window.setTimeout(() => {
-        const params = new URLSearchParams();
-        const status = new URL(window.location.href).searchParams.get('status');
-        if (status) params.set('status', status);
-        if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
-        const qs = params.toString();
-        window.history.replaceState({}, '', `/tasks${qs ? `?${qs}` : ''}`);
-        loadData(status, searchInput.value);
-      }, 300);
-    });
 
     const openDeleteDialog = setupDeleteDialog(panel, async () => {
       const currentStatus = new URL(window.location.href).searchParams.get('status');
@@ -255,9 +253,7 @@ export async function renderTasksPage(panel, url) {
     historyDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => historyDialog.close?.()));
     historyDialog.addEventListener('cancel', () => { historyGeneration++; });
 
-    chipsEl.addEventListener('change', (event) => {
-      const raw = event.detail?.value ?? chipsEl.value;
-      const val = Array.isArray(raw) ? raw[0] : raw;
+    bindFilterChips(chipsEl, (val) => {
       const chip = chipsEl.querySelector(`m-chip[value="${CSS.escape(String(val || 'all'))}"]`);
       const href = chip?.getAttribute('data-href');
       if (href) applyFilter(href);
@@ -276,7 +272,7 @@ export async function renderTasksPage(panel, url) {
       const emptyReset = event.target.closest('[data-tasks-content] .empty-state a[href="/tasks"]');
       if (emptyReset) {
         event.preventDefault();
-        applyFilter('/tasks');
+        applyFilter('/tasks', { push: true, resetSearch: true });
         return;
       }
 

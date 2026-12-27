@@ -4,6 +4,7 @@ namespace App\Controllers\Api;
 
 use App\Libraries\AttendanceExport;
 use App\Libraries\AttendanceRules;
+use App\Libraries\QueryFilters;
 use App\Models\AttendanceModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
@@ -18,14 +19,11 @@ class AttendanceApiController extends BaseApiController
     {
         return $this->respond(function (): array {
             $now = AttendanceRules::now();
-            $page = $this->positive($this->request->getGet('page') ?? '1');
+            $page = QueryFilters::page($this->request->getGet('page'), true);
             $db = Database::connect();
             if ($this->admin) {
                 $filters = AttendanceExport::filters($this->request->getGet());
-                $search = trim((string) $this->request->getGet('search'));
-                if (mb_strlen($search) > 100) {
-                    $search = mb_substr($search, 0, 100);
-                }
+                $search = QueryFilters::search($this->request->getGet('search'), 100) ?? '';
                 $members = \App\Libraries\PklAccess::scope($db->table('users u'), 'u.id')->select('u.id, u.name, u.is_active')->where('u.role', 'student')
                     ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
                     ->orderBy('u.id')->get()->getResultArray();
@@ -65,11 +63,7 @@ class AttendanceApiController extends BaseApiController
                     'search' => $search, 'advancedCount' => $advancedCount, 'attendance_date' => $filters['date_from'], 'date_from' => $filters['date_from'], 'date_to' => $filters['date_to'],
                     'server_date' => $now->format('Y-m-d'), 'server_now' => $now->format('Y-m-d H:i:s'), 'page' => $page, 'total' => $total, 'per_page' => 20];
             }
-            $month = AttendanceRules::text($this->request->getGet('month') ?? $now->format('Y-m'));
-            if (! preg_match('/^\d{4}-\d{2}$/D', $month)) {
-                throw new InvalidArgumentException('Bulan tidak valid.');
-            }
-            AttendanceRules::date($month . '-01');
+            $month = QueryFilters::month($this->request->getGet('month'), $now->format('Y-m'), true);
             $userId = (int) session()->get('user_id');
             $builder = $db->table('attendances')->where('user_id', $userId)->where('attendance_date >=', $month . '-01')->where('attendance_date <=', $month . '-31');
             $total = (clone $builder)->countAllResults();

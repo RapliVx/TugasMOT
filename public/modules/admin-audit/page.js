@@ -1,7 +1,13 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
-import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
+import {
+  bindFilterChips,
+  createFilterStore,
+  renderFilterPills,
+  setupAdvancedFilterDialog,
+  syncFilterChips,
+} from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { renderEmptyState } from '../../assets/js/shared/task-list.js';
 
@@ -25,7 +31,11 @@ export async function renderAdminAuditPage(panel, url) {
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
-    panel.replaceChildren(await renderTemplate('modules/admin-audit/page.html'));
+    const [pageFrag, filterFrag] = await Promise.all([
+      renderTemplate('modules/admin-audit/page.html'),
+      renderTemplate('components/filter-dialog.html'),
+    ]);
+    panel.replaceChildren(pageFrag, filterFrag);
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
@@ -43,50 +53,45 @@ export async function renderAdminAuditPage(panel, url) {
     const pageLabel = panel.querySelector('[data-audit-page-label]');
     const prevBtn = panel.querySelector('[data-audit-prev]');
     const nextBtn = panel.querySelector('[data-audit-next]');
-    const filterDialog = panel.querySelector('[data-audit-filter-dialog]');
-    const filterForm = panel.querySelector('[data-audit-filter-form]');
-    const resetBtn = panel.querySelector('[data-audit-filter-reset]');
 
-    filterDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => filterDialog.close?.()));
-    filterDialog.addEventListener('cancel', () => filterDialog.close?.());
-    initExternalSubmitButtons(filterDialog);
+    const auditStore = createFilterStore({
+      basePath,
+      schema: {
+        type: { default: 'all' },
+        date_from: { default: '' },
+        date_to: { default: '' },
+      },
+    });
 
     let filters = { type: 'all', date_from: '', date_to: '' };
     let state = { page: 1, totalPages: 1, generation: 0 };
 
+    const openFilterDialog = setupAdvancedFilterDialog(panel, {
+      fields: { member: false, dateRange: true, month: false },
+      headline: 'Filter Lanjutan Audit',
+      onApply: async (adv) => {
+        await load({ date_from: adv.date_from || '', date_to: adv.date_to || '' }, 1, { push: true });
+      },
+      onReset: async () => {
+        await load({ date_from: '', date_to: '' }, 1, { push: true });
+      },
+    });
+
     const syncChips = () => {
-      const val = filters.type || 'all';
-      chipsEl.value = val;
-      chipsEl.setAttribute('value', val);
-      chipsEl.querySelectorAll('m-chip').forEach((chip) => {
-        const selected = chip.getAttribute('value') === val;
-        if ('selected' in chip) chip.selected = selected;
-        chip.toggleAttribute('selected', selected);
-      });
+      syncFilterChips(chipsEl, filters.type || 'all');
     };
 
     const syncPills = () => {
-      pillsWrap.replaceChildren();
       const hasAdvanced = Boolean(filters.date_from || filters.date_to);
-      const label = filters.date_from || filters.date_to
-        ? `Tanggal: ${filters.date_from || 'Awal'} s/d ${filters.date_to || 'Akhir'}`
-        : '';
-      if (hasAdvanced) {
-        const pill = document.createElement('span');
-        pill.className = 'active-filter-pill';
-        pill.textContent = label;
-        const reset = document.createElement('a');
-        reset.className = 'btn-link btn-link--text';
-        reset.href = buildAuditUrl(basePath, { type: filters.type });
-        reset.setAttribute('data-reset-advanced', '');
-        reset.textContent = 'Reset Lanjutan';
-        reset.addEventListener('click', (event) => {
-          event.preventDefault();
-          load({ ...filters, date_from: '', date_to: '' }, 1, { push: true });
-        });
-        pillsWrap.append(pill, reset);
-      }
-      pillsWrap.hidden = !hasAdvanced;
+      const pills = hasAdvanced
+        ? [`Tanggal: ${filters.date_from || 'Awal'} s/d ${filters.date_to || 'Akhir'}`]
+        : [];
+      renderFilterPills(pillsWrap, pills, {
+        resetHref: auditStore.buildUrl({ type: filters.type }),
+        resetLabel: 'Reset Lanjutan',
+        resetAttr: 'data-reset-advanced',
+        onReset: () => load({ ...filters, date_from: '', date_to: '' }, 1, { push: true }),
+      });
     };
 
     const renderList = async (entries) => {
@@ -191,29 +196,11 @@ export async function renderAdminAuditPage(panel, url) {
       nextBtn.disabled = state.page >= state.totalPages;
     };
 
-    const openFilterDialog = () => {
-      filterForm.elements.date_from.value = filters.date_from || '';
-      filterForm.elements.date_to.value = filters.date_to || '';
-      filterDialog.show();
-    };
-
-    chipsEl.addEventListener('change', (event) => {
-      const raw = event.detail?.value ?? chipsEl.value;
-      const val = Array.isArray(raw) ? raw[0] : raw;
+    bindFilterChips(chipsEl, (val) => {
       load({ type: val || 'all' }, 1, { push: true });
     });
-    openFilterBtn.addEventListener('click', openFilterDialog);
-    filterForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      filterDialog.close?.();
-      load({
-        date_from: filterForm.elements.date_from.value.trim(),
-        date_to: filterForm.elements.date_to.value.trim(),
-      }, 1, { push: true });
-    });
-    resetBtn.addEventListener('click', () => {
-      filterDialog.close?.();
-      load({ date_from: '', date_to: '' }, 1, { push: true });
+    openFilterBtn.addEventListener('click', () => {
+      openFilterDialog?.(filters);
     });
     prevBtn.addEventListener('click', () => { if (state.page > 1) load({}, state.page - 1, { push: true }); });
     nextBtn.addEventListener('click', () => { if (state.page < state.totalPages) load({}, state.page + 1, { push: true }); });

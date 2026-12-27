@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\QueryFilters;
 use App\Libraries\UserRules;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -12,11 +13,9 @@ class AdminUserApiController extends BaseApiController
 {
     public function index(): ResponseInterface
     {
-        $search = trim((string) $this->request->getGet('search'));
-        $roleRaw = trim((string) $this->request->getGet('role'));
-        $role = in_array($roleRaw, UserRules::ROLES, true) ? $roleRaw : null;
-        $activeRaw = trim((string) $this->request->getGet('active'));
-        $active = $activeRaw === '1' ? 1 : ($activeRaw === '0' ? 0 : null);
+        $search = QueryFilters::search($this->request->getGet('search')) ?? '';
+        $role = QueryFilters::enum($this->request->getGet('role'), UserRules::ROLES);
+        $active = QueryFilters::flag($this->request->getGet('active'));
 
         $rows = (new UserModel())->listForAdmin($search, $role, $active);
         $users = array_map(fn (array $row): array => $this->serializeUser($row), $rows);

@@ -4,6 +4,7 @@ import { setFlash } from '../../assets/js/core/state.js';
 import { flushFlashMessages, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { setupAttendanceEditor } from '../../assets/js/shared/attendance-dialog.js';
+import { bindDebouncedSearch, bindFilterChips, createFilterStore, syncFilterChips } from '../../assets/js/shared/filters.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { renderEmptyState } from '../../assets/js/shared/task-list.js';
 import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, canSignAttendance, pageControls } from '../../assets/js/shared/attendance.js';
@@ -129,36 +130,30 @@ async function mount(panel) {
     edit(entry, status);
   };
   add.addEventListener('click', () => { if (!state.sending) edit(); });
-  const filterParams = (filters) => {
-    const params = new URLSearchParams();
-    if (filters.status && filters.status !== 'all') params.set('status', filters.status);
-    if (filters.user_id) params.set('user_id', String(filters.user_id));
-    if (filters.type && filters.type !== 'all') params.set('type', filters.type);
-    if (filters.date_from) params.set('date_from', filters.date_from);
-    if (filters.date_to) params.set('date_to', filters.date_to);
-    if (filters.search) params.set('search', filters.search);
-    return params;
-  };
-  let searchTimer = null;
-  const applySearch = (value, push = false) => {
+  const attendanceStore = createFilterStore({
+    basePath: '/admin/attendance',
+    schema: {
+      status: { default: '' },
+      user_id: { default: '' },
+      type: { default: '' },
+      date_from: { default: '' },
+      date_to: { default: '' },
+      search: { default: '' },
+    },
+  });
+  const filterParams = (filters) => attendanceStore.toParams(filters);
+  const currentPath = () => window.location.pathname + window.location.search;
+  const searchControl = bindDebouncedSearch(searchInput, (value) => {
     if (!state.data) return;
-    const next = { ...(state.data.filters || {}), search: value.trim() };
-    const qs = filterParams(next).toString();
-    const target = `/admin/attendance${qs ? `?${qs}` : ''}`;
+    const next = { ...(state.data.filters || {}), search: value };
+    const target = attendanceStore.buildUrl(next);
     if (target === currentPath()) return;
-    if (push) window.history.pushState({}, '', target);
-    else window.history.replaceState({}, '', target);
+    window.history.replaceState({}, '', target);
     state.url = new URL(target, window.location.origin);
     state.load();
-  };
-  searchInput.addEventListener('input', () => {
-    window.clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(() => applySearch(searchInput.value), 300);
   });
-  const currentPath = () => window.location.pathname + window.location.search;
   const applyFilters = (next, push = true) => {
-    const qs = filterParams(next).toString();
-    const target = `/admin/attendance${qs ? `?${qs}` : ''}`;
+    const target = attendanceStore.buildUrl(next);
     if (target === currentPath()) {
       state.url = new URL(target, window.location.origin);
       state.load();
@@ -175,16 +170,14 @@ async function mount(panel) {
       ...(state.data.filters || {}),
       date_from: dateFrom.value.trim(),
       date_to: dateTo.value.trim(),
-      search: state.data?.search || '',
+      search: searchInput.value.trim(),
     });
   };
   dateFrom.addEventListener('change', applyDateFilters);
   dateTo.addEventListener('change', applyDateFilters);
-  chipsEl.addEventListener('change', (event) => {
+  bindFilterChips(chipsEl, (status) => {
     if (!state.data) return;
-    const raw = event.detail?.value ?? chipsEl.value;
-    const status = Array.isArray(raw) ? raw[0] : raw;
-    applyFilters({ ...(state.data.filters || {}), status: status || 'all', search: state.data?.search || '' });
+    applyFilters({ ...(state.data.filters || {}), status: status || 'all', search: searchInput.value.trim() });
   });
   state.load = async () => {
     const request = ++state.generation;
@@ -197,16 +190,14 @@ async function mount(panel) {
       const applied = data.filters || {};
       if (document.activeElement !== dateFrom) dateFrom.value = applied.date_from || '';
       if (document.activeElement !== dateTo) dateTo.value = applied.date_to || '';
+      if (data.server_date) {
+        dateFrom.max = data.server_date;
+        dateTo.max = data.server_date;
+      }
+      searchControl.setValue(data.search || '');
       const exportQs = filterParams(applied).toString();
       exportLink.setAttribute('href', `/admin/attendance/export${exportQs ? `?${exportQs}` : ''}`);
-      const statusValue = applied.status || 'all';
-      chipsEl.value = statusValue;
-      chipsEl.setAttribute('value', statusValue);
-      chipsEl.querySelectorAll('m-chip').forEach((chip) => {
-        const selected = chip.getAttribute('value') === statusValue;
-        if ('selected' in chip) chip.selected = selected;
-        chip.toggleAttribute('selected', selected);
-      });
+      syncFilterChips(chipsEl, applied.status || 'all');
       const list = panel.querySelector('[data-attendance-list]');
       const canManage = isSupervisor();
       add.hidden = !canManage;

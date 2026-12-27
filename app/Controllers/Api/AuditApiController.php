@@ -4,6 +4,7 @@ namespace App\Controllers\Api;
 
 use App\Libraries\AttendanceRules;
 use App\Libraries\PklAccess;
+use App\Libraries\QueryFilters;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 use InvalidArgumentException;
@@ -15,30 +16,18 @@ class AuditApiController extends BaseApiController
      */
     public function index(): ResponseInterface
     {
-        $type = trim((string) $this->request->getGet('type'));
-        if (! in_array($type, ['', 'all', 'task', 'attendance'], true)) {
-            return $this->jsonError('Filter jenis audit tidak valid.', 422);
-        }
-        $type = $type === '' ? 'all' : $type;
-
-        $dateFromRaw = trim((string) $this->request->getGet('date_from'));
-        $dateToRaw   = trim((string) $this->request->getGet('date_to'));
         try {
-            $dateFrom = $dateFromRaw !== '' ? AttendanceRules::date($dateFromRaw) : null;
-            $dateTo   = $dateToRaw !== '' ? AttendanceRules::date($dateToRaw) : null;
+            $type = QueryFilters::enum($this->request->getGet('type'), ['all', 'task', 'attendance'], 'all', true, 'Filter jenis audit tidak valid.');
+            $range = QueryFilters::dateRange($this->request->getGet('date_from'), $this->request->getGet('date_to'), [
+                'strict' => true,
+                'swapOnReverse' => true,
+            ]);
+            $dateFrom = $range['date_from'];
+            $dateTo = $range['date_to'];
+            $page = QueryFilters::page($this->request->getGet('page'), true);
         } catch (InvalidArgumentException $exception) {
             return $this->jsonError($exception->getMessage(), 422);
         }
-
-        if ($dateFrom !== null && $dateTo !== null && $dateFrom > $dateTo) {
-            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
-        }
-
-        $pageRaw = trim((string) $this->request->getGet('page'));
-        if ($pageRaw !== '' && preg_match('/^[1-9]\d{0,8}$/D', $pageRaw) !== 1) {
-            return $this->jsonError('Halaman tidak valid.', 422);
-        }
-        $page    = $pageRaw === '' ? 1 : (int) $pageRaw;
         $perPage = 20;
         $offset  = ($page - 1) * $perPage;
 

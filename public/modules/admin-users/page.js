@@ -1,6 +1,7 @@
 import { apiRequest } from '../../assets/js/core/api.js';
 import { ref, renderTemplate, setMultilineText } from '../../assets/js/core/templates.js';
 import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
+import { bindDebouncedSearch, createFilterStore, populateSelectOptions } from '../../assets/js/shared/filters.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { renderEmptyState } from '../../assets/js/shared/task-list.js';
@@ -55,7 +56,14 @@ export async function renderAdminUsersPage(panel, url) {
     const coordinatorSelect = form.elements.is_coordinator;
 
     let state = { users: [], counts: {}, teachers: [], supervisors: [], editingId: null, deletingId: null, generation: 0, busy: false };
-    let searchTimer = null;
+    const userStore = createFilterStore({
+      basePath: '/admin/users',
+      schema: {
+        search: { default: '' },
+        role: { default: '' },
+        active: { default: '' },
+      },
+    });
 
     const setMessage = (text, variant = 'info') => {
       messageEl.textContent = text || '';
@@ -64,12 +72,11 @@ export async function renderAdminUsersPage(panel, url) {
     };
 
     const syncUrl = () => {
-      const params = new URLSearchParams();
-      if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
-      if (roleSelect.value) params.set('role', roleSelect.value);
-      if (activeSelect.value !== '') params.set('active', activeSelect.value);
-      const qs = params.toString();
-      window.history.replaceState({}, '', `/admin/users${qs ? `?${qs}` : ''}`);
+      userStore.syncUrl({
+        search: searchInput.value.trim(),
+        role: roleSelect.value,
+        active: activeSelect.value,
+      }, { push: false });
     };
 
     const renderSummary = () => {
@@ -218,13 +225,11 @@ export async function renderAdminUsersPage(panel, url) {
     };
     form.elements.role.addEventListener('change', syncRoleFields);
     const fillAssignments = (select, rows, selected) => {
-      const options = [new Option('Belum ditugaskan', '')];
-      rows.forEach(row => options.push(new Option(row.name, String(row.id))));
-      if (selected && !rows.some(row => Number(row.id) === Number(selected))) {
-        options.push(new Option(`Pembimbing #${selected} (nonaktif)`, String(selected)));
-      }
-      select.replaceChildren(...options);
-      select.value = selected ? String(selected) : '';
+      populateSelectOptions(select, rows, {
+        emptyLabel: 'Belum ditugaskan',
+        value: selected ? String(selected) : '',
+        fallbackPrefix: 'Pembimbing',
+      });
     };
     const openEditor = (user = null) => {
       state.editingId = user ? user.id : null;
@@ -324,8 +329,12 @@ export async function renderAdminUsersPage(panel, url) {
     form.addEventListener('submit', submitForm);
     panel.querySelector('[data-user-close]').addEventListener('click', () => dialog.close());
     panel.querySelector('[data-users-add]').addEventListener('click', () => openEditor(null));
+    const searchControl = bindDebouncedSearch(searchInput, () => {
+      syncUrl();
+      load();
+    });
     panel.querySelector('[data-users-reset]').addEventListener('click', () => {
-      searchInput.value = '';
+      searchControl.setValue('', { force: true });
       roleSelect.value = '';
       activeSelect.value = '';
       syncUrl();
@@ -350,21 +359,18 @@ export async function renderAdminUsersPage(panel, url) {
       }
     });
 
-    searchInput.addEventListener('input', () => {
-      window.clearTimeout(searchTimer);
-      searchTimer = window.setTimeout(() => { syncUrl(); load(); }, 300);
-    });
     roleSelect.addEventListener('change', () => { syncUrl(); load(); });
     activeSelect.addEventListener('change', () => { syncUrl(); load(); });
 
     panel._refreshUsers = () => load();
-    panel._applyInitialFilters = () => {
-      searchInput.value = url.searchParams.get('search') || '';
-      roleSelect.value = url.searchParams.get('role') || '';
-      activeSelect.value = url.searchParams.get('active') || '';
+    panel._applyInitialFilters = (targetUrl) => {
+      const values = userStore.readFromUrl(targetUrl);
+      searchControl.setValue(values.search, { force: true });
+      roleSelect.value = values.role;
+      activeSelect.value = values.active;
     };
   }
 
-  panel._applyInitialFilters();
+  panel._applyInitialFilters(url);
   await panel._refreshUsers();
 }

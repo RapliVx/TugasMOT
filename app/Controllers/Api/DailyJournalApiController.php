@@ -4,6 +4,7 @@ namespace App\Controllers\Api;
 
 use App\Libraries\AttendanceRules;
 use App\Libraries\PklAccess;
+use App\Libraries\QueryFilters;
 use App\Models\AttendanceModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
@@ -61,7 +62,10 @@ class DailyJournalApiController extends BaseApiController
 
     private function studentId(mixed $raw): int
     {
-        if ((!is_string($raw) && !is_int($raw)) || !preg_match('/^[1-9]\d{0,8}$/D',(string)$raw)) throw new InvalidArgumentException('Siswa tidak valid.');
-        return (int)$raw;
+        $id = QueryFilters::positiveInt($raw, true, 'Siswa tidak valid.');
+        if ($id === null) {
+            throw new InvalidArgumentException('Siswa tidak valid.');
+        }
+        return $id;
     }
 }

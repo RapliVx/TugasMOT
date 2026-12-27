@@ -4,6 +4,7 @@ namespace App\Controllers\Api;
 
 use App\Libraries\AttendanceRecap;
 use App\Libraries\AttendanceRules;
+use App\Libraries\QueryFilters;
 use App\Models\SettingModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use InvalidArgumentException;
@@ -14,18 +15,8 @@ class AttendanceRecapApiController extends BaseApiController
     {
         try {
             $now = AttendanceRules::now();
-            $month = trim((string) $this->request->getGet('month'));
-            if ($month === '') {
-                $month = $now->format('Y-m');
-            }
-            $userIdRaw = trim((string) $this->request->getGet('user_id'));
-            $userId = null;
-            if ($userIdRaw !== '') {
-                if (preg_match('/^[1-9]\d{0,8}$/D', $userIdRaw) !== 1) {
-                    throw new InvalidArgumentException('Nomor anggota tidak valid.');
-                }
-                $userId = (int) $userIdRaw;
-            }
+            $month = QueryFilters::month($this->request->getGet('month'), $now->format('Y-m'), true);
+            $userId = QueryFilters::positiveInt($this->request->getGet('user_id'), true, 'Nomor anggota tidak valid.');
             $skip = (new SettingModel())->skipOffDaysEnabled();
             $recap = AttendanceRecap::build($month, $skip, $userId, $now);
 

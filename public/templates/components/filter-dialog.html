@@ -1,23 +1,32 @@
-<m-dialog id="filter-dialog" headline="Filter Lanjutan" divider>
-    <form id="filter-form" class="dialog-stack">
-        <m-select variant="outlined" label="Anggota" data-member-select value="">
-            <m-select-option value="">Semua Anggota</m-select-option>
-        </m-select>
+<m-dialog data-filter-dialog headline="Filter Lanjutan" divider>
+    <form class="dialog-stack" data-filter-form>
+        <div data-filter-field="member">
+            <m-select variant="outlined" label="Siswa" data-member-select value="">
+                <m-select-option value="">Semua Siswa</m-select-option>
+            </m-select>
+        </div>
 
-        <div class="date-range-grid">
-            <div class="field-group">
-                <label class="field-label" for="filter_date_from">Dari Tanggal</label>
-                <input id="filter_date_from" name="date_from" type="date" class="native-input" value="">
-            </div>
+        <div class="date-range-grid" data-filter-field="dateRange">
+            <label class="field-group">
+                <span class="field-label">Dari Tanggal</span>
+                <input name="date_from" type="date" class="native-input" value="">
+            </label>
 
-            <div class="field-group">
-                <label class="field-label" for="filter_date_to">Sampai Tanggal</label>
-                <input id="filter_date_to" name="date_to" type="date" class="native-input" value="">
-            </div>
+            <label class="field-group">
+                <span class="field-label">Sampai Tanggal</span>
+                <input name="date_to" type="date" class="native-input" value="">
+            </label>
+        </div>
+
+        <div data-filter-field="month" hidden>
+            <label class="field-group">
+                <span class="field-label">Bulan</span>
+                <input name="month" type="month" class="native-input" value="">
+            </label>
         </div>
     </form>
 
-    <button slot="actions" type="button" class="btn-link btn-link--text" id="filter-reset-btn">Reset</button>
+    <m-button slot="actions" type="button" variant="text" data-filter-reset>Reset</m-button>
     <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
-    <m-button slot="actions" type="button" variant="filled" data-submit-form="filter-form">Terapkan</m-button>
+    <m-button slot="actions" type="button" variant="filled" data-filter-apply>Terapkan</m-button>
 </m-dialog>

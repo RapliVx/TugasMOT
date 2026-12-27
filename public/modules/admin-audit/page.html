@@ -33,22 +33,4 @@
             <m-button type="button" variant="tonal" data-audit-next>Berikutnya</m-button>
         </div>
     </nav>
-
-    <m-dialog data-audit-filter-dialog headline="Filter Lanjutan Audit" divider>
-        <form id="audit-filter-form" class="dialog-stack" data-audit-filter-form>
-            <div class="date-range-grid">
-                <div class="field-group">
-                    <label class="field-label" for="audit_filter_date_from">Dari Tanggal</label>
-                    <input id="audit_filter_date_from" name="date_from" type="date" class="native-input">
-                </div>
-                <div class="field-group">
-                    <label class="field-label" for="audit_filter_date_to">Sampai Tanggal</label>
-                    <input id="audit_filter_date_to" name="date_to" type="date" class="native-input">
-                </div>
-            </div>
-        </form>
-        <m-button slot="actions" type="button" variant="text" data-audit-filter-reset>Reset</m-button>
-        <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
-        <m-button slot="actions" type="button" variant="filled" data-submit-form="audit-filter-form">Terapkan</m-button>
-    </m-dialog>
 </div>

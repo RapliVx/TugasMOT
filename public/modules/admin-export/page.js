@@ -3,6 +3,7 @@ import { apiRequest } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { applyConnectedShapes, observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
+import { populateSelectOptions } from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 const STATUS_OPTIONS = {
@@ -127,10 +128,12 @@ function initPage(panel) {
       serverDate = data.server_date || serverDate;
       const filters = data.filters || readFilters();
       const memberValue = String(filters.user_id || '');
-      input('user_id').replaceChildren(new Option('Semua siswa', ''), ...(data.members || []).map((member) => new Option(`${member.name}${Number(member.is_active ?? 1) === 0 ? ' (nonaktif)' : ''}`, String(member.id))));
-      if (memberValue && ![...input('user_id').options].some((option) => option.value === memberValue)) {
-        input('user_id').add(new Option(`Anggota #${memberValue}`, memberValue));
-      }
+      populateSelectOptions(input('user_id'), data.members || [], {
+        emptyLabel: 'Semua siswa',
+        value: memberValue,
+        getLabel: (member) => `${member.name}${Number(member.is_active ?? 1) === 0 ? ' (nonaktif)' : ''}`,
+        fallbackPrefix: 'Anggota',
+      });
       ['user_id', 'status', 'date_from', 'date_to', ...(report === 'attendance' ? ['type'] : [])].forEach((key) => {
         input(key).value = filters[key] == null || filters[key] === '' ? (key === 'status' || key === 'type' ? 'all' : '') : String(filters[key]);
       });

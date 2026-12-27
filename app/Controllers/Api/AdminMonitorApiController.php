@@ -225,32 +225,7 @@ class AdminMonitorApiController extends BaseApiController
      */
     private function parseFilters(): array
     {
-        $rawStatus = (string) $this->request->getGet('status');
-        $status    = in_array($rawStatus, ['pending', 'approved', 'revision'], true) ? $rawStatus : null;
-
-        $rawUserId = (string) $this->request->getGet('user_id');
-        $userId    = ctype_digit($rawUserId) && (int) $rawUserId > 0 ? (int) $rawUserId : null;
-
-        $rawFrom  = trim((string) $this->request->getGet('date_from'));
-        $dateFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawFrom) === 1 ? $rawFrom : null;
-
-        $rawTo  = trim((string) $this->request->getGet('date_to'));
-        $dateTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawTo) === 1 ? $rawTo : null;
-
-        if ($dateFrom !== null && $dateTo !== null && $dateFrom > $dateTo) {
-            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
-        }
-
-        $rawSearch = trim((string) $this->request->getGet('search'));
-        $search    = $rawSearch !== '' ? mb_substr($rawSearch, 0, 100) : null;
-
-        return [
-            'status'    => $status,
-            'user_id'   => $userId,
-            'date_from' => $dateFrom,
-            'date_to'   => $dateTo,
-            'search'    => $search,
-        ];
+        return \App\Libraries\QueryFilters::taskFilters($this->request->getGet(), false);
     }
 
     private function buildQueryString(array $filters): string

@@ -2,17 +2,22 @@ import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { isStudent, roleLabel } from '../../assets/js/core/access.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
+import { createFilterStore, populateSelectOptions, renderFilterPills } from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { attendanceCard, node, displayDate, todayJakarta } from '../../assets/js/shared/attendance.js';
 import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
 import { setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
 
+const journalStore = createFilterStore({
+  basePath: '/journal',
+  schema: {
+    date: { default: '' },
+    user_id: { default: '' },
+  },
+});
+
 function buildJournalUrl(filters) {
-  const params = new URLSearchParams();
-  if (filters.date) params.set('date', filters.date);
-  if (filters.user_id) params.set('user_id', String(filters.user_id));
-  const qs = params.toString();
-  return `/journal${qs ? `?${qs}` : ''}`;
+  return journalStore.buildUrl(filters);
 }
 
 function shiftIsoDate(isoDate, deltaDays) {
@@ -101,38 +106,19 @@ export async function renderJournalPage(panel, url) {
     };
 
     const renderStudentOptions = (students) => {
-      studentSelect.querySelectorAll('m-select-option:not([value=""])').forEach((option) => option.remove());
-      students.forEach((student) => {
-        const option = document.createElement('m-select-option');
-        option.setAttribute('value', String(student.id));
-        option.textContent = student.name;
-        studentSelect.appendChild(option);
+      populateSelectOptions(studentSelect, students, {
+        emptyLabel: 'Pilih siswa',
+        value: currentFilters.user_id ? String(currentFilters.user_id) : '',
+        fallbackPrefix: 'Siswa',
       });
-      const current = currentFilters.user_id ? String(currentFilters.user_id) : '';
-      if (current && !students.some((student) => String(student.id) === current)) {
-        const option = document.createElement('m-select-option');
-        option.setAttribute('value', current);
-        option.textContent = `Siswa #${current}`;
-        studentSelect.appendChild(option);
-      }
-      studentSelect.value = current;
     };
 
     const syncPills = (data) => {
       const student = data.student;
-      pillsWrap.replaceChildren();
-      if (!student) {
-        pillsWrap.hidden = true;
-        return;
-      }
-      const studentPill = document.createElement('span');
-      studentPill.className = 'active-filter-pill';
-      studentPill.textContent = `Siswa: ${student.name}`;
-      const datePill = document.createElement('span');
-      datePill.className = 'active-filter-pill';
-      datePill.textContent = `Tanggal: ${displayDate(data.date)}`;
-      pillsWrap.append(studentPill, datePill);
-      pillsWrap.hidden = false;
+      renderFilterPills(
+        pillsWrap,
+        student ? [`Siswa: ${student.name}`, `Tanggal: ${displayDate(data.date)}`] : []
+      );
     };
 
     const applyData = (data) => {

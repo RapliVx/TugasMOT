@@ -3,7 +3,15 @@ import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
 import { todayJakarta } from '../../assets/js/shared/attendance.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
-import { setupDeleteDialog, setupFilterDialog, setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
+import { setupDeleteDialog, setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
+import {
+  bindDebouncedSearch,
+  bindFilterChips,
+  createFilterStore,
+  renderFilterPills,
+  setupAdvancedFilterDialog,
+  syncFilterChips,
+} from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { renderTaskList } from '../../assets/js/shared/task-list.js';
 
@@ -11,15 +19,19 @@ function todayLocalYmd() {
   return todayJakarta();
 }
 
+const monitorStore = createFilterStore({
+  basePath: '/admin/monitor',
+  schema: {
+    status: { default: '' },
+    user_id: { default: '' },
+    date_from: { default: '' },
+    date_to: { default: '' },
+    search: { default: '' },
+  },
+});
+
 function buildMonitorUrl(filters) {
-  const params = new URLSearchParams();
-  if (filters.status) params.set('status', filters.status);
-  if (filters.user_id) params.set('user_id', String(filters.user_id));
-  if (filters.date_from) params.set('date_from', filters.date_from);
-  if (filters.date_to) params.set('date_to', filters.date_to);
-  if (filters.search) params.set('search', filters.search);
-  const qs = params.toString();
-  return `/admin/monitor${qs ? `?${qs}` : ''}`;
+  return monitorStore.buildUrl(filters);
 }
 
 export async function renderAdminMonitorPage(panel, url) {
@@ -114,7 +126,19 @@ export async function renderAdminMonitorPage(panel, url) {
 
     let currentFilters = { status: null, user_id: null, date_from: null, date_to: null, search: null };
     let latestMembers = [];
-    let openFilterDialog = null;
+    const searchControl = bindDebouncedSearch(searchInput, (val) => {
+      loadData({ ...currentFilters, search: val || null }, { push: false });
+    });
+    const openFilterDialog = setupAdvancedFilterDialog(panel, {
+      fields: { member: true, dateRange: true, month: false },
+      onApply: async (adv) => {
+        await loadData({ ...currentFilters, ...adv }, { push: true });
+      },
+      onReset: async () => {
+        searchControl.setValue('', { force: true });
+        await loadData({ status: currentFilters.status, user_id: null, date_from: null, date_to: null, search: null }, { push: true });
+      },
+    });
 
     const applyData = async (data) => {
       const kpi = data.kpi || { pending: 0, today: 0, approved: 0, revision: 0 };
@@ -129,6 +153,7 @@ export async function renderAdminMonitorPage(panel, url) {
       if (normalizedUrl !== window.location.pathname + window.location.search) {
         window.history.replaceState({}, '', normalizedUrl);
       }
+      searchControl.setValue(currentFilters.search || '');
 
       const todayStr = todayLocalYmd();
       const kpiConfig = [
@@ -151,63 +176,31 @@ export async function renderAdminMonitorPage(panel, url) {
       observeConnectedShapes(kpiGridEl);
 
       const statusVal = currentFilters.status || 'all';
-      chipsEl.value = statusVal;
-      chipsEl.setAttribute('value', statusVal);
+      syncFilterChips(chipsEl, statusVal);
       chipsEl.querySelectorAll('m-chip').forEach((chip) => {
         const val = chip.getAttribute('value');
         const chipStatus = val === 'all' ? null : val;
         chip.setAttribute('data-href', buildMonitorUrl({ ...currentFilters, status: chipStatus }));
-        const selected = val === statusVal;
-        if ('selected' in chip) chip.selected = selected;
-        chip.toggleAttribute('selected', selected);
       });
 
       const advCount = Number(data.advancedCount || 0);
       filterBtn.textContent = advCount > 0 ? `Filter Lanjutan (${advCount})` : 'Filter Lanjutan';
 
-      if (!openFilterDialog) {
-        openFilterDialog = setupFilterDialog(panel, {
-          members: data.members || [],
-          filters: currentFilters,
-          onApply: async (adv) => {
-            await loadData({ ...currentFilters, ...adv }, { push: true });
-          },
-          onReset: async () => {
-            await loadData({ status: currentFilters.status, user_id: null, date_from: null, date_to: null }, { push: true });
-          },
-        });
+      const pills = [];
+      if (data.selectedMemberName) pills.push(`Siswa: ${data.selectedMemberName}`);
+      if (currentFilters.date_from || currentFilters.date_to) {
+        pills.push(`Tanggal: ${currentFilters.date_from || 'Awal'} s/d ${currentFilters.date_to || 'Akhir'}`);
       }
-
-      pillsWrap.replaceChildren();
-      if (advCount > 0) {
-        pillsWrap.hidden = false;
-        if (data.selectedMemberName) {
-          const pill = document.createElement('span');
-          pill.className = 'active-filter-pill';
-          pill.textContent = `Siswa: ${data.selectedMemberName}`;
-          pillsWrap.appendChild(pill);
-        }
-        if (currentFilters.date_from || currentFilters.date_to) {
-          const pill = document.createElement('span');
-          pill.className = 'active-filter-pill';
-          pill.textContent = `Tanggal: ${currentFilters.date_from || 'Awal'} s/d ${currentFilters.date_to || 'Akhir'}`;
-          pillsWrap.appendChild(pill);
-        }
-        if (currentFilters.search) {
-          const pill = document.createElement('span');
-          pill.className = 'active-filter-pill';
-          pill.textContent = `Cari: ${currentFilters.search}`;
-          pillsWrap.appendChild(pill);
-        }
-        const resetLink = document.createElement('a');
-        resetLink.className = 'btn-link btn-link--text';
-        resetLink.setAttribute('href', buildMonitorUrl({ status: currentFilters.status, user_id: null, date_from: null, date_to: null, search: null }));
-        resetLink.setAttribute('data-reset-advanced', '');
-        resetLink.textContent = 'Reset Lanjutan';
-        pillsWrap.appendChild(resetLink);
-      } else {
-        pillsWrap.hidden = true;
-      }
+      if (currentFilters.search) pills.push(`Cari: ${currentFilters.search}`);
+      renderFilterPills(pillsWrap, pills, {
+        resetHref: buildMonitorUrl({ status: currentFilters.status, user_id: null, date_from: null, date_to: null, search: null }),
+        resetLabel: 'Reset Lanjutan',
+        resetAttr: 'data-reset-advanced',
+        onReset: () => {
+          searchControl.setValue('', { force: true });
+          loadData({ status: currentFilters.status, user_id: null, date_from: null, date_to: null, search: null }, { push: true });
+        },
+      });
 
       const hasAnyFilter = Boolean(currentFilters.status || currentFilters.user_id || currentFilters.date_from || currentFilters.date_to || currentFilters.search);
       const emptyConfig = hasAnyFilter
@@ -287,22 +280,12 @@ export async function renderAdminMonitorPage(panel, url) {
     const openDeleteDialog = setupDeleteDialog(panel, () => loadData(currentFilters, { forceRefresh: true }));
 
     filterBtn.addEventListener('click', () => {
-      openFilterDialog?.(currentFilters, latestMembers);
+      openFilterDialog?.(currentFilters, { members: latestMembers });
     });
 
-    chipsEl.addEventListener('change', (event) => {
-      const raw = event.detail?.value ?? chipsEl.value;
-      const val = Array.isArray(raw) ? raw[0] : raw;
+    bindFilterChips(chipsEl, (val) => {
       const nextStatus = val && val !== 'all' ? val : null;
       loadData({ ...currentFilters, status: nextStatus, search: searchInput.value.trim() || null }, { push: true });
-    });
-
-    let searchTimer = null;
-    searchInput.addEventListener('input', () => {
-      window.clearTimeout(searchTimer);
-      searchTimer = window.setTimeout(() => {
-        loadData({ ...currentFilters, search: searchInput.value.trim() || null }, { push: false });
-      }, 300);
     });
 
     panel.addEventListener('click', (event) => {
@@ -331,7 +314,8 @@ export async function renderAdminMonitorPage(panel, url) {
       const resetAll = event.target.closest('[data-tasks-content] .empty-state a[href="/admin/monitor"]');
       if (resetAll) {
         event.preventDefault();
-        loadData({ status: null, user_id: null, date_from: null, date_to: null }, { push: true });
+        searchControl.setValue('', { force: true });
+        loadData({ status: null, user_id: null, date_from: null, date_to: null, search: null }, { push: true });
         return;
       }
 

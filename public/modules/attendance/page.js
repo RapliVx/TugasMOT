@@ -1,6 +1,7 @@
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
+import { createFilterStore, renderFilterPills, setupAdvancedFilterDialog } from '../../assets/js/shared/filters.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, displayDate, node, pageControls } from '../../assets/js/shared/attendance.js';
 
@@ -37,6 +38,10 @@ async function mount(panel) {
   const activeWrap = panel.querySelector('[data-attendance-active-filters]');
   const message = panel.querySelector('[data-attendance-message]');
   const monthInput = filters.elements.month;
+  const attendanceStore = createFilterStore({
+    basePath: '/attendance',
+    schema: { month: { default: '' } },
+  });
   const history = bindHistory(panel, false);
   const state = { url: new URL(window.location.href), generation: 0, date: '', sending: false, month: '' };
   const setMessage = (text, error = false) => {
@@ -45,9 +50,7 @@ async function mount(panel) {
     message.className = `alert-banner alert-banner--${error ? 'error' : 'info'}`;
   };
   const renderPills = (month) => {
-    activeWrap.replaceChildren();
-    activeWrap.hidden = !month;
-    if (month) activeWrap.append(node('span', `Bulan: ${monthLabel(month)}`, 'active-filter-pill'));
+    renderFilterPills(activeWrap, month ? [`Bulan: ${monthLabel(month)}`] : []);
   };
   const apply = (data, target) => {
     if (panel.hidden || !panel.isConnected) return;
@@ -77,20 +80,19 @@ async function mount(panel) {
     form.querySelector('[data-reason-wrap]').hidden = !leave;
     form.elements.reason.required = leave;
   });
-  filterOpen.addEventListener('click', () => {
-    monthInput.value = state.month || monthInput.value;
-    filterDialog.show();
+  const openMonthFilter = setupAdvancedFilterDialog(panel, {
+    dialogSelector: '[data-attendance-filter-dialog]',
+    formSelector: '[data-attendance-filters]',
+    fields: { member: false, dateRange: false, month: true },
+    onApply: ({ month }) => {
+      const target = attendanceStore.buildUrl({ month: month || '' });
+      window.history.pushState({}, '', target);
+      state.url = new URL(target, window.location.origin);
+      state.load();
+    },
   });
-  filterDialog.querySelectorAll('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => filterDialog.close()));
-  filterDialog.addEventListener('cancel', () => filterDialog.close());
-  filters.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!filters.reportValidity()) return;
-    filterDialog.close();
-    const target = monthInput.value ? `/attendance?month=${encodeURIComponent(monthInput.value)}` : '/attendance';
-    window.history.pushState({}, '', target);
-    state.url = new URL(target, window.location.origin);
-    state.load();
+  filterOpen.addEventListener('click', () => {
+    openMonthFilter?.({ month: state.month || monthInput.value });
   });
   state.load = async () => {
     const request = ++state.generation;

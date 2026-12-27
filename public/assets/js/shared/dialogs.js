@@ -1,5 +1,6 @@
 import { apiRequest } from '../core/api.js';
 import { setFlash } from '../core/state.js';
+import { setupAdvancedFilterDialog } from './filters.js';
 import { flushFlashMessages } from './shell.js';
 
 function bindDialogCloser(dialog) {
@@ -15,7 +16,7 @@ export function initExternalSubmitButtons(root = document) {
   root.querySelectorAll('[data-submit-form]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const formId = btn.getAttribute('data-submit-form');
-      const form = formId ? document.getElementById(formId) : null;
+      const form = formId ? (root.querySelector(`#${CSS.escape(formId)}`) || document.getElementById(formId)) : null;
       if (!form) return;
       if (typeof form.requestSubmit === 'function') {
         form.requestSubmit();
@@ -73,56 +74,14 @@ export function setupDeleteDialog(dialogEl, onDeleted) {
 }
 
 export function setupFilterDialog(dialogEl, { members, filters, onApply, onReset }) {
-  const dialog = dialogEl.querySelector('#filter-dialog');
-  const form = dialogEl.querySelector('#filter-form');
-  const memberSelect = dialogEl.querySelector('m-select[data-member-select]');
-  const dateFromInput = dialogEl.querySelector('#filter_date_from');
-  const dateToInput = dialogEl.querySelector('#filter_date_to');
-  const resetBtn = dialogEl.querySelector('#filter-reset-btn');
-  if (!dialog || !form || !memberSelect) return;
-
-  bindDialogCloser(dialog);
-  initExternalSubmitButtons(dialog);
-
-  const renderMemberOptions = (nextMembers = []) => {
-    memberSelect.querySelectorAll('m-select-option:not([value=""])').forEach((opt) => opt.remove());
-    nextMembers.forEach((member) => {
-      const opt = document.createElement('m-select-option');
-      opt.setAttribute('value', String(member.id));
-      opt.textContent = member.name;
-      memberSelect.appendChild(opt);
-    });
-  };
-  renderMemberOptions(members);
-
-  const syncInputs = (nextFilters) => {
-    memberSelect.value = nextFilters.user_id ? String(nextFilters.user_id) : '';
-    dateFromInput.value = nextFilters.date_from || '';
-    dateToInput.value = nextFilters.date_to || '';
-  };
-  syncInputs(filters);
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    dialog.close?.();
-    await onApply({
-      user_id: String(memberSelect.value || '').trim() || null,
-      date_from: dateFromInput.value.trim() || null,
-      date_to: dateToInput.value.trim() || null,
-    });
+  const open = setupAdvancedFilterDialog(dialogEl, {
+    fields: { member: true, dateRange: true, month: false },
+    onApply,
+    onReset,
   });
-
-  resetBtn?.addEventListener('click', async () => {
-    dialog.close?.();
-    await onReset();
-  });
-
-  return (nextFilters, nextMembers = null) => {
-    if (Array.isArray(nextMembers)) {
-      renderMemberOptions(nextMembers);
-    }
-    syncInputs(nextFilters);
-    dialog.show();
+  if (!open) return null;
+  return (nextFilters = filters, nextMembers = members) => {
+    open(nextFilters, { members: Array.isArray(nextMembers) ? nextMembers : members });
   };
 }
 

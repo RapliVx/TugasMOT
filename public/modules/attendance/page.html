@@ -53,13 +53,13 @@
     </section>
     <m-dialog data-attendance-filter-dialog headline="Filter Lanjutan Absensi" divider>
         <form id="attendance-month-filter" data-attendance-filters class="dialog-stack">
-            <label class="field-group">
+            <label class="field-group" data-filter-field="month">
                 <span class="field-label">Bulan</span>
                 <input class="native-input" type="month" name="month" required>
             </label>
         </form>
         <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
-        <m-button slot="actions" type="button" variant="filled" data-submit-form="attendance-month-filter">Terapkan</m-button>
+        <m-button slot="actions" type="button" variant="filled" data-filter-apply data-submit-form="attendance-month-filter">Terapkan</m-button>
     </m-dialog>
     <nav class="attendance-pagination" aria-label="Halaman absensi">
         <span class="field-hint" data-page-label></span>

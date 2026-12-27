@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\QueryFilters;
 use App\Models\TaskLogModel;
 use App\Models\TaskModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -22,13 +23,11 @@ class TaskApiController extends BaseApiController
     public function index(): ResponseInterface
     {
         $userId      = (int) session()->get('user_id');
-        $status      = (string) $this->request->getGet('status');
-        $validStatus = in_array($status, ['pending', 'approved', 'revision'], true) ? $status : null;
-
-        $search = trim((string) $this->request->getGet('search'));
-        $taskModel = new TaskModel();
-        $summary   = $taskModel->getStatusSummaryForUser($userId);
-        $rows      = $taskModel->getForUser($userId, $validStatus, $search !== '' ? $search : null);
+        $validStatus = QueryFilters::enum($this->request->getGet('status'), ['pending', 'approved', 'revision']);
+        $search      = QueryFilters::search($this->request->getGet('search'));
+        $taskModel   = new TaskModel();
+        $summary     = $taskModel->getStatusSummaryForUser($userId);
+        $rows        = $taskModel->getForUser($userId, $validStatus, $search);
 
         $tasks = array_map(fn (array $row): array => $this->serializeTask($row, 'user'), $rows);
 
@@ -36,7 +35,7 @@ class TaskApiController extends BaseApiController
             'activeStatus' => $validStatus ?? 'all',
             'summary'      => $summary,
             'tasks'        => $tasks,
-            'search'       => $search,
+            'search'       => $search ?? '',
         ]);
     }
 

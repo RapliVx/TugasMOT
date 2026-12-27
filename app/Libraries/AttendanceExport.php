@@ -49,16 +49,11 @@ final class AttendanceExport
         if (! $fullRange && (new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->days >= 366) {
             throw new InvalidArgumentException('Rentang ekspor maksimal 366 hari.');
         }
-        $status = $text('status', 'all') ?: 'all';
-        $type = $text('type', 'all') ?: 'all';
-        $user = $text('user_id');
         $allowedStatuses = $allowMissing ? ['all', 'missing', 'pending', 'approved', 'rejected'] : ['all', 'pending', 'approved', 'rejected'];
-        if (! in_array($status, $allowedStatuses, true)
-            || ! in_array($type, ['all', 'present', 'leave'], true)
-            || ($user !== '' && ! preg_match('/^[1-9]\d{0,8}$/D', $user))) {
-            throw new InvalidArgumentException('Filter ekspor absensi tidak valid.');
-        }
-        return ['date_from' => $from, 'date_to' => $to, 'user_id' => $user === '' ? null : (int) $user, 'status' => $status, 'type' => $type];
+        $status = QueryFilters::enum($query['status'] ?? 'all', $allowedStatuses, 'all', true, 'Filter ekspor absensi tidak valid.');
+        $type = QueryFilters::enum($query['type'] ?? 'all', ['all', 'present', 'leave'], 'all', true, 'Filter ekspor absensi tidak valid.');
+        $userId = QueryFilters::positiveInt($query['user_id'] ?? '', true, 'Filter ekspor absensi tidak valid.');
+        return ['date_from' => $from, 'date_to' => $to, 'user_id' => $userId, 'status' => $status, 'type' => $type];
     }
 
     /**

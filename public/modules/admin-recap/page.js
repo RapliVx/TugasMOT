@@ -1,6 +1,7 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { todayMonthJakarta } from '../../assets/js/shared/attendance.js';
+import { createFilterStore, populateSelectOptions } from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 const CODES = {
@@ -37,33 +38,27 @@ export async function renderAdminRecapPage(panel, url) {
     const monthInput = panel.querySelector('[data-recap-month]');
     const memberSelect = panel.querySelector('[data-recap-member-select]');
 
+    const recapStore = createFilterStore({
+      basePath: '/admin/recap',
+      schema: {
+        month: { default: '' },
+        user_id: { default: '' },
+      },
+    });
     let generation = 0;
     let filters = { month: todayMonth(), user_id: '' };
     let latestMembers = [];
 
     const renderMemberOptions = (members = []) => {
-      const current = filters.user_id || '';
-      memberSelect.querySelectorAll('m-select-option:not([value=""])').forEach((option) => option.remove());
-      members.forEach((member) => {
-        const option = document.createElement('m-select-option');
-        option.setAttribute('value', String(member.id));
-        option.textContent = `${member.name}${member.is_active ? '' : ' (nonaktif)'}`;
-        memberSelect.appendChild(option);
+      populateSelectOptions(memberSelect, members, {
+        emptyLabel: 'Semua siswa',
+        value: filters.user_id || '',
+        getLabel: (member) => `${member.name}${member.is_active ? '' : ' (nonaktif)'}`,
+        fallbackPrefix: 'Anggota',
       });
-      if (current && !members.some((member) => String(member.id) === current)) {
-        const option = document.createElement('m-select-option');
-        option.setAttribute('value', current);
-        option.textContent = `Anggota #${current}`;
-        memberSelect.appendChild(option);
-      }
-      memberSelect.value = current;
     };
 
-    const buildUrl = () => {
-      const params = new URLSearchParams({ month: filters.month });
-      if (filters.user_id) params.set('user_id', filters.user_id);
-      return `/admin/recap?${params}`;
-    };
+    const buildUrl = () => recapStore.buildUrl(filters);
 
     const render = (data) => {
       tableEl.replaceChildren();
