@@ -49,7 +49,7 @@ Panduan teknis untuk AI agent yang bekerja pada repositori **TugasMOT**.
   - `assets/css/` (`app.css`, `tokens.css`, `connected-shape.css`, `layout.css`, `components.css`, `forms-dialogs.css`, `pages.css`, `attendance.css`, `export.css`, `features.css`): Modular CSS native bersama dengan `@import` langsung.
   - `assets/js/` (`app.js`, `core/{material,templates,api,state,preload,dev-reload,pwa}.js`, `shared/{theme,shell,dialogs,task-list,connected-shape,notifications,charts,attendance,attendance-dialog}.js`): Infrastruktur dan helper UI bersama, dimuat sebagai native ES modules tanpa bundler.
   - Loader template memakai path `modules/<nama>/page.html` untuk halaman dan `components/<nama>.html` untuk komponen bersama. `AppController` menyisipkan HTML dari `templates/` dan `modules/` ke shell; loader tetap mendukung fallback fetch.
-  - `assets/vendor/material/`: Salinan `node_modules/material/dist` (gitignored, otomatis disalin oleh `docker-entrypoint.sh` atau `bun run sync:material`).
+  - `assets/vendor/material/`: Salinan `node_modules/material/dist` (gitignored, otomatis disalin oleh `docker/entrypoint.sh` atau `bun run sync:material`).
   - `assets/theme-init.js`: Script sinkron sebelum render untuk mencegah kedipan mode terang/gelap serta menetapkan `data-device="mobile" | "desktop"` (deteksi User Agent PC/Android terlebih dahulu dengan fallback DPI/pointer).
 - `writable/uploads/tasks/`: Penyimpanan privat lampiran tugas (tidak boleh diakses langsung dari `public/`).
 

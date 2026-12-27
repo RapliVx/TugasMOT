@@ -144,7 +144,7 @@ Pengumuman aktif tampil di `/announcements` untuk seluruh peran yang sudah login
 
 ## Konfigurasi dan Keamanan
 
-`docker-entrypoint.sh` menyalin `.env.example` ke `.env` hanya bila berkas belum ada.
+`docker/entrypoint.sh` menyalin `.env.example` ke `.env` hanya bila berkas belum ada.
 
 | Variabel | Default lokal | Keterangan |
 | --- | --- | --- |
@@ -173,6 +173,13 @@ Kontrol keamanan utama:
 <summary>Struktur direktori</summary>
 
 ```text
+.github/
+├── ISSUE_TEMPLATE/         Template laporan bug dan usulan fitur
+├── PULL_REQUEST_TEMPLATE.md
+└── workflows/ci.yml        Lint PHP/JS dan unit test otomatis
+docker/
+├── Dockerfile              Image PHP 8.3 + Apache + Bun
+└── entrypoint.sh           Inisialisasi runtime, permission, dan aset vendor
 app/
 ├── Config/                 Rute, filter, aplikasi, cookie, keamanan, sesi
 ├── Controllers/
@@ -196,8 +203,11 @@ public/
 tests/
 ├── unit/                   Aturan domain, keamanan config, struktur frontend
 ├── integration/            Pengujian MariaDB terisolasi dan fixture PKL/absensi
-└── browser/                Skenario Playwright (port uji 8081)
-writable/uploads/tasks/     Penyimpanan privat lampiran tugas
+├── browser/                Skenario Playwright (port uji 8081)
+└── _support/               Helper pendukung unit test (ConfigReader)
+writable/uploads/
+├── tasks/                  Penyimpanan privat lampiran tugas
+└── attendance-signatures/  Penyimpanan privat gambar paraf/TTD
 ```
 
 </details>

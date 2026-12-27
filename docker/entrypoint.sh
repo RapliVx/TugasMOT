@@ -9,7 +9,8 @@ mkdir -p \
     "${WRITABLE_DIR}/logs" \
     "${WRITABLE_DIR}/session" \
     "${WRITABLE_DIR}/debugbar" \
-    "${WRITABLE_DIR}/uploads/tasks"
+    "${WRITABLE_DIR}/uploads/tasks" \
+    "${WRITABLE_DIR}/uploads/attendance-signatures"
 
 chown -R www-data:www-data "${WRITABLE_DIR}"
 chmod -R 775 "${WRITABLE_DIR}"

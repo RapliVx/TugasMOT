@@ -12,6 +12,7 @@
 /build/logs/
 /build/.phpunit.cache/
 .phpunit.result.cache
+phpunit.xml
 target/
 out/
 *.tar.gz
@@ -35,6 +36,15 @@ out/
 !/writable/uploads/tasks/.gitkeep
 !/writable/uploads/tasks/index.html
 !/writable/uploads/tasks/.htaccess
+/writable/uploads/attendance-signatures/*
+!/writable/uploads/attendance-signatures/.gitkeep
+!/writable/uploads/attendance-signatures/index.html
+!/writable/uploads/attendance-signatures/.htaccess
+
+# Local notes, agent worktrees, and dummy exports
+/.claude/
+/docs/superpowers/
+absensi-dummy-*.csv
 
 # OS & editor
 .DS_Store
