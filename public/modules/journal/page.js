@@ -135,7 +135,7 @@ export async function renderJournalPage(panel, url) {
       renderStudentOptions(latestStudents);
       syncDateControls(data.date);
       studentWrap.hidden = isStudent();
-      createLink.hidden = !isStudent();
+      createLink.hidden = !isStudent() || !(data.tasks && data.tasks.length > 0);
 
       attendanceTarget.replaceChildren();
       if (data.attendance) {

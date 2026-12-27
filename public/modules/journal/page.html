@@ -37,13 +37,19 @@
   <p class="alert-banner alert-banner--info" data-journal-message role="status" aria-live="polite" hidden></p>
 
   <div class="journal-top-grid">
-    <section class="form-surface">
-      <h2 class="journal-panel-title">Absensi dan pengesahan</h2>
+    <section class="form-surface journal-panel">
+      <div class="journal-panel-head">
+        <span class="material-symbols-outlined journal-panel-head__icon" aria-hidden="true">event_available</span>
+        <h2 class="journal-panel-title">Absensi dan pengesahan</h2>
+      </div>
       <div class="journal-panel-stack" data-journal-attendance></div>
     </section>
 
-    <section class="form-surface">
-      <h2 class="journal-panel-title">Catatan bimbingan</h2>
+    <section class="form-surface journal-panel">
+      <div class="journal-panel-head">
+        <span class="material-symbols-outlined journal-panel-head__icon" aria-hidden="true">forum</span>
+        <h2 class="journal-panel-title">Catatan bimbingan</h2>
+      </div>
       <div class="attendance-history" data-journal-comments></div>
       <form class="stack-form" data-journal-comment-form hidden>
         <m-text-field
@@ -63,8 +69,14 @@
 
   <section class="page-stack">
     <div class="journal-section-head">
-      <h2 class="journal-section-head__title">Kegiatan yang dikerjakan</h2>
-      <a class="btn-link btn-link--tonal" href="/tasks/create" data-link data-journal-create>Catat Kegiatan</a>
+      <span class="journal-section-head__group">
+        <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
+        <h2 class="journal-section-head__title">Kegiatan yang dikerjakan</h2>
+      </span>
+      <a class="btn-link btn-link--tonal" href="/tasks/create" data-link data-journal-create>
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        <span>Catat Kegiatan</span>
+      </a>
     </div>
     <div class="task-list" data-journal-tasks data-connected="grid"></div>
   </section>

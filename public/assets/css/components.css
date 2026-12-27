@@ -503,6 +503,13 @@
   max-width: 34ch;
 }
 
+.task-list > .empty-state,
+.users-list > .empty-state,
+.announcement-list > .empty-state {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
 @media (min-width: 720px) {
   html[data-device="desktop"] .kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
