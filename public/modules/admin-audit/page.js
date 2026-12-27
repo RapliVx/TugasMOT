@@ -3,6 +3,7 @@ import { renderTemplate } from '../../assets/js/core/templates.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+import { renderEmptyState } from '../../assets/js/shared/task-list.js';
 
 function buildAuditUrl(basePath, filters, page = 1) {
   const params = new URLSearchParams();
@@ -88,15 +89,17 @@ export async function renderAdminAuditPage(panel, url) {
       pillsWrap.hidden = !hasAdvanced;
     };
 
-    const renderList = (entries) => {
+    const renderList = async (entries) => {
       listEl.replaceChildren();
       if (!entries.length) {
-        const empty = document.createElement('p');
-        empty.className = 'empty-state';
-        empty.textContent = filters.type !== 'all' || filters.date_from || filters.date_to
-          ? 'Tidak ada riwayat audit yang cocok dengan filter.'
-          : 'Belum ada riwayat audit.';
-        listEl.appendChild(empty);
+        const hasFilter = filters.type !== 'all' || filters.date_from || filters.date_to;
+        await renderEmptyState(listEl, {
+          icon: 'history',
+          title: hasFilter ? 'Tidak ada riwayat audit yang cocok' : 'Belum ada riwayat audit',
+          body: hasFilter
+            ? 'Ubah jenis aktivitas atau rentang tanggal untuk melihat catatan audit lainnya.'
+            : 'Perubahan pada tugas dan absensi akan tercatat di sini secara otomatis.',
+        });
         return;
       }
       entries.forEach((entry) => {
@@ -174,7 +177,7 @@ export async function renderAdminAuditPage(panel, url) {
       }
     };
 
-    const applyData = (data) => {
+    const applyData = async (data) => {
       state.page = data.page || 1;
       const perPage = data.per_page || 20;
       state.totalPages = Math.max(1, Math.ceil((data.total || 0) / perPage));
@@ -182,7 +185,7 @@ export async function renderAdminAuditPage(panel, url) {
         ? `${Number(data.total).toLocaleString('id-ID')} catatan audit ditemukan.`
         : 'Belum ada catatan audit.';
       messageEl.className = 'alert-banner alert-banner--info';
-      renderList(data.entries || []);
+      await renderList(data.entries || []);
       pageLabel.textContent = `Halaman ${state.page} dari ${state.totalPages} (${data.total || 0} catatan)`;
       prevBtn.disabled = state.page <= 1;
       nextBtn.disabled = state.page >= state.totalPages;

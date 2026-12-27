@@ -49,7 +49,33 @@ export async function renderTaskFormPage(panel, taskId = null) {
     const completedInput = form.querySelector('#completed_at');
     const fileInput = form.querySelector('#attachment');
     const clearFileBtn = form.querySelector('[data-ref="clear-file-btn"]');
+    const localPreviewWrap = form.querySelector('[data-ref="local-preview-wrap"]');
+    const localPreviewImg = form.querySelector('[data-ref="local-preview-img"]');
+    const localPreviewName = form.querySelector('[data-ref="local-preview-name"]');
     const removeAttachCheckbox = form.querySelector('[data-ref="remove-attachment-checkbox"]');
+    let localPreviewUrl = null;
+
+    const clearLocalPreview = () => {
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl);
+        localPreviewUrl = null;
+      }
+      if (localPreviewImg) localPreviewImg.removeAttribute('src');
+      if (localPreviewName) localPreviewName.textContent = '';
+      if (localPreviewWrap) localPreviewWrap.hidden = true;
+    };
+
+    const updateLocalPreview = (file) => {
+      clearLocalPreview();
+      if (!file || !localPreviewWrap || !localPreviewImg) return;
+      if (!String(file.type || '').startsWith('image/')) return;
+      localPreviewUrl = URL.createObjectURL(file);
+      localPreviewImg.setAttribute('src', localPreviewUrl);
+      if (localPreviewName) localPreviewName.textContent = `Pratinjau: ${file.name}`;
+      localPreviewWrap.hidden = false;
+    };
+
+    panel._clearLocalPreview = clearLocalPreview;
     const completedError = form.querySelector('[data-ref="completed-error"]');
     const attachmentError = form.querySelector('[data-ref="attachment-error"]');
     const validationSlot = panel.querySelector('[data-ref="validation-slot"]');
@@ -70,8 +96,10 @@ export async function renderTaskFormPage(panel, taskId = null) {
       if (fileErr) {
         attachmentError.textContent = fileErr;
         attachmentError.hidden = false;
+        clearLocalPreview();
       } else {
         attachmentError.hidden = true;
+        updateLocalPreview(picked);
       }
     });
 
@@ -79,6 +107,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
       fileInput.value = '';
       clearFileBtn.hidden = true;
       attachmentError.hidden = true;
+      clearLocalPreview();
     });
 
     panel._clearErrors = () => {
@@ -142,6 +171,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
           method: 'POST',
           body: formData,
         });
+        clearLocalPreview();
         setFlash('success', res.message || 'Laporan tugas berhasil disimpan.');
         await navigate('/tasks');
       } catch (err) {
@@ -219,6 +249,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
 
   fileInput.value = '';
   if (clearFileBtn) clearFileBtn.hidden = true;
+  panel._clearLocalPreview?.();
   if (removeAttachCheckbox) removeAttachCheckbox.checked = false;
   revisionSlot.replaceChildren();
   currentAttachWrap.hidden = true;

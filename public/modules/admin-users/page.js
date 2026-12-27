@@ -3,6 +3,7 @@ import { ref, renderTemplate, setMultilineText } from '../../assets/js/core/temp
 import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+import { renderEmptyState } from '../../assets/js/shared/task-list.js';
 
 function getFieldValue(el) {
   const inner = el?.shadowRoot?.querySelector('input, textarea');
@@ -32,6 +33,7 @@ export async function renderAdminUsersPage(panel, url) {
     );
 
     const messageEl = panel.querySelector('[data-users-message]');
+    const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
     const searchInput = panel.querySelector('[data-users-search]');
     const roleSelect = panel.querySelector('[data-users-role]');
     const activeSelect = panel.querySelector('[data-users-active]');
@@ -94,13 +96,14 @@ export async function renderAdminUsersPage(panel, url) {
       observeConnectedShapes(summaryEl);
     };
 
-    const renderUsers = () => {
+    const renderUsers = async () => {
       listEl.replaceChildren();
       if (!state.users.length) {
-        const empty = document.createElement('p');
-        empty.className = 'empty-state';
-        empty.textContent = 'Tidak ada akun yang sesuai pencarian atau filter.';
-        listEl.appendChild(empty);
+        await renderEmptyState(listEl, {
+          icon: 'group_off',
+          title: 'Tidak ada akun yang sesuai filter',
+          body: 'Ubah kata kunci pencarian, peran, atau status untuk melihat akun lainnya.',
+        });
         return;
       }
 
@@ -181,6 +184,7 @@ export async function renderAdminUsersPage(panel, url) {
       if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
       if (roleSelect.value) params.set('role', roleSelect.value);
       if (activeSelect.value !== '') params.set('active', activeSelect.value);
+      if (loadingBar) loadingBar.hidden = false;
       try {
         const data = await apiRequest(`/api/admin/users${params.size ? `?${params}` : ''}`, { noCache: true, skipDedup: true });
         if (generation !== state.generation || panel.hidden) return;
@@ -189,9 +193,11 @@ export async function renderAdminUsersPage(panel, url) {
         state.teachers = data.teachers || [];
         state.supervisors = data.supervisors || [];
         renderSummary();
-        renderUsers();
+        await renderUsers();
       } catch (error) {
         if (generation === state.generation) setMessage(error.message || 'Gagal memuat daftar akun.', 'error');
+      } finally {
+        if (generation === state.generation && loadingBar) loadingBar.hidden = true;
       }
     };
 

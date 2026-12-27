@@ -56,6 +56,7 @@ export async function renderAdminMonitorPage(panel, url) {
     const exportLink = panel.querySelector('[data-ref="export-link"]');
     const pillsWrap = panel.querySelector('[data-ref="active-filter-pills"]');
     const tasksContent = panel.querySelector('[data-tasks-content]');
+    const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
     const searchInput = panel.querySelector('[data-monitor-search]');
     const historyDialog = panel.querySelector('#history-dialog');
     const historyContent = panel.querySelector('#history-content');
@@ -270,12 +271,15 @@ export async function renderAdminMonitorPage(panel, url) {
         return;
       }
 
+      if (loadingBar) loadingBar.hidden = false;
       try {
         const data = await apiRequest(endpoint);
         panel._lastDataRef = data;
         await applyData(data);
       } catch {
         // Handled by apiRequest.
+      } finally {
+        if (loadingBar) loadingBar.hidden = true;
       }
     };
 

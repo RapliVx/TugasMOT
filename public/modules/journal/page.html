@@ -1,47 +1,68 @@
-<div class="page-stack">
+<div class="page-stack journal-page">
   <div data-ref="intro-slot"></div>
 
-  <section class="filter-row" aria-label="Filter catatan harian">
-    <div class="toolbar-actions" data-connected="row">
-      <m-button
-        type="button"
-        variant="outlined"
-        data-journal-open-filter
-        icon='<span class="material-symbols-outlined" aria-hidden="true">tune</span>'
-      >Filter Lanjutan</m-button>
-      <a class="btn-link btn-link--tonal" data-journal-print target="_blank" rel="noopener" hidden>
-        <span class="material-symbols-outlined" aria-hidden="true">print</span>
-        <span>Cetak catatan harian</span>
-      </a>
+  <section class="journal-controls" aria-label="Filter catatan harian">
+    <div class="journal-controls__row">
+      <div class="journal-controls__student" data-journal-student-wrap>
+        <m-select variant="outlined" label="Siswa" data-journal-student-select value="">
+          <m-select-option value="">Pilih siswa</m-select-option>
+        </m-select>
+      </div>
+
+      <div class="journal-controls__date">
+        <label class="field-label" for="journal_date">Tanggal</label>
+        <div class="journal-date-stepper">
+          <m-icon-button type="button" variant="tonal" data-journal-date-prev aria-label="Tanggal sebelumnya" icon='<span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>'></m-icon-button>
+          <input id="journal_date" name="date" type="date" class="native-input" data-journal-date-input required>
+          <m-button type="button" variant="outlined" data-journal-date-today>Hari Ini</m-button>
+          <m-icon-button type="button" variant="tonal" data-journal-date-next aria-label="Tanggal berikutnya" icon='<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>'></m-icon-button>
+        </div>
+      </div>
+
+      <div class="journal-controls__actions">
+        <a class="btn-link btn-link--tonal" data-journal-print target="_blank" rel="noopener" hidden>
+          <span class="material-symbols-outlined" aria-hidden="true">print</span>
+          <span>Cetak catatan harian</span>
+        </a>
+      </div>
     </div>
 
     <div class="active-filter-pills" data-journal-active-filters aria-label="Filter aktif" hidden></div>
   </section>
 
+  <m-progress class="page-loading-bar" indeterminate data-ref="loading-bar" hidden aria-label="Memuat catatan harian"></m-progress>
   <p class="alert-banner alert-banner--info" data-journal-message role="status" aria-live="polite" hidden></p>
 
-  <section class="form-surface"><h2>Absensi dan pengesahan</h2><div data-journal-attendance></div></section>
-  <section><div class="toolbar-actions"><h2>Kegiatan yang dikerjakan</h2><a class="btn-link btn-link--tonal" href="/tasks/create" data-link data-journal-create>Catat Kegiatan</a></div><div class="task-list" data-journal-tasks data-connected="grid"></div></section>
-  <section class="form-surface"><h2>Catatan bimbingan</h2><div class="attendance-history" data-journal-comments></div>
-    <form class="stack-form" data-journal-comment-form hidden>
-      <label class="field-group"><span class="field-label">Catatan untuk siswa</span><textarea class="native-input" name="body" rows="3" maxlength="2000" required></textarea></label>
-      <m-button type="button" variant="filled" data-journal-comment-save>Kirim catatan</m-button>
-    </form>
+  <div class="journal-top-grid">
+    <section class="form-surface">
+      <h2>Absensi dan pengesahan</h2>
+      <div data-journal-attendance></div>
+    </section>
+
+    <section class="form-surface">
+      <h2>Catatan bimbingan</h2>
+      <div class="attendance-history" data-journal-comments></div>
+      <form class="stack-form" data-journal-comment-form hidden>
+        <m-text-field
+          variant="outlined"
+          name="body"
+          type="multiline"
+          label="Catatan untuk siswa"
+          maxlength="2000"
+          supporting-text="Maksimal 2000 karakter."
+          data-journal-comment-body
+          required
+        ></m-text-field>
+        <m-button type="button" variant="filled" data-journal-comment-save>Kirim catatan</m-button>
+      </form>
+    </section>
+  </div>
+
+  <section class="page-stack">
+    <div class="journal-section-head">
+      <h2 class="journal-section-head__title">Kegiatan yang dikerjakan</h2>
+      <a class="btn-link btn-link--tonal" href="/tasks/create" data-link data-journal-create>Catat Kegiatan</a>
+    </div>
+    <div class="task-list" data-journal-tasks data-connected="grid"></div>
   </section>
-
-  <m-dialog data-journal-filter-dialog headline="Filter Lanjutan" divider>
-    <form id="journal-filter-form" class="dialog-stack" data-journal-filter-form>
-      <m-select variant="outlined" label="Siswa" data-journal-student-select value="">
-        <m-select-option value="">Pilih siswa</m-select-option>
-      </m-select>
-
-      <div class="field-group">
-        <label class="field-label" for="journal_date">Tanggal</label>
-        <input id="journal_date" name="date" type="date" class="native-input" required>
-      </div>
-    </form>
-    <m-button slot="actions" type="button" variant="text" data-journal-filter-reset>Reset</m-button>
-    <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
-    <m-button slot="actions" type="button" variant="filled" data-submit-form="journal-filter-form">Terapkan</m-button>
-  </m-dialog>
 </div>

@@ -1,10 +1,11 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { isStudent, roleLabel } from '../../assets/js/core/access.js';
+import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { attendanceCard, node, displayDate, todayJakarta } from '../../assets/js/shared/attendance.js';
 import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
-import { initExternalSubmitButtons, setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
+import { setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
 
 function buildJournalUrl(filters) {
   const params = new URLSearchParams();
@@ -12,6 +13,24 @@ function buildJournalUrl(filters) {
   if (filters.user_id) params.set('user_id', String(filters.user_id));
   const qs = params.toString();
   return `/journal${qs ? `?${qs}` : ''}`;
+}
+
+function shiftIsoDate(isoDate, deltaDays) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
+  if (!match) return todayJakarta();
+  const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+function statusPillForTask(task) {
+  const status = task.status === 'approved' || task.status === 'revision' ? task.status : 'pending';
+  const iconMap = { pending: 'schedule', approved: 'check_circle', revision: 'edit_note' };
+  const pill = node('span', '', `status-pill status-pill--${status}`);
+  const icon = node('span', iconMap[status], 'material-symbols-outlined');
+  icon.setAttribute('aria-hidden', 'true');
+  const label = node('span', task.status_label || status);
+  pill.append(icon, label);
+  return pill;
 }
 
 export async function renderJournalPage(panel, url) {
@@ -29,30 +48,34 @@ export async function renderJournalPage(panel, url) {
       renderTemplate('components/verify-dialog.html'),
     ]);
     panel.replaceChildren(pageFrag, verifyFrag);
-    initExternalSubmitButtons(panel);
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
       'Catatan Harian PKL',
       'Kehadiran, pekerjaan, pengesahan, dan catatan kedua pembimbing dalam satu tanggal.'
     );
-    if (isStudent()) panel.querySelector('[data-journal-student-select]').hidden = true;
 
     const message = panel.querySelector('[data-journal-message]');
+    const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
     const print = panel.querySelector('[data-journal-print]');
     const createLink = panel.querySelector('[data-journal-create]');
     const attendanceTarget = panel.querySelector('[data-journal-attendance]');
     const tasksTarget = panel.querySelector('[data-journal-tasks]');
     const commentsTarget = panel.querySelector('[data-journal-comments]');
     const commentForm = panel.querySelector('[data-journal-comment-form]');
+    const commentField = panel.querySelector('[data-journal-comment-body]');
     const commentSave = panel.querySelector('[data-journal-comment-save]');
-    const filterDialog = panel.querySelector('[data-journal-filter-dialog]');
-    const filterForm = panel.querySelector('[data-journal-filter-form]');
+    const studentWrap = panel.querySelector('[data-journal-student-wrap]');
     const studentSelect = panel.querySelector('[data-journal-student-select]');
-    const dateInput = filterForm.elements.date;
-    const filterReset = panel.querySelector('[data-journal-filter-reset]');
-    const filterOpen = panel.querySelector('[data-journal-open-filter]');
+    const dateInput = panel.querySelector('[data-journal-date-input]');
+    const prevBtn = panel.querySelector('[data-journal-date-prev]');
+    const nextBtn = panel.querySelector('[data-journal-date-next]');
+    const todayBtn = panel.querySelector('[data-journal-date-today]');
     const pillsWrap = panel.querySelector('[data-journal-active-filters]');
+
+    if (isStudent()) {
+      studentWrap.hidden = true;
+    }
 
     dateInput.max = today;
     dateInput.value = queryDate;
@@ -67,6 +90,14 @@ export async function renderJournalPage(panel, url) {
       message.textContent = text;
       message.className = `alert-banner alert-banner--${error ? 'error' : 'info'}`;
       message.hidden = !text;
+    };
+
+    const syncDateControls = (dateVal) => {
+      const serverToday = loaded?.server_date || today;
+      dateInput.max = serverToday;
+      dateInput.value = dateVal;
+      nextBtn.disabled = dateVal >= serverToday;
+      todayBtn.disabled = dateVal === serverToday;
     };
 
     const renderStudentOptions = (students) => {
@@ -109,8 +140,8 @@ export async function renderJournalPage(panel, url) {
       latestStudents = data.students || latestStudents;
       currentFilters = { date: data.date, user_id: data.student ? String(data.student.id) : null };
       renderStudentOptions(latestStudents);
-      dateInput.value = data.date;
-      if (!isStudent()) studentSelect.hidden = false;
+      syncDateControls(data.date);
+      studentWrap.hidden = isStudent();
       createLink.hidden = !isStudent();
 
       attendanceTarget.replaceChildren();
@@ -140,38 +171,54 @@ export async function renderJournalPage(panel, url) {
         const card = node('m-card', '', 'task-card');
         card.setAttribute('headline', task.title);
         const body = node('div', '', 'task-card__body');
-        body.append(node('p', task.description, 'attendance-text'), node('p', `${task.status_label} | ${task.completed_at_label}`, 'field-hint'));
+        const head = node('div', '', 'journal-card-head');
+        head.append(statusPillForTask(task), node('span', task.completed_at_label || '', 'field-hint'));
+        body.append(head, node('p', task.description, 'attendance-text'));
         if (task.admin_note) body.append(node('p', task.admin_note, 'admin-note-box attendance-text'));
         if (task.attachment_url) {
           const link = node('a', task.attachment_name || 'Lihat bukti', 'attachment-link');
-          link.href = task.attachment_url; link.target = '_blank'; link.rel = 'noopener';
+          link.href = task.attachment_url;
+          link.target = '_blank';
+          link.rel = 'noopener';
           body.append(link);
         }
         card.append(body);
-        if (task.can_verify) {
+
+        if (task.can_verify || task.can_edit) {
           const actions = node('div', '', 'card-action-group');
           actions.slot = 'actions';
           actions.dataset.connected = 'row';
-          const verifyBtn = node('m-button', 'Verifikasi');
-          verifyBtn.setAttribute('type', 'button');
-          verifyBtn.setAttribute('variant', 'tonal');
-          verifyBtn.setAttribute('data-open-verify', '');
-          verifyBtn.setAttribute('data-action', `/api/admin/monitor/verify/${task.id}`);
-          verifyBtn.setAttribute('data-title', task.title);
-          verifyBtn.setAttribute('data-member', data.student?.name || '');
-          verifyBtn.setAttribute('data-completed', task.completed_at_label || '');
-          verifyBtn.setAttribute('data-desc', task.description || '');
-          verifyBtn.setAttribute('data-status', task.status || 'pending');
-          verifyBtn.setAttribute('data-note', task.admin_note || '');
-          verifyBtn.setAttribute('data-file-url', task.attachment_url || '');
-          verifyBtn.setAttribute('data-file-name', task.attachment_name || '');
-          verifyBtn.setAttribute('data-file-mime', task.attachment_mime || '');
-          actions.append(verifyBtn);
+          if (task.can_edit) {
+            const editLink = node('a', task.status === 'revision' ? 'Perbaiki' : 'Ubah', 'btn-link btn-link--tonal');
+            editLink.setAttribute('href', `/tasks/edit/${task.id}`);
+            editLink.setAttribute('data-link', '');
+            actions.append(editLink);
+          }
+          if (task.can_verify) {
+            const verifyBtn = node('m-button', 'Verifikasi');
+            verifyBtn.setAttribute('type', 'button');
+            verifyBtn.setAttribute('variant', 'tonal');
+            verifyBtn.setAttribute('data-open-verify', '');
+            verifyBtn.setAttribute('data-action', `/api/admin/monitor/verify/${task.id}`);
+            verifyBtn.setAttribute('data-title', task.title);
+            verifyBtn.setAttribute('data-member', data.student?.name || '');
+            verifyBtn.setAttribute('data-completed', task.completed_at_label || '');
+            verifyBtn.setAttribute('data-desc', task.description || '');
+            verifyBtn.setAttribute('data-status', task.status || 'pending');
+            verifyBtn.setAttribute('data-note', task.admin_note || '');
+            verifyBtn.setAttribute('data-file-url', task.attachment_url || '');
+            verifyBtn.setAttribute('data-file-name', task.attachment_name || '');
+            verifyBtn.setAttribute('data-file-mime', task.attachment_mime || '');
+            actions.append(verifyBtn);
+          }
           card.append(actions);
         }
         return card;
       }));
-      if (!data.tasks?.length) tasksTarget.append(node('p', 'Belum ada kegiatan pada tanggal ini.', 'field-hint'));
+      if (!data.tasks?.length) {
+        tasksTarget.append(node('p', 'Belum ada kegiatan pada tanggal ini.', 'field-hint'));
+      }
+      observeConnectedShapes(tasksTarget);
 
       commentsTarget.replaceChildren(...(data.comments || []).map((comment) => {
         const section = node('section', '', 'attendance-history-entry');
@@ -214,48 +261,70 @@ export async function renderJournalPage(panel, url) {
         apiRequest(endpoint).then((fresh) => { if (current === generation) applyData(fresh); }).catch(() => {});
         return;
       }
-      notify('Memuat catatan harian...');
+      loadingBar.hidden = false;
+      notify('');
       try {
         const data = await apiRequest(endpoint);
         if (current !== generation || panel.hidden) return;
         applyData(data);
       } catch (error) {
         if (current === generation) notify(error.message || 'Gagal memuat catatan harian.', true);
+      } finally {
+        if (current === generation) loadingBar.hidden = true;
       }
     };
 
-    const openFilter = () => {
-      renderStudentOptions(latestStudents);
-      dateInput.value = currentFilters.date || today;
-      filterDialog.show();
-    };
-    filterOpen.addEventListener('click', openFilter);
-    filterReset.addEventListener('click', () => {
-      filterDialog.close?.();
-      load({ date: today, user_id: null }, { push: true });
+    studentSelect.addEventListener('change', () => {
+      const nextUser = String(studentSelect.value || '').trim() || null;
+      if (nextUser === (currentFilters.user_id ? String(currentFilters.user_id) : null)) return;
+      load({ date: currentFilters.date || today, user_id: nextUser }, { push: true });
     });
-    filterForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      filterDialog.close?.();
-      load({ date: dateInput.value || today, user_id: String(studentSelect.value || '').trim() || null }, { push: true });
+
+    dateInput.addEventListener('change', () => {
+      const serverToday = loaded?.server_date || today;
+      const chosen = dateInput.value || serverToday;
+      const clamped = chosen > serverToday ? serverToday : chosen;
+      load({ date: clamped, user_id: currentFilters.user_id }, { push: true });
     });
-    filterDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => filterDialog.close?.()));
-    filterDialog.addEventListener('cancel', () => filterDialog.close?.());
+
+    prevBtn.addEventListener('click', () => {
+      const prevDate = shiftIsoDate(currentFilters.date || today, -1);
+      load({ date: prevDate, user_id: currentFilters.user_id }, { push: true });
+    });
+
+    nextBtn.addEventListener('click', () => {
+      const serverToday = loaded?.server_date || today;
+      const nextDate = shiftIsoDate(currentFilters.date || today, 1);
+      if (nextDate > serverToday) return;
+      load({ date: nextDate, user_id: currentFilters.user_id }, { push: true });
+    });
+
+    todayBtn.addEventListener('click', () => {
+      const serverToday = loaded?.server_date || today;
+      load({ date: serverToday, user_id: currentFilters.user_id }, { push: true });
+    });
 
     commentSave.addEventListener('click', () => commentForm.requestSubmit());
     commentForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (submitting || !loaded?.student || !loaded.can_comment) return;
-      const body = commentForm.elements.body.value.trim();
+      const inner = commentField.shadowRoot?.querySelector('textarea, input');
+      const body = String(inner?.value ?? commentField.value ?? '').trim();
       if (!body) return;
       const record = loaded;
-      submitting = true; commentSave.disabled = true;
+      submitting = true;
+      commentSave.disabled = true;
       try {
         await apiRequest('/api/daily-journal/comments', { method: 'POST', body: { user_id: record.student.id, date: record.date, body } });
-        commentForm.reset();
+        commentField.value = '';
+        if (inner) inner.value = '';
         if (loaded === record) await load(currentFilters, { forceRefresh: true });
-      } catch (error) { notify(error.message, true); }
-      finally { submitting = false; commentSave.disabled = false; }
+      } catch (error) {
+        notify(error.message, true);
+      } finally {
+        submitting = false;
+        commentSave.disabled = false;
+      }
     });
 
     const openVerifyDialog = setupVerifyDialog(panel, () => load(currentFilters, { forceRefresh: true }));

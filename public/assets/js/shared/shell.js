@@ -28,7 +28,7 @@ function buildRoleNavigation(role, exportQuery = '') {
       {
         label: 'Pemantauan Bimbingan',
         items: [
-          { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard Guru', mobileLabel: 'Dashboard', spa: true },
+          { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard Guru', mobileLabel: 'Beranda', spa: true },
           { value: 'journal', href: '/journal', icon: 'menu_book', label: 'Catatan Harian', mobileLabel: 'Jurnal', spa: true },
           { value: 'monitor', href: '/admin/monitor', icon: 'visibility', label: 'Pantau Kegiatan', mobileLabel: 'Kegiatan', spa: true },
           { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: 'Pantau Absensi', mobileLabel: 'Absensi', spa: true },
@@ -68,9 +68,9 @@ function buildRoleNavigation(role, exportQuery = '') {
       {
         label: 'Pembimbingan Lapangan',
         items: [
-          { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard PKL', mobileLabel: 'Dashboard', spa: true },
+          { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard PKL', mobileLabel: 'Beranda', spa: true },
           { value: 'journal', href: '/journal', icon: 'menu_book', label: 'Catatan & Paraf', mobileLabel: 'Jurnal', spa: true },
-          { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Verifikasi Kegiatan', mobileLabel: 'Verifikasi', spa: true },
+          { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Verifikasi Kegiatan', mobileLabel: 'Tugas', spa: true },
           { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: 'Kelola Absensi', mobileLabel: 'Absensi', spa: true },
         ],
       },

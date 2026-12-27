@@ -6,17 +6,9 @@
         <span data-role-banner-text></span>
     </div>
 
-    <section class="kpi-grid" data-connected="grid" aria-label="Ringkasan operasional" data-ref="kpi-grid"></section>
+    <m-progress class="page-loading-bar" indeterminate data-ref="loading-bar" hidden aria-label="Memuat dashboard"></m-progress>
 
-    <section class="dashboard-card" aria-labelledby="dashboard-task-trend-title">
-        <div class="dashboard-card__header">
-            <div>
-                <h2 id="dashboard-task-trend-title" class="dashboard-card__title">Tren Tugas 14 Hari</h2>
-                <p class="field-hint">Jumlah tugas selesai dan diverifikasi per hari.</p>
-            </div>
-        </div>
-        <div class="chart-wrap" data-ref="task-chart" aria-live="polite"></div>
-    </section>
+    <section class="kpi-grid" data-connected="grid" aria-label="Ringkasan operasional" data-ref="kpi-grid"></section>
 
     <section class="dashboard-card" aria-labelledby="dashboard-attendance-title">
         <div class="dashboard-card__header">
@@ -25,18 +17,30 @@
                 <p class="field-hint" data-ref="attendance-hint"></p>
             </div>
         </div>
-        <section class="status-strip" data-connected="row" aria-label="Ringkasan absensi hari ini" data-ref="attendance-strip"></section>
+        <section class="status-strip status-strip--4" data-connected="grid" aria-label="Ringkasan absensi hari ini" data-ref="attendance-strip"></section>
     </section>
 
-    <section class="dashboard-card" aria-labelledby="dashboard-attendance-trend-title">
-        <div class="dashboard-card__header">
-            <div>
-                <h2 id="dashboard-attendance-trend-title" class="dashboard-card__title">Kehadiran 7 Hari</h2>
-                <p class="field-hint">Masuk dan izin siswa aktif per hari.</p>
+    <div class="dashboard-charts-grid">
+        <section class="dashboard-card" aria-labelledby="dashboard-task-trend-title">
+            <div class="dashboard-card__header">
+                <div>
+                    <h2 id="dashboard-task-trend-title" class="dashboard-card__title">Tren Tugas 14 Hari</h2>
+                    <p class="field-hint">Jumlah tugas selesai dan diverifikasi per hari.</p>
+                </div>
             </div>
-        </div>
-        <div class="chart-wrap" data-ref="attendance-chart" aria-live="polite"></div>
-    </section>
+            <div class="chart-wrap" data-ref="task-chart" aria-live="polite"></div>
+        </section>
+
+        <section class="dashboard-card" aria-labelledby="dashboard-attendance-trend-title">
+            <div class="dashboard-card__header">
+                <div>
+                    <h2 id="dashboard-attendance-trend-title" class="dashboard-card__title">Kehadiran 7 Hari</h2>
+                    <p class="field-hint">Masuk dan izin siswa aktif per hari.</p>
+                </div>
+            </div>
+            <div class="chart-wrap" data-ref="attendance-chart" aria-live="polite"></div>
+        </section>
+    </div>
 
     <section class="dashboard-card" aria-labelledby="dashboard-menu-title">
         <div class="dashboard-card__header">

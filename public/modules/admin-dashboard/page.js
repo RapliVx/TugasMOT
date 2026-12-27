@@ -133,12 +133,16 @@ export async function renderAdminDashboardPage(panel) {
   const quickLinks = panel.querySelector('.quick-links');
   if (quickLinks) observeConnectedShapes(quickLinks);
 
+  const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
   const load = async () => {
+    if (loadingBar) loadingBar.hidden = false;
     try {
       const data = await apiRequest('/api/admin/dashboard', { noCache: true, skipDedup: true });
       await panel._applyDashboard(data);
     } catch {
       // Errors are surfaced globally by apiRequest.
+    } finally {
+      if (loadingBar) loadingBar.hidden = true;
     }
   };
 

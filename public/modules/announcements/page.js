@@ -2,6 +2,7 @@ import { apiRequest } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
+import { renderEmptyState } from '../../assets/js/shared/task-list.js';
 
 export async function renderAnnouncementsPage(panel) {
   await renderShell({ pageTitle: 'Pengumuman', activeNav: 'announcements' });
@@ -29,10 +30,11 @@ export async function renderAnnouncementsPage(panel) {
         const items = data.announcements || [];
         listEl.replaceChildren();
         if (!items.length) {
-          const empty = document.createElement('p');
-          empty.className = 'empty-state';
-          empty.textContent = 'Belum ada pengumuman dari pengurus.';
-          listEl.appendChild(empty);
+          await renderEmptyState(listEl, {
+            icon: 'campaign',
+            title: 'Belum ada pengumuman',
+            body: 'Informasi terbaru dari koordinator akan tampil di halaman ini.',
+          });
         }
         items.forEach((item) => {
           const card = document.createElement('article');

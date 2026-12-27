@@ -1,21 +1,34 @@
 import { loadTemplate, ref, renderTemplate, setMultilineText } from '../core/templates.js';
 import { observeConnectedShapes } from './connected-shape.js';
 
+export async function renderEmptyState(container, emptyConfig = {}) {
+  const emptyFrag = await renderTemplate('components/empty-state.html', (f) => {
+    ref(f, 'icon').textContent = emptyConfig.icon || 'inbox';
+    ref(f, 'title').textContent = emptyConfig.title || '';
+    const bodyEl = ref(f, 'body');
+    if (emptyConfig.body) {
+      bodyEl.textContent = emptyConfig.body;
+      bodyEl.hidden = false;
+    } else {
+      bodyEl.textContent = '';
+      bodyEl.hidden = true;
+    }
+    const actionEl = ref(f, 'action');
+    if (emptyConfig.actionHref && emptyConfig.actionLabel) {
+      actionEl.setAttribute('href', emptyConfig.actionHref);
+      actionEl.className = `btn-link btn-link--${emptyConfig.actionVariant || 'filled'}`;
+      actionEl.textContent = emptyConfig.actionLabel;
+      actionEl.hidden = false;
+    } else {
+      actionEl.hidden = true;
+    }
+  });
+  container.replaceChildren(emptyFrag);
+}
+
 export async function renderTaskList(container, tasks, mode, emptyConfig) {
   if (!tasks || tasks.length === 0) {
-    const emptyFrag = await renderTemplate('components/empty-state.html', (f) => {
-      ref(f, 'icon').textContent = emptyConfig.icon || 'inbox';
-      ref(f, 'title').textContent = emptyConfig.title || '';
-      ref(f, 'body').textContent = emptyConfig.body || '';
-      const actionEl = ref(f, 'action');
-      if (emptyConfig.actionHref && emptyConfig.actionLabel) {
-        actionEl.setAttribute('href', emptyConfig.actionHref);
-        actionEl.className = `btn-link btn-link--${emptyConfig.actionVariant || 'filled'}`;
-        actionEl.textContent = emptyConfig.actionLabel;
-        actionEl.hidden = false;
-      }
-    });
-    container.replaceChildren(emptyFrag);
+    await renderEmptyState(container, emptyConfig);
     return;
   }
 

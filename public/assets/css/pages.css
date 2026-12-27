@@ -224,13 +224,8 @@
 }
 
 .profile-info-row--login .profile-info-row__icon {
-  background-color: #dbeeff;
-  color: #00598a;
-}
-
-[data-theme-mode="dark"] .profile-info-row--login .profile-info-row__icon {
-  background-color: #0d334e;
-  color: #92cdff;
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
 }
 
 .profile-info-row--joined .profile-info-row__icon {

@@ -5,7 +5,8 @@ import { flushFlashMessages, renderPageIntro, renderShell } from '../../assets/j
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { setupAttendanceEditor } from '../../assets/js/shared/attendance-dialog.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
-import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, canSignAttendance, node, pageControls } from '../../assets/js/shared/attendance.js';
+import { renderEmptyState } from '../../assets/js/shared/task-list.js';
+import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, canSignAttendance, pageControls } from '../../assets/js/shared/attendance.js';
 import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
 
 export async function renderAdminAttendancePage(panel, url) {
@@ -230,7 +231,13 @@ async function mount(panel) {
         } : {}),
       })));
       syncSelection();
-      if (!data.roster.length) list.append(node('p', 'Tidak ada siswa yang sesuai filter.', 'empty-state'));
+      if (!data.roster.length) {
+        await renderEmptyState(list, {
+          icon: 'event_busy',
+          title: 'Tidak ada siswa yang sesuai filter',
+          body: 'Ubah status, rentang tanggal, atau kata kunci pencarian untuk melihat catatan absensi lainnya.',
+        });
+      }
       observeConnectedShapes(list);
       add.disabled = !data.members.some((member) => Number(member.is_active));
       pageControls(panel, data, target);

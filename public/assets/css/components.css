@@ -48,6 +48,16 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.status-strip--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 720px) {
+  html[data-device="desktop"] .status-strip--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .status-tile {
   background-color: var(--mtrl-sys-color-surface-container-high);
   padding: 14px 12px;
@@ -133,11 +143,16 @@
   color: var(--mtrl-sys-color-on-surface);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), filter 150ms cubic-bezier(0.2, 0, 0, 1);
+  border: 1px solid transparent;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .kpi-card:hover {
-  filter: brightness(0.97);
+  border-color: var(--mtrl-sys-color-outline-variant);
+}
+
+.kpi-card:not(.kpi-card--highlight):not(.kpi-card--approved):not(.kpi-card--revision):hover {
+  background-color: var(--mtrl-sys-color-surface-container-highest);
 }
 
 .kpi-card--highlight {
@@ -215,14 +230,18 @@
   align-items: center;
 }
 
+.toolbar-actions:not([data-connected]) {
+  gap: 8px;
+}
+
 .toolbar-actions > :is(a, m-button) {
   min-width: 0;
   overflow: hidden;
 }
 
 .toolbar-actions > .btn-link {
-  min-height: 40px;
-  height: 40px;
+  min-height: 44px;
+  height: 44px;
   padding: 0 18px;
   font-size: 0.875rem;
 }
@@ -387,8 +406,8 @@
 }
 
 .card-action-group > .btn-link {
-  min-height: 40px;
-  height: 40px;
+  min-height: 44px;
+  height: 44px;
   padding: 0 16px;
   font-size: 0.8125rem;
 }

@@ -63,7 +63,7 @@
 }
 
 .native-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--mtrl-sys-color-primary);
   box-shadow: 0 0 0 2px var(--mtrl-sys-color-primary);
 }
@@ -303,6 +303,17 @@ m-dialog::part(content) {
   height: 100%;
   object-fit: contain;
   display: block;
+}
+
+.attachment-local-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.attachment-local-preview[hidden] {
+  display: none;
 }
 
 @media (min-width: 720px) {

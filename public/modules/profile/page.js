@@ -196,7 +196,13 @@ export async function renderProfilePage(panel) {
     return;
   }
 
-  const data = await apiRequest('/api/profile');
-  panel._lastDataRef = data;
-  await panel._applyProfile(data);
+  const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
+  if (loadingBar) loadingBar.hidden = false;
+  try {
+    const data = await apiRequest('/api/profile');
+    panel._lastDataRef = data;
+    await panel._applyProfile(data);
+  } finally {
+    if (loadingBar) loadingBar.hidden = true;
+  }
 }

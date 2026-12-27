@@ -27,6 +27,7 @@ export async function renderTasksPage(panel, url) {
     const stripEl = panel.querySelector('[data-ref="status-strip"]');
     const chipsEl = panel.querySelector('m-chips[data-filter-chips]');
     const tasksContent = panel.querySelector('[data-tasks-content]');
+    const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
     const searchInput = panel.querySelector('[data-task-search]');
     const todayStripEl = panel.querySelector('[data-ref="today-strip"]');
 
@@ -158,12 +159,15 @@ export async function renderTasksPage(panel, url) {
         return;
       }
 
+      if (loadingBar) loadingBar.hidden = false;
       try {
         const data = await apiRequest(endpoint);
         panel._lastDataRef = data;
         await applyData(data);
       } catch {
         // Handled by apiRequest.
+      } finally {
+        if (loadingBar) loadingBar.hidden = true;
       }
     };
 
