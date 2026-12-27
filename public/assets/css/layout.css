@@ -90,8 +90,8 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
 
 .app-topbar__wordmark {
   display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   font-weight: 800;
   font-size: 19px;
   letter-spacing: -0.02em;
@@ -100,22 +100,8 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   white-space: nowrap;
 }
 
-.app-topbar__role {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: 8px;
-  background-color: var(--tm-active-role-bg);
-  color: var(--tm-active-role-fg);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
 @media (max-width: 440px) {
-  .app-topbar__page,
-  .app-topbar__role {
+  .app-topbar__page {
     display: none;
   }
 }
@@ -124,6 +110,11 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   font-size: 13px;
   font-weight: 500;
   color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.app-topbar__page:not([hidden]) {
+  padding-left: 10px;
+  border-left: 1px solid var(--mtrl-sys-color-outline-variant);
 }
 
 .topbar-actions {
@@ -277,11 +268,12 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
 
   html[data-device="desktop"] .app-side-nav__user {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 12px;
-    padding: 14px 12px;
+    padding: 12px;
     border-radius: 16px;
     background-color: var(--mtrl-sys-color-surface-container);
+    border: 1px solid var(--mtrl-sys-color-outline-variant);
   }
 
   html[data-device="desktop"] .app-side-nav__avatar {
@@ -292,17 +284,11 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
 
   html[data-device="desktop"] .app-side-nav__user-meta {
     min-width: 0;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
-  }
-
-  html[data-device="desktop"] .app-side-nav__workspace {
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--mtrl-sys-color-on-surface-variant);
+    gap: 2px;
   }
 
   html[data-device="desktop"] .app-side-nav__user-name {
@@ -318,18 +304,18 @@ m-navigation-bar:not(:defined) > m-navigation-bar-item {
   html[data-device="desktop"] .app-side-nav__role-badge {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 3px 8px;
-    border-radius: 8px;
-    background-color: var(--tm-active-role-bg);
-    color: var(--tm-active-role-fg);
+    gap: 5px;
+    padding: 0;
+    background: none;
+    color: var(--mtrl-sys-color-on-surface-variant);
     font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.2;
+    font-weight: 500;
+    line-height: 1.3;
   }
 
   html[data-device="desktop"] .app-side-nav__role-badge .material-symbols-outlined {
     font-size: 15px;
+    color: var(--tm-active-role-accent);
     flex-shrink: 0;
   }
 

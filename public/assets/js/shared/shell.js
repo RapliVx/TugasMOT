@@ -10,7 +10,6 @@ import {
   isTeacher,
   roleIcon,
   roleLabel,
-  roleWorkspaceLabel,
 } from '../core/access.js';
 import { ref, renderTemplate } from '../core/templates.js';
 import { initNotifications } from './notifications.js';
@@ -185,7 +184,6 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
     const topbarFrag = await renderTemplate('components/topbar.html', (f) => {
       const homeLink = ref(f, 'home-link');
       const titleEl = ref(f, 'page-title');
-      const rolePill = ref(f, 'role-pill');
       const logoutBtn = f.getElementById('topbar-logout-btn');
       const notificationHost = ref(f, 'notification-host');
 
@@ -193,15 +191,6 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
       if (isAuth && pageTitle) {
         titleEl.textContent = pageTitle;
         titleEl.hidden = false;
-      }
-      if (rolePill) {
-        if (isAuth) {
-          rolePill.textContent = isCoordinator() ? `${roleLabel(role)} · Koordinator` : roleLabel(role);
-          rolePill.hidden = false;
-        } else {
-          rolePill.textContent = '';
-          rolePill.hidden = true;
-        }
       }
       logoutBtn.hidden = !isAuth;
       if (notificationHost) notificationHost.hidden = !isAuth;
@@ -252,7 +241,6 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             : `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase();
 
         ref(f, 'side-avatar').textContent = initials;
-        ref(f, 'side-workspace').textContent = roleWorkspaceLabel(role);
         ref(f, 'side-name').textContent = appState.user?.name || '';
         ref(f, 'side-role-icon').textContent = roleIcon(role);
         ref(f, 'side-role').textContent = `${roleLabel(role)}${isCoordinator() ? ' · Koordinator' : ''}`;
