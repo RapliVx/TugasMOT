@@ -89,6 +89,15 @@ export async function renderAdminDashboardPage(panel) {
     };
   }
 
+  const syncRoleLinks = () => {
+    panel.querySelectorAll('[data-coordinator-only]').forEach((el) => {
+      el.hidden = !isCoordinator();
+    });
+    const quickLinks = panel.querySelector('.quick-links');
+    if (quickLinks) observeConnectedShapes(quickLinks);
+  };
+  syncRoleLinks();
+
   const load = async () => {
     try {
       const data = await apiRequest('/api/admin/dashboard', { noCache: true, skipDedup: true });
