@@ -7,6 +7,7 @@ import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { attendanceCard, node, displayDate, todayJakarta } from '../../assets/js/shared/attendance.js';
 import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
 import { setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
+import { renderEmptyState } from '../../assets/js/shared/task-list.js';
 
 const journalStore = createFilterStore({
   basePath: '/journal',
@@ -115,13 +116,19 @@ export async function renderJournalPage(panel, url) {
 
     const syncPills = (data) => {
       const student = data.student;
+      if (isStudent()) {
+        const serverToday = data.server_date || today;
+        const pills = data.date !== serverToday ? [`Tanggal: ${displayDate(data.date)}`] : [];
+        renderFilterPills(pillsWrap, pills);
+        return;
+      }
       renderFilterPills(
         pillsWrap,
         student ? [`Siswa: ${student.name}`, `Tanggal: ${displayDate(data.date)}`] : []
       );
     };
 
-    const applyData = (data) => {
+    const applyData = async (data) => {
       loaded = data;
       latestStudents = data.students || latestStudents;
       currentFilters = { date: data.date, user_id: data.student ? String(data.student.id) : null };
@@ -155,6 +162,9 @@ export async function renderJournalPage(panel, url) {
 
       tasksTarget.replaceChildren(...(data.tasks || []).map((task) => {
         const card = node('m-card', '', 'task-card');
+        card.setAttribute('variant', 'filled');
+        card.setAttribute('full-width', '');
+        card.setAttribute('actions-align', 'end');
         card.setAttribute('headline', task.title);
         const body = node('div', '', 'task-card__body');
         const head = node('div', '', 'journal-card-head');
@@ -202,7 +212,14 @@ export async function renderJournalPage(panel, url) {
         return card;
       }));
       if (!data.tasks?.length) {
-        tasksTarget.append(node('p', 'Belum ada kegiatan pada tanggal ini.', 'field-hint'));
+        await renderEmptyState(tasksTarget, {
+          icon: 'assignment',
+          title: 'Belum ada kegiatan pada tanggal ini',
+          body: isStudent()
+            ? 'Catat pekerjaan yang sudah Anda kerjakan agar tampil di catatan harian ini.'
+            : 'Siswa belum mencatat kegiatan pada tanggal ini.',
+          ...(isStudent() ? { actionHref: '/tasks/create', actionLabel: 'Catat Kegiatan', actionVariant: 'filled' } : {}),
+        });
       }
       observeConnectedShapes(tasksTarget);
 
@@ -242,9 +259,9 @@ export async function renderJournalPage(panel, url) {
       const cached = forceRefresh ? null : getCachedResponse(endpoint);
       const current = ++generation;
       if (cached?.data) {
-        applyData(cached.data);
+        await applyData(cached.data);
         if (cached.isFresh) return;
-        apiRequest(endpoint).then((fresh) => { if (current === generation) applyData(fresh); }).catch(() => {});
+        apiRequest(endpoint).then((fresh) => { if (current === generation) return applyData(fresh); }).catch(() => {});
         return;
       }
       loadingBar.hidden = false;
@@ -252,7 +269,7 @@ export async function renderJournalPage(panel, url) {
       try {
         const data = await apiRequest(endpoint);
         if (current !== generation || panel.hidden) return;
-        applyData(data);
+        await applyData(data);
       } catch (error) {
         if (current === generation) notify(error.message || 'Gagal memuat catatan harian.', true);
       } finally {

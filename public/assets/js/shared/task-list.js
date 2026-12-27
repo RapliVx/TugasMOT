@@ -135,7 +135,7 @@ export async function renderTaskList(container, tasks, mode, emptyConfig) {
         editIcon.setAttribute('aria-hidden', 'true');
         editIcon.textContent = 'edit';
         const editLabel = document.createElement('span');
-        editLabel.textContent = task.status === 'revision' ? 'Perbaiki Tugas' : 'Ubah';
+        editLabel.textContent = task.status === 'revision' ? 'Perbaiki' : 'Ubah';
         editLink.append(editIcon, editLabel);
         actions.appendChild(editLink);
       }

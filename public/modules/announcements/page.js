@@ -44,7 +44,7 @@ export async function renderAnnouncementsPage(panel) {
           title.textContent = item.title;
           const meta = document.createElement('p');
           meta.className = 'field-hint';
-          meta.textContent = `${item.author_name || 'Pengurus'} | ${item.created_at_label || ''}`;
+          meta.textContent = `${item.author_name || 'Koordinator'} | ${item.created_at_label || ''}`;
           const body = document.createElement('p');
           body.className = 'announcement-card__body';
           body.textContent = item.body;

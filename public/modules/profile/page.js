@@ -130,9 +130,17 @@ export async function renderProfilePage(panel) {
       const rowsConfig = [
         ...(user.username ? [{ modifier: 'username', icon: 'alternate_email', label: 'Nama pengguna', value: user.username }] : []),
         { modifier: 'email', icon: 'mail', label: 'Email', value: user.email || '-' },
+        ...(role === 'student' ? [
+          { modifier: 'teacher', icon: 'co_present', label: 'Guru pembimbing', value: user.teacher_name || 'Belum ditugaskan' },
+          { modifier: 'supervisor', icon: 'supervisor_account', label: 'Pembimbing PKL', value: user.supervisor_name || 'Belum ditugaskan' },
+        ] : []),
         { modifier: 'login', icon: 'login', label: 'Terakhir masuk', value: user.last_login_at_label || '-' },
         { modifier: 'joined', icon: 'calendar_month', label: 'Bergabung', value: user.created_at_label || '-' },
       ];
+
+      panel.querySelectorAll('[data-student-only]').forEach((el) => {
+        el.hidden = role !== 'student';
+      });
 
       const rowFrags = await Promise.all(rowsConfig.map((row) => renderTemplate('components/profile-info-row.html', (f) => {
         ref(f, 'row').classList.add(`profile-info-row--${row.modifier}`);

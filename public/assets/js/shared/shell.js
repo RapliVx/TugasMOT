@@ -117,13 +117,13 @@ function buildRoleNavigation(role, exportQuery = '') {
       {
         label: 'Informasi & Akun',
         items: [
-          { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', spa: true },
+          { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', mobileLabel: 'Info', spa: true },
           { value: 'audit', href: '/audit', icon: 'history', label: 'Riwayat Audit', mobileLabel: 'Audit', spa: true },
           { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', mobileLabel: 'Profil', spa: true },
         ],
       },
     ],
-    mobileValues: ['journal', 'tasks', 'attendance', 'audit', 'profile'],
+    mobileValues: ['journal', 'tasks', 'attendance', 'announcements', 'profile'],
   };
 }
 

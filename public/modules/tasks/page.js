@@ -6,7 +6,7 @@ import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { renderTaskList } from '../../assets/js/shared/task-list.js';
 
 export async function renderTasksPage(panel, url) {
-  await renderShell({ pageTitle: 'Tugas Saya', activeNav: 'tasks', hasFab: true });
+  await renderShell({ pageTitle: 'Jurnal Kegiatan', activeNav: 'tasks', hasFab: true });
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
@@ -21,8 +21,8 @@ export async function renderTasksPage(panel, url) {
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
-      'Tugas Saya',
-      'Ringkasan kegiatan yang Anda catat beserta status verifikasi pembimbing PKL.'
+      'Jurnal Kegiatan',
+      'Ringkasan kegiatan PKL yang Anda catat beserta status verifikasi pembimbing PKL.'
     );
 
     const stripEl = panel.querySelector('[data-ref="status-strip"]');
@@ -36,21 +36,41 @@ export async function renderTasksPage(panel, url) {
       if (!todayStripEl) return;
       try {
         const data = await apiRequest('/api/attendance', { noCache: true, skipDedup: true });
-        const present = data.today && data.today.type === 'present' && data.today.status === 'approved';
-        const filed = Boolean(data.today);
+        const today = data.today;
+        const status = today?.status || '';
+        const isLeave = today?.type === 'leave';
+        const modifier = status === 'approved'
+          ? ' today-shortcut--approved'
+          : status === 'rejected'
+            ? ' today-shortcut--rejected'
+            : status === 'pending'
+              ? ' today-shortcut--pending'
+              : '';
         const card = document.createElement('a');
-        card.className = `today-shortcut${ filed ? ' today-shortcut--done' : '' }`;
+        card.className = `today-shortcut${modifier}`;
         card.setAttribute('href', '/attendance');
         card.setAttribute('data-link', '');
         const icon = document.createElement('span');
         icon.className = 'material-symbols-outlined';
         icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = present ? 'check_circle' : (filed ? 'schedule' : 'event_available');
+        icon.textContent = status === 'approved'
+          ? 'check_circle'
+          : status === 'rejected'
+            ? 'cancel'
+            : status === 'pending'
+              ? 'schedule'
+              : 'event_available';
         const text = document.createElement('span');
         text.className = 'today-shortcut__text';
         const title = document.createElement('span');
         title.className = 'today-shortcut__title';
-        title.textContent = present ? 'Kehadiran hari ini terkonfirmasi' : (filed ? 'Absensi hari ini menunggu konfirmasi' : 'Belum absen hari ini');
+        title.textContent = status === 'approved'
+          ? (isLeave ? 'Izin hari ini disetujui' : 'Kehadiran hari ini terkonfirmasi')
+          : status === 'rejected'
+            ? 'Pengajuan izin hari ini ditolak'
+            : status === 'pending'
+              ? (isLeave ? 'Pengajuan izin menunggu persetujuan' : 'Absensi hari ini menunggu konfirmasi')
+              : 'Belum absen hari ini';
         const hint = document.createElement('span');
         hint.className = 'today-shortcut__hint';
         hint.textContent = data.server_date ? `Tanggal ${data.server_date} WIB. Ketuk untuk membuka Absensi.` : 'Ketuk untuk membuka Absensi.';
@@ -110,18 +130,18 @@ export async function renderTasksPage(panel, url) {
       const emptyConfig = (summary.all ?? 0) === 0
         ? {
             icon: 'assignment',
-            title: 'Belum ada tugas yang disetor',
+            title: 'Belum ada kegiatan yang dicatat',
             body: 'Mulai catat pekerjaan yang sudah selesai beserta lampiran buktinya agar dapat diperiksa pembimbing PKL.',
             actionHref: '/tasks/create',
-            actionLabel: 'Setor Tugas Pertama',
+            actionLabel: 'Catat Kegiatan Pertama',
             actionVariant: 'filled',
           }
         : {
             icon: 'assignment',
-            title: 'Tidak ada tugas pada status ini',
-            body: 'Belum ada laporan tugas dengan status yang sedang dipilih.',
+            title: 'Tidak ada kegiatan pada status ini',
+            body: 'Belum ada catatan kegiatan dengan status atau pencarian yang sedang dipilih.',
             actionHref: '/tasks',
-            actionLabel: 'Tampilkan Semua Tugas',
+            actionLabel: 'Tampilkan Semua Kegiatan',
             actionVariant: 'outlined',
           };
 

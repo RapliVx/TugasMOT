@@ -1,5 +1,6 @@
 <div class="page-stack attendance-page">
     <div data-ref="intro-slot"></div>
+    <m-progress class="page-loading-bar" indeterminate data-ref="loading-bar" hidden aria-label="Memuat absensi"></m-progress>
     <p class="alert-banner alert-banner--info" data-attendance-message role="status" aria-live="polite"></p>
 
     <section class="form-surface attendance-today" aria-labelledby="attendance-today-heading">
@@ -30,6 +31,7 @@
             <label class="field-group" data-reason-wrap hidden>
                 <span class="field-label">Alasan izin</span>
                 <textarea class="native-input" name="reason" maxlength="2000" rows="3"></textarea>
+                <span class="field-hint">Jelaskan alasan izin dengan singkat, maksimal 2000 karakter.</span>
             </label>
             <p class="field-hint">Waktu masuk dicatat dari server dalam WIB. Koreksi hanya melalui pembimbing PKL.</p>
             <div class="form-actions">
@@ -41,7 +43,7 @@
     <section class="attendance-history-section" aria-labelledby="attendance-history-heading">
         <h2 id="attendance-history-heading" class="attendance-section-title">Riwayat Absensi</h2>
         <section class="filter-row attendance-filter-row" aria-label="Filter riwayat absensi">
-            <div class="toolbar-actions" data-connected="row">
+            <div class="toolbar-actions">
                 <m-button type="button" variant="outlined" data-attendance-open-filter icon='<span class="material-symbols-outlined" aria-hidden="true">tune</span>'>Filter Lanjutan</m-button>
                 <a class="btn-link btn-link--tonal" href="/journal" data-nav-href="/journal">
                     <span class="material-symbols-outlined" aria-hidden="true">today</span><span>Catatan Harian</span>

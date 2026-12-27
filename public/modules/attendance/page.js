@@ -3,6 +3,7 @@ import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
 import { createFilterStore, renderFilterPills, setupAdvancedFilterDialog } from '../../assets/js/shared/filters.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
+import { renderEmptyState } from '../../assets/js/shared/task-list.js';
 import { attendanceRequest, attendanceCard, bindHistory, bindAttendanceRefresh, displayDate, node, pageControls } from '../../assets/js/shared/attendance.js';
 
 const monthLabel = (value) => {
@@ -37,6 +38,7 @@ async function mount(panel) {
   const filterOpen = panel.querySelector('[data-attendance-open-filter]');
   const activeWrap = panel.querySelector('[data-attendance-active-filters]');
   const message = panel.querySelector('[data-attendance-message]');
+  const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
   const monthInput = filters.elements.month;
   const attendanceStore = createFilterStore({
     basePath: '/attendance',
@@ -52,7 +54,7 @@ async function mount(panel) {
   const renderPills = (month) => {
     renderFilterPills(activeWrap, month ? [`Bulan: ${monthLabel(month)}`] : []);
   };
-  const apply = (data, target) => {
+  const apply = async (data, target) => {
     if (panel.hidden || !panel.isConnected) return;
     const dateChanged = state.date && state.date !== data.server_date;
     state.date = data.server_date;
@@ -71,7 +73,13 @@ async function mount(panel) {
     }
     const list = panel.querySelector('[data-attendance-list]');
     list.replaceChildren(...data.entries.map((entry) => attendanceCard(entry, { history })));
-    if (!data.entries.length) list.append(node('p', 'Belum ada absensi pada bulan ini.', 'empty-state'));
+    if (!data.entries.length) {
+      await renderEmptyState(list, {
+        icon: 'event_busy',
+        title: 'Belum ada absensi pada bulan ini',
+        body: 'Catatan kehadiran dan pengajuan izin pada bulan yang dipilih akan tampil di sini.',
+      });
+    }
     observeConnectedShapes(list);
     pageControls(panel, data, target);
   };
@@ -98,14 +106,18 @@ async function mount(panel) {
     const request = ++state.generation;
     const target = new URL(state.url);
     const endpoint = `/api/attendance?${queryFor(target)}`;
-    const run = (data) => { if (request === state.generation) apply(data, target); };
+    const run = async (data) => { if (request === state.generation) await apply(data, target); };
     panel.setAttribute('aria-busy', 'true');
+    if (loadingBar) loadingBar.hidden = false;
     try {
-      run(await attendanceRequest(endpoint));
+      await run(await attendanceRequest(endpoint));
     } catch (error) {
       if (request === state.generation && !panel.hidden) setMessage(error.message, true);
     } finally {
-      if (request === state.generation) panel.setAttribute('aria-busy', 'false');
+      if (request === state.generation) {
+        panel.setAttribute('aria-busy', 'false');
+        if (loadingBar) loadingBar.hidden = true;
+      }
     }
   };
   form.addEventListener('submit', async (event) => {

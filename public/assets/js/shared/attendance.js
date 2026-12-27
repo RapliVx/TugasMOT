@@ -84,7 +84,7 @@ export function attendanceCard(entry, { history, edit, decision, select, sign } 
   if (entry.admin_note) {
     const note = node('div', '', 'admin-note-box');
     const title = node('span', '', 'admin-note-box__title');
-    title.append(icon('comment'), node('span', 'Catatan Pengurus'));
+    title.append(icon('comment'), node('span', 'Catatan Pembimbing PKL'));
     note.append(title, node('span', entry.admin_note, 'attendance-text'));
     body.append(note);
   }

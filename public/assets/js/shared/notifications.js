@@ -15,6 +15,14 @@ function formatTime(iso) {
   return `${d}/${m}/${y} ${parts[1].slice(0, 5)} WIB`;
 }
 
+function closePanel(slot) {
+  if (!slot) return;
+  const panel = slot.querySelector('[data-notification-panel]');
+  const toggle = slot.querySelector('[data-notification-toggle]');
+  if (panel) panel.hidden = true;
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+}
+
 function ensurePanel(slot) {
   let panel = slot.querySelector('[data-notification-panel]');
   if (panel) return panel;
@@ -61,13 +69,12 @@ function ensurePanel(slot) {
       const currentPanel = activeSlot.querySelector('[data-notification-panel]');
       if (!currentPanel) return;
       if (currentPanel.contains(event.target) || activeSlot.contains(event.target)) return;
-      currentPanel.hidden = true;
+      closePanel(activeSlot);
     });
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !activeSlot) return;
-      const currentPanel = activeSlot.querySelector('[data-notification-panel]');
-      if (currentPanel) currentPanel.hidden = true;
+      closePanel(activeSlot);
     });
   }
 
@@ -123,7 +130,7 @@ function renderList(panel, items, unread) {
 
     link.append(icon, text);
     link.addEventListener('click', () => {
-      panel.hidden = true;
+      closePanel(activeSlot);
     });
     list.appendChild(link);
   });

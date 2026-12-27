@@ -1,6 +1,7 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { navigate, setFlash } from '../../assets/js/core/state.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
+import { todayJakarta } from '../../assets/js/shared/attendance.js';
 import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
 import { renderAlertBanner, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
@@ -33,7 +34,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
   const isEdit = taskId !== null;
 
   await renderShell({
-    pageTitle: isEdit ? 'Perbarui Tugas' : 'Setor Tugas',
+    pageTitle: isEdit ? 'Perbarui Kegiatan' : 'Catat Kegiatan',
     activeNav: isEdit ? 'tasks' : 'create',
   });
 
@@ -140,6 +141,10 @@ export async function renderTaskFormPage(panel, taskId = null) {
         descField.setAttribute('error', '');
       } else if (completedAt === '') {
         message = 'Waktu selesai dikerjakan wajib diisi.';
+      } else if (completedAt.slice(0, 10) > todayJakarta()) {
+        message = 'Waktu selesai tidak boleh di masa depan.';
+        completedError.textContent = message;
+        completedError.hidden = false;
       } else if (fileError) {
         message = fileError;
         attachmentError.textContent = fileError;
@@ -239,9 +244,11 @@ export async function renderTaskFormPage(panel, taskId = null) {
   const revisionSlot = panel.querySelector('[data-ref="revision-slot"]');
   const submitBtn = form.querySelector('[data-ref="submit-btn"]');
 
+  completedInput.max = `${todayJakarta()}T23:59`;
+
   await renderPageIntro(
     panel.querySelector('[data-ref="intro-slot"]'),
-    isEdit ? 'Perbarui Laporan Tugas' : 'Setor Laporan Tugas',
+    isEdit ? 'Perbarui Catatan Kegiatan' : 'Catat Kegiatan',
     isEdit
       ? 'Perbaiki rincian kegiatan Anda agar dapat diperiksa ulang oleh pembimbing PKL.'
       : 'Isi rincian pekerjaan yang telah diselesaikan beserta lampiran bukti jika ada.'
@@ -310,7 +317,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
       await navigate('/tasks', { replace: true });
     }
   } else {
-    submitBtn.textContent = 'Kirim Laporan';
+    submitBtn.textContent = 'Simpan Kegiatan';
     titleField.value = '';
     descField.value = '';
     completedInput.value = currentLocalDatetimeInput();
