@@ -148,7 +148,9 @@ export async function renderTasksPage(panel, url) {
       await renderTaskList(tasksContent, data.tasks || [], 'user', emptyConfig);
     };
 
+    let loadGeneration = 0;
     const loadData = async (statusParam, searchParam = '', { forceRefresh = false } = {}) => {
+      const generation = ++loadGeneration;
       const params = new URLSearchParams();
       if (statusParam && statusParam !== 'all') params.set('status', statusParam);
       const search = String(searchParam || '').trim();
@@ -178,6 +180,7 @@ export async function renderTasksPage(panel, url) {
         }
         if (cached.isFresh) return;
         apiRequest(endpoint).then((fresh) => {
+          if (generation !== loadGeneration || panel.hidden) return;
           panel._lastDataRef = fresh;
           return applyData(fresh);
         }).catch(() => {});
@@ -187,12 +190,13 @@ export async function renderTasksPage(panel, url) {
       if (loadingBar) loadingBar.hidden = false;
       try {
         const data = await apiRequest(endpoint);
+        if (generation !== loadGeneration || panel.hidden) return;
         panel._lastDataRef = data;
         await applyData(data);
       } catch {
         // Handled by apiRequest.
       } finally {
-        if (loadingBar) loadingBar.hidden = true;
+        if (generation === loadGeneration && loadingBar) loadingBar.hidden = true;
       }
     };
 

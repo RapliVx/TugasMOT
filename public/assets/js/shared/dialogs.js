@@ -44,11 +44,15 @@ export function setupDeleteDialog(dialogEl, onDeleted) {
   initExternalSubmitButtons(dialog);
 
   let currentAction = '';
+  let busy = false;
+  const submitBtn = dialog.querySelector('[data-submit-form]');
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!currentAction) return;
+    if (!currentAction || busy) return;
 
+    busy = true;
+    if (submitBtn) submitBtn.disabled = true;
     setFormLoading(form, true);
     try {
       const res = await apiRequest(currentAction, { method: 'POST' });
@@ -61,6 +65,8 @@ export function setupDeleteDialog(dialogEl, onDeleted) {
       setFlash('error', err.message || 'Gagal menghapus tugas.');
       await flushFlashMessages();
     } finally {
+      busy = false;
+      if (submitBtn) submitBtn.disabled = false;
       setFormLoading(form, false);
     }
   });
@@ -111,6 +117,8 @@ export function setupVerifyDialog(dialogEl, onVerified) {
   const clientErrorText = dialogEl.querySelector('#verify-client-error-text');
 
   let currentAction = '';
+  let busy = false;
+  const submitBtn = dialog.querySelector('[data-submit-form]');
 
   imageEl?.addEventListener('error', () => {
     imageEl.hidden = true;
@@ -141,7 +149,7 @@ export function setupVerifyDialog(dialogEl, onVerified) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!currentAction) return;
+    if (!currentAction || busy) return;
 
     const selectedStatus = statusRadios?.value ?? 'approved';
     const noteText = getNoteValue();
@@ -156,6 +164,8 @@ export function setupVerifyDialog(dialogEl, onVerified) {
     noteField?.removeAttribute('error');
     clientError.hidden = true;
     clientErrorText.textContent = '';
+    busy = true;
+    if (submitBtn) submitBtn.disabled = true;
     setFormLoading(form, true);
 
     try {
@@ -171,6 +181,8 @@ export function setupVerifyDialog(dialogEl, onVerified) {
       clientErrorText.textContent = err.message || 'Gagal menyimpan verifikasi.';
       clientError.hidden = false;
     } finally {
+      busy = false;
+      if (submitBtn) submitBtn.disabled = false;
       setFormLoading(form, false);
     }
   });
@@ -214,7 +226,10 @@ export function setupVerifyDialog(dialogEl, onVerified) {
       statusRadios.value = currentStatus === 'revision' ? 'revision' : 'approved';
     }
     if (noteField) {
-      noteField.value = btn.getAttribute('data-note') || '';
+      const noteValue = btn.getAttribute('data-note') || '';
+      noteField.value = noteValue;
+      const inner = noteField.shadowRoot?.querySelector('textarea, input');
+      if (inner) inner.value = noteValue;
       noteField.removeAttribute('error');
     }
     clientError.hidden = true;

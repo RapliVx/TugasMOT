@@ -65,7 +65,7 @@ class NotificationApiController extends BaseApiController
                     'time'       => $row['updated_at'],
                     'time_label' => format_id_datetime($row['updated_at']),
                     'href'       => $isSupervisor
-                        ? '/admin/attendance?status=pending'
+                        ? '/admin/attendance?' . http_build_query(['attendance_date' => (string) $row['attendance_date'], 'status' => 'pending'])
                         : '/journal?' . http_build_query(['date' => (string) $row['attendance_date'], 'user_id' => (int) $row['user_id']]),
                 ];
             }

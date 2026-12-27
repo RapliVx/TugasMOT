@@ -11,6 +11,18 @@ import {
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { renderEmptyState } from '../../assets/js/shared/task-list.js';
 
+const STATUS_LABELS = {
+  pending: 'Menunggu',
+  approved: 'Disetujui',
+  revision: 'Perlu Revisi',
+  rejected: 'Ditolak',
+  deleted: 'Dihapus',
+};
+
+function statusLabel(value) {
+  return STATUS_LABELS[value] || value || '';
+}
+
 function buildAuditUrl(basePath, filters, page = 1) {
   const params = new URLSearchParams();
   if (filters.type && filters.type !== 'all') params.set('type', filters.type);
@@ -130,7 +142,7 @@ export async function renderAdminAuditPage(panel, url) {
         const meta = document.createElement('p');
         meta.className = 'field-hint';
         const statusPart = entry.new_status
-          ? ` | Status: ${entry.old_status && entry.old_status !== entry.new_status ? `${entry.old_status} -> ` : ''}${entry.new_status}`
+          ? ` | Status: ${entry.old_status && entry.old_status !== entry.new_status ? `${statusLabel(entry.old_status)} -> ` : ''}${statusLabel(entry.new_status)}`
           : '';
         meta.textContent = `Oleh ${entry.actor_name || 'Sistem'}${entry.owner_name ? ` | Pemilik: ${entry.owner_name}` : ''}${statusPart}`;
 
@@ -163,9 +175,9 @@ export async function renderAdminAuditPage(panel, url) {
       syncPills();
       const cached = forceRefresh ? null : getCachedResponse(endpoint);
       if (cached?.data) {
-        applyData(cached.data);
+        await applyData(cached.data, request);
         if (cached.isFresh) return;
-        apiRequest(endpoint).then((fresh) => { if (request === state.generation) applyData(fresh); }).catch(() => {});
+        apiRequest(endpoint).then((fresh) => { if (request === state.generation && !panel.hidden) return applyData(fresh, request); }).catch(() => {});
         return;
       }
       messageEl.textContent = 'Memuat riwayat audit...';
@@ -173,7 +185,7 @@ export async function renderAdminAuditPage(panel, url) {
       try {
         const data = await apiRequest(endpoint);
         if (request !== state.generation || panel.hidden) return;
-        applyData(data);
+        await applyData(data, request);
       } catch (error) {
         if (request === state.generation && !panel.hidden) {
           messageEl.textContent = error.message || 'Gagal memuat riwayat audit.';
@@ -182,7 +194,8 @@ export async function renderAdminAuditPage(panel, url) {
       }
     };
 
-    const applyData = async (data) => {
+    const applyData = async (data, request = state.generation) => {
+      if (request !== state.generation || panel.hidden) return;
       state.page = data.page || 1;
       const perPage = data.per_page || 20;
       state.totalPages = Math.max(1, Math.ceil((data.total || 0) / perPage));
@@ -191,6 +204,7 @@ export async function renderAdminAuditPage(panel, url) {
         : 'Belum ada catatan audit.';
       messageEl.className = 'alert-banner alert-banner--info';
       await renderList(data.entries || []);
+      if (request !== state.generation || panel.hidden) return;
       pageLabel.textContent = `Halaman ${state.page} dari ${state.totalPages} (${data.total || 0} catatan)`;
       prevBtn.disabled = state.page <= 1;
       nextBtn.disabled = state.page >= state.totalPages;

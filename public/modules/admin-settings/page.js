@@ -28,7 +28,9 @@ export async function renderAdminSettingsPage(panel) {
 
     const messageEl = panel.querySelector('[data-settings-message]');
     const brandingForm = panel.querySelector('[data-branding-form]');
+    const brandingSubmit = panel.querySelector('[data-branding-submit]');
     const holidayForm = panel.querySelector('[data-holiday-form]');
+    const holidaySubmit = panel.querySelector('[data-holiday-submit]');
     const holidayList = panel.querySelector('[data-holiday-list]');
     const skipToggle = panel.querySelector('[data-skip-off-days]');
     const announcementForm = panel.querySelector('[data-announcement-form]');
@@ -118,7 +120,7 @@ export async function renderAdminSettingsPage(panel) {
         body.textContent = item.body;
         const meta = document.createElement('p');
         meta.className = 'field-hint';
-        meta.textContent = `${item.author_name || 'Pengurus'} | ${item.created_at_label || ''}`;
+        meta.textContent = `${item.author_name || 'Koordinator'} | ${item.created_at_label || ''}`;
 
         const actions = document.createElement('div');
         actions.className = 'card-action-group';
@@ -199,6 +201,7 @@ export async function renderAdminSettingsPage(panel) {
       event.preventDefault();
       if (busy) return;
       busy = true;
+      if (holidaySubmit) holidaySubmit.disabled = true;
       setFormLoading(holidayForm, true);
       try {
         const res = await apiRequest('/api/admin/holidays', {
@@ -215,6 +218,7 @@ export async function renderAdminSettingsPage(panel) {
         setMessage(error.message || 'Gagal menambahkan hari libur.', 'error');
       } finally {
         busy = false;
+        if (holidaySubmit) holidaySubmit.disabled = false;
         setFormLoading(holidayForm, false);
       }
     });
@@ -274,7 +278,7 @@ export async function renderAdminSettingsPage(panel) {
         const data = await apiRequest('/api/branding', { noCache: true, skipDedup: true });
         brandingForm.elements.name.value = data.name === 'TugasMOT' ? '' : (data.name || '');
         brandingForm.elements.institution.value = data.institution || '';
-        brandingForm.elements.tagline.value = data.tagline === 'Catat laporan tugas yang selesai dikerjakan dan pantau status verifikasinya.' ? '' : (data.tagline || '');
+        brandingForm.elements.tagline.value = data.tagline === 'Catatan harian PKL untuk siswa, guru pembimbing, dan pembimbing PKL.' ? '' : (data.tagline || '');
       } catch {
         // Branding form keeps defaults when unavailable.
       }
@@ -284,6 +288,7 @@ export async function renderAdminSettingsPage(panel) {
       event.preventDefault();
       if (busy) return;
       busy = true;
+      if (brandingSubmit) brandingSubmit.disabled = true;
       setFormLoading(brandingForm, true);
       try {
         const res = await apiRequest('/api/admin/settings/branding', {
@@ -300,6 +305,7 @@ export async function renderAdminSettingsPage(panel) {
         setMessage(error.message || 'Gagal menyimpan branding.', 'error');
       } finally {
         busy = false;
+        if (brandingSubmit) brandingSubmit.disabled = false;
         setFormLoading(brandingForm, false);
       }
     });

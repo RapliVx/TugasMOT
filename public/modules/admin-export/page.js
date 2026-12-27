@@ -132,7 +132,7 @@ function initPage(panel) {
         emptyLabel: 'Semua siswa',
         value: memberValue,
         getLabel: (member) => `${member.name}${Number(member.is_active ?? 1) === 0 ? ' (nonaktif)' : ''}`,
-        fallbackPrefix: 'Anggota',
+        fallbackPrefix: 'Siswa',
       });
       ['user_id', 'status', 'date_from', 'date_to', ...(report === 'attendance' ? ['type'] : [])].forEach((key) => {
         input(key).value = filters[key] == null || filters[key] === '' ? (key === 'status' || key === 'type' ? 'all' : '') : String(filters[key]);
@@ -311,7 +311,7 @@ function initPage(panel) {
     setMode(selectedReport(url.searchParams));
     ['user_id', 'date_from', 'date_to', 'status', 'type'].forEach((key) => {
       const value = url.searchParams.get(key) || (key === 'status' || key === 'type' ? 'all' : '');
-      if (key === 'user_id' && value && ![...input(key).options].some((option) => option.value === value)) input(key).add(new Option(`Anggota #${value}`, value));
+      if (key === 'user_id' && value && ![...input(key).options].some((option) => option.value === value)) input(key).add(new Option(`Siswa #${value}`, value));
       input(key).value = value;
     });
     if (activeReport === 'attendance' && url.searchParams.has('attendance_date') && !url.searchParams.has('date_from') && !url.searchParams.has('date_to')) {

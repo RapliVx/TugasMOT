@@ -109,7 +109,7 @@ class AdminUserApiController extends BaseApiController
         $row = $model->findWithStats($id);
 
         return $this->jsonOk([
-            'message' => 'Akun anggota berhasil ditambahkan.',
+            'message' => 'Akun berhasil ditambahkan.',
             'user'    => $row ? $this->serializeUser($row) : null,
         ], 201);
     }
@@ -158,7 +158,7 @@ class AdminUserApiController extends BaseApiController
         $roleDowngrade = (int) ($existing['is_coordinator'] ?? 0) === 1 && ($data['is_coordinator'] !== 1 || $data['is_active'] === 0 || $data['role'] === 'student');
 
         if ($roleDowngrade && $model->countActiveAdmins($id) === 0) {
-            $errors['role'] = 'Harus tersisa minimal satu pengurus aktif.';
+            $errors['role'] = 'Harus tersisa minimal satu koordinator aktif.';
         }
         if ($id === $actorId && ($data['role'] !== $existing['role'] || $data['is_active'] === 0 || $data['is_coordinator'] !== (int) ($existing['is_coordinator'] ?? 0))) {
             $errors['role'] = 'Anda tidak dapat menonaktifkan atau menurunkan peran akun sendiri.';
@@ -197,9 +197,20 @@ class AdminUserApiController extends BaseApiController
             return $this->jsonError('Gagal memperbarui akun. Coba lagi.', 500);
         }
 
+        if ($id === $actorId) {
+            session()->set([
+                'user_name'      => $data['name'],
+                'user_username'  => $data['username'],
+                'user_email'     => $data['email'],
+                'role'           => $data['role'],
+                'is_coordinator' => $data['is_coordinator'],
+                'auth_version'   => $model->getAuthVersion($id),
+            ]);
+        }
+
         $row = $model->findWithStats($id);
         $message = $data['password'] !== null
-            ? 'Akun dan kata sandi berhasil diperbarui. Sesi akun tersebut telah diakhiri.'
+            ? 'Akun dan kata sandi berhasil diperbarui. Sesi akun di perangkat lain telah diakhiri.'
             : 'Akun berhasil diperbarui.';
 
         return $this->jsonOk([
@@ -220,11 +231,12 @@ class AdminUserApiController extends BaseApiController
             return $this->jsonError('Anda tidak dapat menghapus akun sendiri.', 422);
         }
         if ((int) ($existing['is_coordinator'] ?? 0) === 1 && $model->countActiveAdmins($id) === 0) {
-            return $this->jsonError('Harus tersisa minimal satu pengurus aktif.', 422);
+            return $this->jsonError('Harus tersisa minimal satu koordinator aktif.', 422);
         }
 
         $db = Database::connect();
-        $hasHistory = (int) $db->table('tasks')->where('user_id', $id)->countAllResults() > 0
+        $hasHistory = (int) $db->table('tasks')->groupStart()->where('user_id', $id)->orWhere('verified_by', $id)->groupEnd()->countAllResults() > 0
+            || (int) $db->table('task_logs')->groupStart()->where('actor_id', $id)->orWhere('task_owner_id', $id)->groupEnd()->countAllResults() > 0
             || (int) $db->table('attendances')->groupStart()->where('user_id', $id)->orWhere('created_by', $id)->orWhere('reviewed_by', $id)->groupEnd()->countAllResults() > 0
             || (int) $db->table('attendance_logs')->where('actor_id', $id)->countAllResults() > 0
             || (int) $db->table('attendance_signatures')->where('signer_id', $id)->countAllResults() > 0

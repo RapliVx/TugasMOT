@@ -54,7 +54,7 @@ export async function renderAdminRecapPage(panel, url) {
         emptyLabel: 'Semua siswa',
         value: filters.user_id || '',
         getLabel: (member) => `${member.name}${member.is_active ? '' : ' (nonaktif)'}`,
-        fallbackPrefix: 'Anggota',
+        fallbackPrefix: 'Siswa',
       });
     };
 
@@ -68,7 +68,7 @@ export async function renderAdminRecapPage(panel, url) {
       const memberTh = document.createElement('th');
       memberTh.className = 'recap-table__member';
       memberTh.scope = 'col';
-      memberTh.textContent = 'Anggota';
+      memberTh.textContent = 'Siswa';
       headRow.appendChild(memberTh);
 
       data.days.forEach((day) => {
@@ -181,8 +181,10 @@ export async function renderAdminRecapPage(panel, url) {
     };
 
     const applyInlineFilters = () => {
+      const nextMonth = monthInput.value || filters.month || todayMonth();
+      if (!monthInput.value) monthInput.value = nextMonth;
       load({
-        month: monthInput.value || filters.month || todayMonth(),
+        month: nextMonth,
         user_id: String(memberSelect.value || '').trim(),
       }, { push: true });
     };

@@ -22,9 +22,6 @@ class FileController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Lampiran tidak ditemukan.');
         }
 
-        $sessionRole   = (string) session()->get('role');
-        $sessionUserId = (int) session()->get('user_id');
-
         if (! \App\Libraries\PklAccess::canViewStudent((int) $task['user_id'])) {
             return $this->response
                 ->setStatusCode(403)

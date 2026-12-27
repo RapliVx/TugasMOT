@@ -100,7 +100,11 @@ export async function renderLoginPage(panel, url) {
   }
 
   const passwordField = panel.querySelector('m-text-field[name="password"]');
-  if (passwordField) passwordField.value = '';
+  if (passwordField) {
+    passwordField.value = '';
+    const inner = passwordField.shadowRoot?.querySelector('input');
+    if (inner) inner.value = '';
+  }
 
   const noticeSlot = panel.querySelector('[data-ref="notice-slot"]');
   const errorSlot = panel.querySelector('[data-ref="error-slot"]');

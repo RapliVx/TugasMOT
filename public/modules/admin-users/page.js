@@ -146,7 +146,7 @@ export async function renderAdminUsersPage(panel, url) {
         body.className = 'task-card__body';
         const meta = document.createElement('p');
         meta.className = 'field-hint';
-        meta.textContent = `${user.role_label} | ${user.task_count} tugas | ${user.attendance_count} absensi`;
+        meta.textContent = `${user.role_label}${user.is_coordinator ? ' (Koordinator)' : ''} | ${user.task_count} kegiatan | ${user.attendance_count} absensi`;
         const lastLogin = document.createElement('p');
         lastLogin.className = 'field-hint';
         lastLogin.textContent = `Terakhir masuk: ${user.last_login_label || '-'}`;
@@ -340,11 +340,14 @@ export async function renderAdminUsersPage(panel, url) {
       syncUrl();
       load();
     });
-    panel.querySelector('[data-user-delete-close]').addEventListener('click', () => deleteDialog.close());
+    const deleteCloseBtn = panel.querySelector('[data-user-delete-close]');
+    deleteCloseBtn.addEventListener('click', () => deleteDialog.close());
     deleteConfirm.addEventListener('click', async () => {
       if (!state.deletingId || state.busy) return;
       state.busy = true;
       deleteConfirm.disabled = true;
+      if (deleteCloseBtn) deleteCloseBtn.disabled = true;
+      setFormLoading(deleteDialog, true);
       try {
         const res = await apiRequest(`/api/admin/users/${state.deletingId}/delete`, { method: 'POST' });
         deleteDialog.close();
@@ -356,6 +359,8 @@ export async function renderAdminUsersPage(panel, url) {
       } finally {
         state.busy = false;
         deleteConfirm.disabled = false;
+        if (deleteCloseBtn) deleteCloseBtn.disabled = false;
+        setFormLoading(deleteDialog, false);
       }
     });
 

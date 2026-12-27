@@ -55,7 +55,7 @@ class TaskApiController extends BaseApiController
         return array_map(static function (array $row): array {
             $label = match ($row['action']) {
                 'created'  => 'Disetor',
-                'updated'  => 'Diperbarui anggota',
+                'updated'  => 'Diperbarui siswa',
                 'approved' => 'Disetujui',
                 'revision' => 'Diminta revisi',
                 default    => (string) $row['action'],

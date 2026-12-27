@@ -35,7 +35,7 @@ export async function renderAdminDashboardPage(panel) {
           ]
         : [
             { label: 'Antrean Verifikasi', icon: 'schedule', value: kpi.pending_tasks ?? 0, modifier: 'highlight', href: '/admin/monitor?status=pending' },
-            { label: 'Menunggu Paraf', icon: 'draw', value: kpi.pending_attendance ?? 0, modifier: '', href: '/admin/attendance?status=pending' },
+            { label: 'Menunggu Paraf', icon: 'draw', value: kpi.signable_attendance ?? kpi.pending_attendance ?? 0, modifier: '', href: '/admin/attendance?status=signable' },
             { label: 'Siswa PKL Aktif', icon: 'school', value: kpi.active_members ?? 0, modifier: '', href: isCoordinator() ? '/admin/users?role=student&active=1' : '/journal' },
             { label: 'Tingkat Disetujui', icon: 'task_alt', value: `${Number(kpi.approved_rate ?? 0).toLocaleString('id-ID')}%`, modifier: 'approved', href: '/admin/monitor?status=approved' },
           ];
@@ -134,13 +134,21 @@ export async function renderAdminDashboardPage(panel) {
   if (quickLinks) observeConnectedShapes(quickLinks);
 
   const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
+  const errorBanner = panel.querySelector('[data-dashboard-error]');
   const load = async () => {
     if (loadingBar) loadingBar.hidden = false;
+    if (errorBanner) {
+      errorBanner.hidden = true;
+      errorBanner.textContent = '';
+    }
     try {
       const data = await apiRequest('/api/admin/dashboard', { noCache: true, skipDedup: true });
       await panel._applyDashboard(data);
-    } catch {
-      // Errors are surfaced globally by apiRequest.
+    } catch (err) {
+      if (errorBanner) {
+        errorBanner.textContent = err.message || 'Gagal memuat data dashboard.';
+        errorBanner.hidden = false;
+      }
     } finally {
       if (loadingBar) loadingBar.hidden = true;
     }

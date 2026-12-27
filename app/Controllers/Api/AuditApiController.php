@@ -2,7 +2,6 @@
 
 namespace App\Controllers\Api;
 
-use App\Libraries\AttendanceRules;
 use App\Libraries\PklAccess;
 use App\Libraries\QueryFilters;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -143,11 +142,27 @@ class AuditApiController extends BaseApiController
                 $after  = $row['after_data'] !== null ? json_decode((string) $row['after_data'], true) : null;
                 $before = $row['before_data'] !== null ? json_decode((string) $row['before_data'], true) : null;
                 $date   = is_array($after) ? (string) ($after['attendance_date'] ?? '') : '';
+                $afterType   = is_array($after) ? (string) ($after['type'] ?? '') : '';
+                $afterStatus = is_array($after) ? (string) ($after['status'] ?? '') : '';
+                $typeLabel   = match ($afterType) {
+                    'present' => 'Hadir',
+                    'leave'   => 'Izin',
+                    default   => $afterType,
+                };
+                $statusLabel = match ($afterStatus) {
+                    'pending'  => 'Menunggu',
+                    'approved' => 'Disetujui',
+                    'rejected' => 'Ditolak',
+                    default    => $afterStatus,
+                };
+                $subject = $typeLabel !== '' && $statusLabel !== ''
+                    ? $typeLabel . ' / ' . $statusLabel
+                    : trim($typeLabel . $statusLabel);
                 $entries[] = [
                     'kind'             => 'attendance',
                     'id'               => (int) $row['id'],
                     'reference'        => 'Absensi #' . (int) $row['ref_id'] . ($date !== '' ? ' (' . $date . ')' : ''),
-                    'subject'          => is_array($after) ? ((string) ($after['type'] ?? '') . ' / ' . (string) ($after['status'] ?? '')) : '',
+                    'subject'          => $subject,
                     'actor_name'       => (string) $row['actor_name'],
                     'owner_name'       => (string) $row['owner_name'],
                     'action'           => (string) $row['action'],

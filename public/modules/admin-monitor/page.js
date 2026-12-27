@@ -15,6 +15,18 @@ import {
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { renderTaskList } from '../../assets/js/shared/task-list.js';
 
+const STATUS_LABELS = {
+  pending: 'Menunggu',
+  approved: 'Disetujui',
+  revision: 'Perlu Revisi',
+  rejected: 'Ditolak',
+  deleted: 'Dihapus',
+};
+
+function statusLabel(value) {
+  return STATUS_LABELS[value] || value || '';
+}
+
 function todayLocalYmd() {
   return todayJakarta();
 }
@@ -104,7 +116,7 @@ export async function renderAdminMonitorPage(panel, url) {
           if (log.old_status && log.new_status && log.old_status !== log.new_status) {
             const statusEl = document.createElement('p');
             statusEl.className = 'attendance-text';
-            statusEl.textContent = `Status: ${log.old_status} -> ${log.new_status}`;
+            statusEl.textContent = `Status: ${statusLabel(log.old_status)} -> ${statusLabel(log.new_status)}`;
             item.appendChild(statusEl);
           }
           if (log.note) {
@@ -221,12 +233,14 @@ export async function renderAdminMonitorPage(panel, url) {
       await renderTaskList(tasksContent, data.tasks || [], 'admin', emptyConfig);
     };
 
+    let loadGeneration = 0;
     const loadData = async (filters, { push = false, forceRefresh = false } = {}) => {
       const nextPath = buildMonitorUrl(filters);
       const currentPath = window.location.pathname + window.location.search;
       if (push && nextPath === currentPath) {
         return;
       }
+      const generation = ++loadGeneration;
       currentFilters = { ...filters };
       if (push) {
         window.history.pushState({}, '', nextPath);
@@ -258,6 +272,7 @@ export async function renderAdminMonitorPage(panel, url) {
         }
         if (cached.isFresh) return;
         apiRequest(endpoint).then((fresh) => {
+          if (generation !== loadGeneration || panel.hidden) return;
           panel._lastDataRef = fresh;
           return applyData(fresh);
         }).catch(() => {});
@@ -267,12 +282,13 @@ export async function renderAdminMonitorPage(panel, url) {
       if (loadingBar) loadingBar.hidden = false;
       try {
         const data = await apiRequest(endpoint);
+        if (generation !== loadGeneration || panel.hidden) return;
         panel._lastDataRef = data;
         await applyData(data);
       } catch {
         // Handled by apiRequest.
       } finally {
-        if (loadingBar) loadingBar.hidden = true;
+        if (generation === loadGeneration && loadingBar) loadingBar.hidden = true;
       }
     };
 
@@ -301,13 +317,6 @@ export async function renderAdminMonitorPage(panel, url) {
           date_from: kpiUrl.searchParams.get('date_from') || null,
           date_to: kpiUrl.searchParams.get('date_to') || null,
         }, { push: true });
-        return;
-      }
-
-      const resetAdv = event.target.closest('[data-reset-advanced]');
-      if (resetAdv) {
-        event.preventDefault();
-        loadData({ status: currentFilters.status, user_id: null, date_from: null, date_to: null }, { push: true });
         return;
       }
 

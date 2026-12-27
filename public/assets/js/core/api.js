@@ -35,12 +35,12 @@ const INVALIDATE_GROUPS = [
   ['/api/admin/monitor', ['/api/admin/monitor', '/api/tasks', '/api/daily-journal', '/api/admin/dashboard', '/api/audit', '/api/admin/audit', '/api/notifications']],
   ['/api/tasks', ['/api/tasks', '/api/admin/monitor', '/api/daily-journal', '/api/admin/dashboard', '/api/profile', '/api/audit', '/api/admin/audit', '/api/notifications']],
   ['/api/daily-journal', ['/api/daily-journal', '/api/notifications']],
-  ['/api/admin/users', ['/api/admin/users', '/api/admin/monitor', '/api/admin/dashboard', '/api/profile', '/api/admin/attendance/recap']],
+  ['/api/admin/users', ['/api/admin/users', '/api/admin/monitor', '/api/admin/dashboard', '/api/profile', '/api/admin/attendance/recap', '/api/daily-journal', '/api/admin/attendance', '/api/audit', '/api/admin/audit', '/api/notifications']],
   ['/api/admin/announcements', ['/api/admin/announcements', '/api/announcements']],
   ['/api/announcements', ['/api/announcements', '/api/admin/announcements']],
   ['/api/admin/holidays', ['/api/admin/holidays', '/api/admin/attendance', '/api/attendance', '/api/admin/dashboard', '/api/admin/attendance/recap']],
   ['/api/admin/settings', ['/api/admin/settings', '/api/branding', '/api/admin/attendance', '/api/attendance', '/api/admin/dashboard', '/api/admin/attendance/recap']],
-  ['/api/profile', ['/api/profile', '/api/tasks']],
+  ['/api/profile', ['/api/profile', '/api/tasks', '/api/daily-journal']],
 ];
 
 function invalidateFor(url) {

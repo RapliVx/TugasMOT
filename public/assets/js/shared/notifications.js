@@ -4,6 +4,7 @@ import { appState } from '../core/state.js';
 let pollTimer = null;
 let initialized = false;
 let globalListenersBound = false;
+let visibilityListenerBound = false;
 let activeSlot = null;
 let currentItems = [];
 
@@ -189,7 +190,10 @@ export function initNotifications(slot) {
         refreshNotifications(activeSlot);
       }
     }, 60_000);
+  }
 
+  if (!visibilityListenerBound) {
+    visibilityListenerBound = true;
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && appState.authenticated && activeSlot?.isConnected) {
         refreshNotifications(activeSlot);
@@ -205,4 +209,11 @@ export function stopNotifications() {
     window.clearInterval(pollTimer);
     pollTimer = null;
   }
+}
+
+export function resetNotifications() {
+  stopNotifications();
+  initialized = false;
+  currentItems = [];
+  activeSlot = null;
 }

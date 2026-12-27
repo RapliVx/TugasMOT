@@ -24,6 +24,13 @@ function validatePickedFile(file) {
   return '';
 }
 
+function setFieldValue(el, value) {
+  if (!el) return;
+  el.value = value;
+  const inner = el.shadowRoot?.querySelector('input, textarea');
+  if (inner) inner.value = value;
+}
+
 function currentLocalDatetimeInput() {
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
@@ -264,8 +271,8 @@ export async function renderTaskFormPage(panel, taskId = null) {
   if (isEdit) {
     submitBtn.textContent = 'Simpan Perubahan';
     const populateEditTask = async (task) => {
-      titleField.value = task.title || '';
-      descField.value = task.description || '';
+      setFieldValue(titleField, task.title || '');
+      setFieldValue(descField, task.description || '');
       completedInput.value = task.completed_at_input || currentLocalDatetimeInput();
 
       if (task.has_attachment && task.attachment_url) {
@@ -318,8 +325,8 @@ export async function renderTaskFormPage(panel, taskId = null) {
     }
   } else {
     submitBtn.textContent = 'Simpan Kegiatan';
-    titleField.value = '';
-    descField.value = '';
+    setFieldValue(titleField, '');
+    setFieldValue(descField, '');
     completedInput.value = currentLocalDatetimeInput();
   }
 }

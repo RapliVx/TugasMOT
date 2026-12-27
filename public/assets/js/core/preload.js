@@ -37,6 +37,7 @@ const ADMIN_TEMPLATES = [
   'modules/admin-recap/page.html',
   'modules/admin-audit/page.html',
   'modules/admin-settings/page.html',
+  'modules/announcements/page.html',
   'components/kpi-card.html',
   'components/filter-dialog.html',
   'components/verify-dialog.html',

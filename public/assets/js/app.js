@@ -35,9 +35,20 @@ function closePanelDialogs(panel) {
   });
 }
 
+function closeDetachedDialogs() {
+  document.querySelectorAll('body > m-dialog[open]').forEach((dialog) => {
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  });
+}
+
 function activatePanel(panelKey) {
   const pageSlot = document.getElementById('page-slot');
-  const ownerRole = appState.authenticated ? (appState.user?.role || 'guest') : 'guest';
+  const ownerRole = appState.authenticated
+    ? `${appState.user?.id || ''}:${appState.user?.role || 'guest'}:${isCoordinator()}`
+    : 'guest';
+
+  closeDetachedDialogs();
 
   if (currentOwnerRole !== ownerRole) {
     currentOwnerRole = ownerRole;

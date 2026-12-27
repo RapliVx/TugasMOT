@@ -4,6 +4,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', '
 let chartJsPromise = null;
 let themeObserver = null;
 const registry = new Map();
+const generations = new WeakMap();
 
 function shortDate(ymd) {
   const parts = String(ymd || '').split('-');
@@ -237,6 +238,9 @@ function renderEmpty(container, message) {
 export async function renderLineChart(container, groups, { ariaLabel = 'Grafik', yMax = null } = {}) {
   if (!container) return;
 
+  const generation = (generations.get(container) || 0) + 1;
+  generations.set(container, generation);
+
   const previous = registry.get(container);
   previous?.chart?.destroy?.();
 
@@ -256,13 +260,14 @@ export async function renderLineChart(container, groups, { ariaLabel = 'Grafik',
   try {
     Chart = await loadChartJs();
   } catch {
+    if (generations.get(container) !== generation) return;
     registry.delete(container);
     renderEmpty(container, 'Grafik tidak dapat dimuat. Periksa koneksi lalu muat ulang halaman.');
     return;
   }
 
-  // Container may have been re-rendered while Chart.js was loading.
-  if (!container.isConnected) return;
+  // Container may have been re-rendered or superseded while Chart.js was loading.
+  if (!container.isConnected || generations.get(container) !== generation) return;
 
   const options = { ariaLabel, yMax };
   const chart = new Chart(canvas.getContext('2d'), buildConfig(groups, options));

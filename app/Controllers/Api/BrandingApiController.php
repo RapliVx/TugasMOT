@@ -2,14 +2,13 @@
 
 namespace App\Controllers\Api;
 
-use App\Libraries\AttendanceRules;
 use App\Models\SettingModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class BrandingApiController extends BaseApiController
 {
     public const DEFAULT_NAME    = 'TugasMOT';
-    public const DEFAULT_TAGLINE = 'Catat laporan tugas yang selesai dikerjakan dan pantau status verifikasinya.';
+    public const DEFAULT_TAGLINE = 'Catatan harian PKL untuk siswa, guru pembimbing, dan pembimbing PKL.';
 
     public function index(): ResponseInterface
     {

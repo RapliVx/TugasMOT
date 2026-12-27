@@ -97,21 +97,36 @@ class AdminDashboardApiController extends BaseApiController
             }
         }
 
-        $pendingAttendance = (int) \App\Libraries\PklAccess::scope($db->table('attendances'), 'user_id')->where('status', 'pending')->countAllResults();
+        $pendingAttendance = (int) \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
+            ->join('users u', 'u.id = a.user_id')
+            ->where('u.role', 'student')
+            ->where('u.is_active', 1)
+            ->where('a.status', 'pending')
+            ->countAllResults();
+        $signableAttendance = (int) \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
+            ->join('users u', 'u.id = a.user_id')
+            ->join('attendance_signatures s', 's.attendance_id = a.id AND s.attendance_version = a.version', 'left')
+            ->where('u.role', 'student')
+            ->where('u.is_active', 1)
+            ->where('a.type', 'present')
+            ->whereIn('a.status', ['pending', 'approved'])
+            ->where('s.id IS NULL', null, false)
+            ->countAllResults();
         $activeMembers = (int) \App\Libraries\PklAccess::scope($db->table('users'), 'id')->where('role', 'student')->where('is_active', 1)->countAllResults();
         $totalTasks = array_sum($taskStatus);
         $approvedRate = $totalTasks > 0 ? round(($taskStatus['approved'] / $totalTasks) * 100, 1) : 0.0;
 
         return $this->jsonOk([
             'kpi' => [
-                'pending_tasks'      => $taskStatus['pending'],
-                'pending_attendance' => $pendingAttendance,
-                'active_members'     => $activeMembers,
-                'approved_rate'      => $approvedRate,
-                'today_completed'    => $taskTrend[$today]['completed'] ?? 0,
-                'today_present'      => $attendanceToday['approved'] + $attendanceToday['pending'],
-                'today_leave'        => $attendanceToday['leave'],
-                'today_missing'      => $attendanceToday['missing'],
+                'pending_tasks'       => $taskStatus['pending'],
+                'pending_attendance'  => $pendingAttendance,
+                'signable_attendance' => $signableAttendance,
+                'active_members'      => $activeMembers,
+                'approved_rate'       => $approvedRate,
+                'today_completed'     => $taskTrend[$today]['completed'] ?? 0,
+                'today_present'       => $attendanceToday['approved'] + $attendanceToday['pending'],
+                'today_leave'         => $attendanceToday['leave'],
+                'today_missing'       => $attendanceToday['missing'],
             ],
             'task_status'      => $taskStatus,
             'task_trend'       => array_values($taskTrend),

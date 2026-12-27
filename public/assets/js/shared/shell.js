@@ -12,7 +12,7 @@ import {
   roleLabel,
 } from '../core/access.js';
 import { ref, renderTemplate } from '../core/templates.js';
-import { initNotifications } from './notifications.js';
+import { initNotifications, resetNotifications } from './notifications.js';
 import { syncThemeControls } from './theme.js';
 
 let mountedShellKey = null;
@@ -377,6 +377,7 @@ export function initShellActions() {
       appState.user = null;
       appState.sessionLoaded = true;
       mountedShellKey = null;
+      resetNotifications();
       invalidateApiCache();
       document.getElementById('page-slot')?.replaceChildren();
       await refreshSession().catch(() => null);

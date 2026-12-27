@@ -34,7 +34,7 @@ $routes->get('journal/print', 'DailyJournalPrintController::index', ['filter' =>
 $routes->get('files/task/(:num)', 'FileController::task/$1', ['filter' => 'auth']);
 $routes->get('admin/monitor/export', 'AdminMonitorController::export', ['filter' => ['auth', 'role:teacher,supervisor']]);
 $routes->get('admin/attendance/export', 'AdminAttendanceController::export', ['filter' => ['auth', 'role:teacher,supervisor']]);
-$routes->get('admin/attendance/import-template', 'AdminAttendanceController::template', ['filter' => ['auth', 'role:teacher,supervisor']]);
+$routes->get('admin/attendance/import-template', 'AdminAttendanceController::template', ['filter' => ['auth', 'role:supervisor']]);
 $routes->get('admin/attendance/recap/print', 'AdminAttendanceRecapController::html', ['filter' => ['auth', 'role:teacher,supervisor']]);
 
 // JSON Backend API

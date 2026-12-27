@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\AttendanceRecap;
 use App\Libraries\AttendanceRules;
+use App\Libraries\QueryFilters;
 use App\Models\SettingModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use InvalidArgumentException;
@@ -17,18 +18,8 @@ class AdminAttendanceRecapController extends BaseController
     {
         try {
             $now = AttendanceRules::now();
-            $month = trim((string) $this->request->getGet('month'));
-            if ($month === '') {
-                $month = $now->format('Y-m');
-            }
-            $userIdRaw = trim((string) $this->request->getGet('user_id'));
-            $userId = null;
-            if ($userIdRaw !== '') {
-                if (preg_match('/^[1-9]\d{0,8}$/D', $userIdRaw) !== 1) {
-                    throw new InvalidArgumentException('Nomor anggota tidak valid.');
-                }
-                $userId = (int) $userIdRaw;
-            }
+            $month = QueryFilters::month($this->request->getGet('month'), $now->format('Y-m'), true);
+            $userId = QueryFilters::positiveInt($this->request->getGet('user_id'), true, 'Nomor siswa tidak valid.');
             $recap = AttendanceRecap::build($month, (new SettingModel())->skipOffDaysEnabled(), $userId, $now);
         } catch (InvalidArgumentException $exception) {
             return $this->response->setStatusCode(422)->setBody($exception->getMessage());
@@ -85,7 +76,7 @@ class AdminAttendanceRecapController extends BaseController
                 . '</tr>';
         }
 
-        $generated = date('d/m/Y H:i') . ' WIB';
+        $generated = AttendanceRules::now()->format('d/m/Y H:i') . ' WIB';
 
         return <<<HTML
 <!DOCTYPE html>
@@ -103,7 +94,7 @@ class AdminAttendanceRecapController extends BaseController
   <table>
     <thead>
       <tr>
-        <th class="member" scope="col">Anggota</th>
+        <th class="member" scope="col">Siswa</th>
         {$headerCells}
         <th scope="col">H</th>
         <th scope="col">I</th>
@@ -122,7 +113,7 @@ class AdminAttendanceRecapController extends BaseController
     <strong>IP</strong> Izin menunggu &nbsp;
     <strong>A</strong> Belum absen / izin ditolak &nbsp;
     <strong>-</strong> Akhir pekan atau hari libur &nbsp;
-    <strong>·</strong> Belum berlangsung atau anggota nonaktif
+    <strong>·</strong> Belum berlangsung atau siswa nonaktif
   </p>
   <script src="/assets/js/print.js"></script>
 </body>

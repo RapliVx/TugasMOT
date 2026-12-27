@@ -91,7 +91,7 @@ class AdminMonitorApiController extends BaseApiController
         $history = array_map(static function (array $row): array {
             $label = match ($row['action']) {
                 'created'  => 'Disetor',
-                'updated'  => 'Diperbarui anggota',
+                'updated'  => 'Diperbarui siswa',
                 'approved' => 'Disetujui',
                 'revised'  => 'Diminta revisi',
                 'revision' => 'Diminta revisi',

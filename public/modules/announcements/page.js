@@ -27,7 +27,7 @@ export async function renderAnnouncementsPage(panel) {
       messageEl.hidden = false;
       try {
         const data = await apiRequest('/api/announcements', { noCache: true, skipDedup: true });
-        const items = data.announcements || [];
+        const items = (data.announcements || []).filter((item) => item.is_active !== false);
         listEl.replaceChildren();
         if (!items.length) {
           await renderEmptyState(listEl, {

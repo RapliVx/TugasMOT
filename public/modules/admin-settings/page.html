@@ -22,10 +22,14 @@
             </label>
             <label class="field-group">
                 <span class="field-label">Tagline</span>
-                <input class="native-input" type="text" name="tagline" maxlength="200" placeholder="Catat laporan tugas yang selesai dikerjakan dan pantau status verifikasinya.">
+                <input class="native-input" type="text" name="tagline" maxlength="200" placeholder="Catatan harian PKL untuk siswa, guru pembimbing, dan pembimbing PKL.">
             </label>
+            <div>
+                <m-progress class="form-loading-bar" indeterminate hidden aria-label="Menyimpan branding"></m-progress>
+                <p class="form-loading-status" hidden>Menyimpan branding...</p>
+            </div>
             <div class="form-actions">
-                <m-button type="button" variant="filled" data-submit-form="branding-form">Simpan Branding</m-button>
+                <m-button type="button" variant="filled" data-submit-form="branding-form" data-branding-submit>Simpan Branding</m-button>
             </div>
         </form>
     </section>
@@ -50,8 +54,12 @@
                     <input id="holiday_name" name="name" type="text" class="native-input" maxlength="150" placeholder="Contoh: Hari Kemerdekaan" required>
                 </div>
             </div>
+            <div>
+                <m-progress class="form-loading-bar" indeterminate hidden aria-label="Menambahkan hari libur"></m-progress>
+                <p class="form-loading-status" hidden>Menambahkan hari libur...</p>
+            </div>
             <div class="form-actions">
-                <m-button type="button" variant="filled" data-submit-form="holiday-form" icon='<span class="material-symbols-outlined" aria-hidden="true">add</span>'>Tambah Hari Libur</m-button>
+                <m-button type="button" variant="filled" data-submit-form="holiday-form" data-holiday-submit icon='<span class="material-symbols-outlined" aria-hidden="true">add</span>'>Tambah Hari Libur</m-button>
             </div>
         </form>
 
@@ -95,6 +103,10 @@
                 <input type="checkbox" name="is_active" value="1" checked>
                 <span>Aktifkan pengumuman</span>
             </label>
+            <div>
+                <m-progress class="form-loading-bar" indeterminate hidden aria-label="Menyimpan pengumuman"></m-progress>
+                <p class="form-loading-status" hidden>Menyimpan pengumuman...</p>
+            </div>
             <div class="form-actions">
                 <m-button type="button" variant="text" data-announcement-cancel hidden>Batal Ubah</m-button>
                 <m-button type="button" variant="filled" data-submit-form="announcement-form" data-announcement-submit>Simpan Pengumuman</m-button>
