@@ -238,10 +238,10 @@ export async function renderAdminUsersPage(panel, url) {
       setFormLoading(form, false);
       dialog.setAttribute('headline', user ? 'Ubah Akun' : 'Tambah Akun');
       passwordHint.hidden = !user;
-      setFieldValue(form.querySelector('m-text-field[name="name"]'), user?.name || '');
-      setFieldValue(form.querySelector('m-text-field[name="username"]'), user?.username || '');
-      setFieldValue(form.querySelector('m-text-field[name="email"]'), user?.email || '');
-      setFieldValue(form.querySelector('m-text-field[name="password"]'), '');
+      form.elements.name.value = user?.name || '';
+      form.elements.username.value = user?.username || '';
+      form.elements.email.value = user?.email || '';
+      form.elements.password.value = '';
       form.elements.role.value = user?.role || 'student';
       form.elements.is_active.value = user ? (user.is_active ? '1' : '0') : '1';
       fillAssignments(teacherSelect, state.teachers, user?.teacher_id);
@@ -256,15 +256,15 @@ export async function renderAdminUsersPage(panel, url) {
       if (state.busy) return;
       clearError();
       const body = {
-        name: getFieldValue(form.querySelector('m-text-field[name="name"]')).trim(),
-        username: getFieldValue(form.querySelector('m-text-field[name="username"]')).trim(),
-        email: getFieldValue(form.querySelector('m-text-field[name="email"]')).trim(),
+        name: String(form.elements.name.value || '').trim(),
+        username: String(form.elements.username.value || '').trim(),
+        email: String(form.elements.email.value || '').trim(),
         role: form.elements.role.value,
         is_active: form.elements.is_active.value,
         teacher_id: teacherSelect.value,
         supervisor_id: supervisorSelect.value,
         is_coordinator: coordinatorSelect.value,
-        password: getFieldValue(form.querySelector('m-text-field[name="password"]')),
+        password: String(form.elements.password.value || ''),
       };
       if (!body.name || !body.username || !body.email) {
         showError('Nama, username, dan email wajib diisi.');

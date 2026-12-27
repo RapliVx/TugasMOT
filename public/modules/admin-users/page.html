@@ -42,18 +42,37 @@
     <m-dialog data-user-dialog headline="Tambah Akun" divider>
         <div class="dialog-stack">
             <form id="user-form" class="stack-form" data-user-form novalidate>
-                <m-text-field variant="outlined" name="name" label="Nama lengkap" maxlength="100" required></m-text-field>
-                <m-text-field variant="outlined" name="username" label="Username" maxlength="60" supporting-text="3 sampai 60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung." required></m-text-field>
-                <m-text-field variant="outlined" name="email" type="email" label="Email" maxlength="150" required></m-text-field>
                 <label class="field-group">
-                    <span class="field-label">Peran</span>
-                    <select class="native-input" name="role">
-                        <option value="student">Siswa</option>
-                        <option value="teacher">Guru pembimbing</option>
-                        <option value="supervisor">Pembimbing PKL</option>
-                    </select>
+                    <span class="field-label">Nama lengkap</span>
+                    <input class="native-input" name="name" type="text" maxlength="100" placeholder="Nama lengkap" required>
                 </label>
-                <div data-user-assignment>
+                <label class="field-group">
+                    <span class="field-label">Username</span>
+                    <input class="native-input" name="username" type="text" maxlength="60" placeholder="contoh: budi.santoso" required>
+                    <span class="field-hint">3 sampai 60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.</span>
+                </label>
+                <label class="field-group">
+                    <span class="field-label">Email</span>
+                    <input class="native-input" name="email" type="email" maxlength="150" placeholder="nama@sekolah.sch.id" required>
+                </label>
+                <div class="user-dialog-grid">
+                    <label class="field-group">
+                        <span class="field-label">Peran</span>
+                        <select class="native-input" name="role">
+                            <option value="student">Siswa</option>
+                            <option value="teacher">Guru pembimbing</option>
+                            <option value="supervisor">Pembimbing PKL</option>
+                        </select>
+                    </label>
+                    <label class="field-group">
+                        <span class="field-label">Status akun</span>
+                        <select class="native-input" name="is_active">
+                            <option value="1">Aktif</option>
+                            <option value="0">Nonaktif</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="user-dialog-grid" data-user-assignment>
                     <label class="field-group"><span class="field-label">Guru pembimbing</span><select class="native-input" name="teacher_id"></select></label>
                     <label class="field-group"><span class="field-label">Pembimbing PKL</span><select class="native-input" name="supervisor_id"></select></label>
                 </div>
@@ -62,21 +81,11 @@
                     <select class="native-input" name="is_coordinator"><option value="0">Bukan koordinator</option><option value="1">Koordinator</option></select>
                 </label>
                 <label class="field-group">
-                    <span class="field-label">Status akun</span>
-                    <select class="native-input" name="is_active">
-                        <option value="1">Aktif</option>
-                        <option value="0">Nonaktif</option>
-                    </select>
+                    <span class="field-label">Kata sandi</span>
+                    <input class="native-input" name="password" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter">
+                    <span class="field-hint">Wajib untuk akun baru. Minimal 8 karakter.</span>
                 </label>
-                <m-text-field
-                    variant="outlined"
-                    name="password"
-                    type="password"
-                    label="Kata sandi"
-                    supporting-text="Wajib untuk akun baru. Minimal 8 karakter."
-                    autocomplete="new-password"
-                ></m-text-field>
-                <p class="field-hint" data-user-password-hint hidden>Kosongkan kata sandi jika tidak ingin mengubahnya. Mengisi kata sandi baru akan mengakhiri sesi akun tersebut.</p>
+                <p class="field-hint" data-user-password-hint hidden>Kosongkan kata sandi jika tidak ingin mengubahnya. Mengisi kata sandi baru akan mengakhiri sesi akun di perangkat lain.</p>
                 <div class="alert-banner alert-banner--error" data-user-error role="alert" hidden>
                     <span class="material-symbols-outlined" aria-hidden="true">error</span>
                     <span data-user-error-text></span>

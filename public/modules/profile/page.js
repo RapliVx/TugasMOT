@@ -46,21 +46,18 @@ export async function renderProfilePage(panel) {
       passwordError.hidden = true;
       passwordErrorText.textContent = '';
       ['current_password', 'new_password', 'confirm_password'].forEach((name) => {
-        passwordForm.querySelector(`m-text-field[name="${name}"]`)?.removeAttribute('error');
+        passwordForm.elements[name]?.classList.remove('native-input--error');
       });
     };
 
     const showPasswordError = (text, fieldName = null) => {
       passwordErrorText.textContent = text;
       passwordError.hidden = false;
-      if (fieldName) passwordForm.querySelector(`m-text-field[name="${fieldName}"]`)?.setAttribute('error', '');
+      if (fieldName) passwordForm.elements[fieldName]?.classList.add('native-input--error');
     };
 
     openPasswordBtn?.addEventListener('click', () => {
       passwordForm.reset();
-      ['current_password', 'new_password', 'confirm_password'].forEach((name) => {
-        setFieldValue(passwordForm.querySelector(`m-text-field[name="${name}"]`), '');
-      });
       clearPasswordError();
       setFormLoading(passwordForm, false);
       passwordDialog.show();
@@ -74,9 +71,9 @@ export async function renderProfilePage(panel) {
       event.preventDefault();
       if (saving) return;
       clearPasswordError();
-      const current = getFieldValue(passwordForm.querySelector('m-text-field[name="current_password"]'));
-      const next = getFieldValue(passwordForm.querySelector('m-text-field[name="new_password"]'));
-      const confirm = getFieldValue(passwordForm.querySelector('m-text-field[name="confirm_password"]'));
+      const current = String(passwordForm.elements.current_password.value || '');
+      const next = String(passwordForm.elements.new_password.value || '');
+      const confirm = String(passwordForm.elements.confirm_password.value || '');
       if (!current) return showPasswordError('Kata sandi saat ini wajib diisi.', 'current_password');
       if (!next || next.length < 8) return showPasswordError('Kata sandi baru minimal 8 karakter.', 'new_password');
       if (next !== confirm) return showPasswordError('Konfirmasi kata sandi tidak cocok.', 'confirm_password');

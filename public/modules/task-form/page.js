@@ -3,6 +3,7 @@ import { navigate, setFlash } from '../../assets/js/core/state.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { todayJakarta } from '../../assets/js/shared/attendance.js';
 import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
+import { initFileDropzone } from '../../assets/js/shared/file-dropzone.js';
 import { renderAlertBanner, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
@@ -22,13 +23,6 @@ function validatePickedFile(file) {
     return 'Tipe berkas harus berupa gambar JPG, PNG, WebP, atau dokumen PDF.';
   }
   return '';
-}
-
-function setFieldValue(el, value) {
-  if (!el) return;
-  el.value = value;
-  const inner = el.shadowRoot?.querySelector('input, textarea');
-  if (inner) inner.value = value;
 }
 
 function currentLocalDatetimeInput() {
@@ -52,16 +46,42 @@ export async function renderTaskFormPage(panel, taskId = null) {
     initExternalSubmitButtons(panel);
 
     const form = panel.querySelector('#task-form');
-    const titleField = form.querySelector('m-text-field[name="title"]');
-    const descField = form.querySelector('m-text-field[name="description"]');
+    const titleInput = form.querySelector('#task_title');
+    const descInput = form.querySelector('#task_description');
+    const titleCounter = form.querySelector('[data-ref="title-counter"]');
+    const descCounter = form.querySelector('[data-ref="desc-counter"]');
+    const titleError = form.querySelector('[data-ref="title-error"]');
+    const descError = form.querySelector('[data-ref="desc-error"]');
     const completedInput = form.querySelector('#completed_at');
     const fileInput = form.querySelector('#attachment');
-    const clearFileBtn = form.querySelector('[data-ref="clear-file-btn"]');
+    const dropzoneEl = form.querySelector('[data-ref="attachment-dropzone"]');
     const localPreviewWrap = form.querySelector('[data-ref="local-preview-wrap"]');
     const localPreviewImg = form.querySelector('[data-ref="local-preview-img"]');
     const localPreviewName = form.querySelector('[data-ref="local-preview-name"]');
     const removeAttachCheckbox = form.querySelector('[data-ref="remove-attachment-checkbox"]');
+    const completedError = form.querySelector('[data-ref="completed-error"]');
+    const attachmentError = form.querySelector('[data-ref="attachment-error"]');
+    const validationSlot = panel.querySelector('[data-ref="validation-slot"]');
+    const clientError = form.querySelector('#task-client-error');
+    const clientErrorText = form.querySelector('#task-client-error-text');
     let localPreviewUrl = null;
+
+    const updateCounters = () => {
+      if (titleCounter) titleCounter.textContent = `${titleInput.value.length}/150`;
+      if (descCounter) descCounter.textContent = `${descInput.value.length}/5000`;
+    };
+    panel._updateCounters = updateCounters;
+
+    titleInput.addEventListener('input', () => {
+      updateCounters();
+      titleInput.classList.remove('native-input--error');
+      titleError.hidden = true;
+    });
+    descInput.addEventListener('input', () => {
+      updateCounters();
+      descInput.classList.remove('native-input--error');
+      descError.hidden = true;
+    });
 
     const clearLocalPreview = () => {
       if (localPreviewUrl) {
@@ -84,47 +104,38 @@ export async function renderTaskFormPage(panel, taskId = null) {
     };
 
     panel._clearLocalPreview = clearLocalPreview;
-    const completedError = form.querySelector('[data-ref="completed-error"]');
-    const attachmentError = form.querySelector('[data-ref="attachment-error"]');
-    const validationSlot = panel.querySelector('[data-ref="validation-slot"]');
-    const clientError = form.querySelector('#task-client-error');
-    const clientErrorText = form.querySelector('#task-client-error-text');
 
-    const getFieldValue = (el) => {
-      const inner = el?.shadowRoot?.querySelector('input, textarea');
-      return String(inner?.value ?? el?.value ?? '').trim();
-    };
-
-    fileInput.addEventListener('change', () => {
-      const picked = fileInput.files?.[0] || null;
-      if (clearFileBtn) clearFileBtn.hidden = !picked;
-      if (picked && removeAttachCheckbox) removeAttachCheckbox.checked = false;
-
-      const fileErr = validatePickedFile(picked);
-      if (fileErr) {
-        attachmentError.textContent = fileErr;
-        attachmentError.hidden = false;
-        clearLocalPreview();
-      } else {
+    const dropzone = initFileDropzone(dropzoneEl, {
+      onChange(picked) {
+        if (picked && removeAttachCheckbox) removeAttachCheckbox.checked = false;
+        const fileErr = validatePickedFile(picked);
+        if (fileErr) {
+          attachmentError.textContent = fileErr;
+          attachmentError.hidden = false;
+          dropzone.setError(true);
+          clearLocalPreview();
+        } else {
+          attachmentError.hidden = true;
+          dropzone.setError(false);
+          updateLocalPreview(picked);
+        }
+      },
+      onClear() {
         attachmentError.hidden = true;
-        updateLocalPreview(picked);
-      }
+        clearLocalPreview();
+      },
     });
-
-    clearFileBtn?.addEventListener('click', () => {
-      fileInput.value = '';
-      clearFileBtn.hidden = true;
-      attachmentError.hidden = true;
-      clearLocalPreview();
-    });
+    panel._dropzone = dropzone;
 
     panel._clearErrors = () => {
-      titleField.removeAttribute('error');
-      titleField.setAttribute('supporting-text', 'Ringkas dan jelas, maksimal 150 karakter.');
-      descField.removeAttribute('error');
-      descField.setAttribute('supporting-text', 'Jelaskan hasil pekerjaan dan bagian yang telah diselesaikan.');
+      titleInput.classList.remove('native-input--error');
+      descInput.classList.remove('native-input--error');
+      completedInput.classList.remove('native-input--error');
+      titleError.hidden = true;
+      descError.hidden = true;
       completedError.hidden = true;
       attachmentError.hidden = true;
+      dropzone.setError(false);
       clientError.hidden = true;
       validationSlot.replaceChildren();
     };
@@ -133,27 +144,36 @@ export async function renderTaskFormPage(panel, taskId = null) {
       event.preventDefault();
       panel._clearErrors();
 
-      const title = getFieldValue(titleField);
-      const description = getFieldValue(descField);
+      const title = titleInput.value.trim();
+      const description = descInput.value.trim();
       const completedAt = String(completedInput.value || '').trim();
       const pickedFile = fileInput.files?.[0] || null;
       const fileError = validatePickedFile(pickedFile);
 
       let message = '';
       if (title.length < 3) {
-        message = 'Judul tugas minimal 3 karakter.';
-        titleField.setAttribute('error', '');
+        message = 'Judul kegiatan minimal 3 karakter.';
+        titleInput.classList.add('native-input--error');
+        titleError.textContent = message;
+        titleError.hidden = false;
       } else if (description.length < 5) {
         message = 'Deskripsi pekerjaan minimal 5 karakter.';
-        descField.setAttribute('error', '');
+        descInput.classList.add('native-input--error');
+        descError.textContent = message;
+        descError.hidden = false;
       } else if (completedAt === '') {
         message = 'Waktu selesai dikerjakan wajib diisi.';
+        completedInput.classList.add('native-input--error');
+        completedError.textContent = message;
+        completedError.hidden = false;
       } else if (completedAt.slice(0, 10) > todayJakarta()) {
         message = 'Waktu selesai tidak boleh di masa depan.';
+        completedInput.classList.add('native-input--error');
         completedError.textContent = message;
         completedError.hidden = false;
       } else if (fileError) {
         message = fileError;
+        dropzone.setError(true);
         attachmentError.textContent = fileError;
         attachmentError.hidden = false;
       }
@@ -184,24 +204,28 @@ export async function renderTaskFormPage(panel, taskId = null) {
           body: formData,
         });
         clearLocalPreview();
-        setFlash('success', res.message || 'Laporan tugas berhasil disimpan.');
+        setFlash('success', res.message || 'Laporan kegiatan berhasil disimpan.');
         await navigate('/tasks');
       } catch (err) {
         const errs = err.data?.errors;
         if (errs && typeof errs === 'object') {
           if (errs.title) {
-            titleField.setAttribute('error', '');
-            titleField.setAttribute('supporting-text', errs.title);
+            titleInput.classList.add('native-input--error');
+            titleError.textContent = errs.title;
+            titleError.hidden = false;
           }
           if (errs.description) {
-            descField.setAttribute('error', '');
-            descField.setAttribute('supporting-text', errs.description);
+            descInput.classList.add('native-input--error');
+            descError.textContent = errs.description;
+            descError.hidden = false;
           }
           if (errs.completed_at) {
+            completedInput.classList.add('native-input--error');
             completedError.textContent = errs.completed_at;
             completedError.hidden = false;
           }
           if (errs.attachment) {
+            dropzone.setError(true);
             attachmentError.textContent = errs.attachment;
             attachmentError.hidden = false;
           }
@@ -226,7 +250,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
           validationSlot.replaceChildren(banner);
           banner.scrollIntoView({ block: 'nearest' });
         } else {
-          clientErrorText.textContent = err.message || 'Gagal menyimpan laporan tugas.';
+          clientErrorText.textContent = err.message || 'Gagal menyimpan laporan kegiatan.';
           clientError.hidden = false;
         }
       } finally {
@@ -239,11 +263,9 @@ export async function renderTaskFormPage(panel, taskId = null) {
   panel._clearErrors();
 
   const form = panel.querySelector('#task-form');
-  const titleField = form.querySelector('m-text-field[name="title"]');
-  const descField = form.querySelector('m-text-field[name="description"]');
+  const titleInput = form.querySelector('#task_title');
+  const descInput = form.querySelector('#task_description');
   const completedInput = form.querySelector('#completed_at');
-  const fileInput = form.querySelector('#attachment');
-  const clearFileBtn = form.querySelector('[data-ref="clear-file-btn"]');
   const currentAttachWrap = form.querySelector('[data-ref="current-attachment-wrap"]');
   const currentAttachLink = form.querySelector('[data-ref="current-attachment"]');
   const currentAttachName = form.querySelector('[data-ref="current-attachment-name"]');
@@ -261,8 +283,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
       : 'Isi rincian pekerjaan yang telah diselesaikan beserta lampiran bukti jika ada.'
   );
 
-  fileInput.value = '';
-  if (clearFileBtn) clearFileBtn.hidden = true;
+  panel._dropzone?.clear();
   panel._clearLocalPreview?.();
   if (removeAttachCheckbox) removeAttachCheckbox.checked = false;
   revisionSlot.replaceChildren();
@@ -271,8 +292,9 @@ export async function renderTaskFormPage(panel, taskId = null) {
   if (isEdit) {
     submitBtn.textContent = 'Simpan Perubahan';
     const populateEditTask = async (task) => {
-      setFieldValue(titleField, task.title || '');
-      setFieldValue(descField, task.description || '');
+      titleInput.value = task.title || '';
+      descInput.value = task.description || '';
+      panel._updateCounters?.();
       completedInput.value = task.completed_at_input || currentLocalDatetimeInput();
 
       if (task.has_attachment && task.attachment_url) {
@@ -320,13 +342,14 @@ export async function renderTaskFormPage(panel, taskId = null) {
       const res = await apiRequest(`/api/tasks/${taskId}`, { noCache: true });
       await populateEditTask(res.task);
     } catch (err) {
-      setFlash('error', err.message || 'Tugas tidak ditemukan atau tidak dapat diubah.');
+      setFlash('error', err.message || 'Kegiatan tidak ditemukan atau tidak dapat diubah.');
       await navigate('/tasks', { replace: true });
     }
   } else {
     submitBtn.textContent = 'Simpan Kegiatan';
-    setFieldValue(titleField, '');
-    setFieldValue(descField, '');
+    titleInput.value = '';
+    descInput.value = '';
+    panel._updateCounters?.();
     completedInput.value = currentLocalDatetimeInput();
   }
 }

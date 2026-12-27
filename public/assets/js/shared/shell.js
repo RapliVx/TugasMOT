@@ -17,89 +17,54 @@ import { syncThemeControls } from './theme.js';
 
 let mountedShellKey = null;
 
-function buildRoleNavigation(role, exportQuery = '') {
+function buildStaffNavigation(role, exportQuery = '') {
   const qs = exportQuery ? `?${exportQuery}` : '';
-  const normalized = canonicalRole(role);
   const coordinator = isCoordinator();
+  const teacher = role === 'teacher';
 
-  if (normalized === 'teacher') {
-    const groups = [
-      {
-        label: 'Pemantauan Bimbingan',
-        items: [
-          { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard Guru', mobileLabel: 'Beranda', spa: true },
-          { value: 'journal', href: '/journal', icon: 'menu_book', label: 'Catatan Harian', mobileLabel: 'Jurnal', spa: true },
-          { value: 'monitor', href: '/admin/monitor', icon: 'visibility', label: 'Pantau Kegiatan', mobileLabel: 'Kegiatan', spa: true },
-          { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: 'Pantau Absensi', mobileLabel: 'Absensi', spa: true },
-        ],
-      },
-      {
-        label: 'Rekap & Informasi',
-        items: [
-          { value: 'recap', href: '/admin/recap', icon: 'calendar_view_month', label: 'Rekap Bulanan', spa: true },
-          { value: 'export', href: `/admin/export${qs}`, icon: 'download', label: 'Ekspor Laporan', spa: true },
-          { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', spa: true },
-          { value: 'audit', href: '/admin/audit', icon: 'history', label: 'Riwayat Audit', spa: true },
-        ],
-      },
-    ];
-    if (coordinator) {
-      groups.push({
-        label: 'Koordinator',
-        items: [
-          { value: 'users', href: '/admin/users', icon: 'group', label: 'Kelola Pengguna', spa: true },
-          { value: 'settings', href: '/admin/settings', icon: 'settings', label: 'Pengaturan', spa: true },
-        ],
-      });
-    }
+  const groups = [
+    {
+      label: teacher ? 'Pemantauan Bimbingan' : 'Pembimbingan Lapangan',
+      items: [
+        { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: teacher ? 'Dashboard Guru' : 'Dashboard PKL', mobileLabel: 'Beranda', spa: true },
+        { value: 'journal', href: '/journal', icon: 'menu_book', label: teacher ? 'Catatan Harian' : 'Catatan & Paraf', mobileLabel: 'Jurnal', spa: true },
+        { value: 'monitor', href: '/admin/monitor', icon: teacher ? 'visibility' : 'fact_check', label: teacher ? 'Pantau Kegiatan' : 'Verifikasi Kegiatan', mobileLabel: teacher ? 'Kegiatan' : 'Tugas', spa: true },
+        { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: teacher ? 'Pantau Absensi' : 'Kelola Absensi', mobileLabel: 'Absensi', spa: true },
+      ],
+    },
+    {
+      label: 'Laporan & Informasi',
+      items: [
+        { value: 'recap', href: '/admin/recap', icon: 'calendar_view_month', label: 'Rekap Bulanan', spa: true },
+        { value: 'export', href: `/admin/export${qs}`, icon: 'download', label: teacher ? 'Ekspor Laporan' : 'Ekspor & Impor', spa: true },
+        { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', spa: true },
+        { value: 'audit', href: '/admin/audit', icon: 'history', label: 'Riwayat Audit', spa: true },
+      ],
+    },
+  ];
+  if (coordinator) {
     groups.push({
-      label: 'Akun',
-      items: [{ value: 'profile', href: '/profile', icon: 'person', label: 'Profil', mobileLabel: 'Profil', spa: true }],
+      label: 'Koordinator',
+      items: [
+        { value: 'users', href: '/admin/users', icon: 'group', label: 'Kelola Pengguna', spa: true },
+        { value: 'settings', href: '/admin/settings', icon: 'settings', label: 'Pengaturan', spa: true },
+      ],
     });
-    return {
-      groups,
-      mobileValues: ['dashboard', 'journal', 'monitor', 'attendance', 'profile'],
-    };
   }
+  groups.push({
+    label: 'Akun',
+    items: [{ value: 'profile', href: '/profile', icon: 'person', label: 'Profil', mobileLabel: 'Profil', spa: true }],
+  });
+  return {
+    groups,
+    mobileValues: ['dashboard', 'journal', 'monitor', 'attendance', 'profile'],
+  };
+}
 
-  if (normalized === 'supervisor') {
-    const groups = [
-      {
-        label: 'Pembimbingan Lapangan',
-        items: [
-          { value: 'dashboard', href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard PKL', mobileLabel: 'Beranda', spa: true },
-          { value: 'journal', href: '/journal', icon: 'menu_book', label: 'Catatan & Paraf', mobileLabel: 'Jurnal', spa: true },
-          { value: 'monitor', href: '/admin/monitor', icon: 'fact_check', label: 'Verifikasi Kegiatan', mobileLabel: 'Tugas', spa: true },
-          { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: 'Kelola Absensi', mobileLabel: 'Absensi', spa: true },
-        ],
-      },
-      {
-        label: 'Laporan & Informasi',
-        items: [
-          { value: 'recap', href: '/admin/recap', icon: 'calendar_view_month', label: 'Rekap Bulanan', spa: true },
-          { value: 'export', href: `/admin/export${qs}`, icon: 'download', label: 'Ekspor & Impor', spa: true },
-          { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', spa: true },
-          { value: 'audit', href: '/admin/audit', icon: 'history', label: 'Riwayat Audit', spa: true },
-        ],
-      },
-    ];
-    if (coordinator) {
-      groups.push({
-        label: 'Koordinator',
-        items: [
-          { value: 'users', href: '/admin/users', icon: 'group', label: 'Kelola Pengguna', spa: true },
-          { value: 'settings', href: '/admin/settings', icon: 'settings', label: 'Pengaturan', spa: true },
-        ],
-      });
-    }
-    groups.push({
-      label: 'Akun',
-      items: [{ value: 'profile', href: '/profile', icon: 'person', label: 'Profil', mobileLabel: 'Profil', spa: true }],
-    });
-    return {
-      groups,
-      mobileValues: ['dashboard', 'journal', 'monitor', 'attendance', 'profile'],
-    };
+function buildRoleNavigation(role, exportQuery = '') {
+  const normalized = canonicalRole(role);
+  if (normalized === 'teacher' || normalized === 'supervisor') {
+    return buildStaffNavigation(normalized, exportQuery);
   }
 
   return {

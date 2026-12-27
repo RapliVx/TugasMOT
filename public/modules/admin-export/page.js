@@ -3,6 +3,7 @@ import { apiRequest } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { applyConnectedShapes, observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
+import { initFileDropzone } from '../../assets/js/shared/file-dropzone.js';
 import { populateSelectOptions } from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
@@ -223,7 +224,10 @@ function initPage(panel) {
     importTotal = Number(data.total || rows.length);
     importExisting = rows.filter((row) => row.existing === true && !(row.errors || []).length).length;
   };
-  fileInput.addEventListener('change', clearImport);
+  const csvDropzone = initFileDropzone(find('[data-ref="csv-dropzone"]'), {
+    onChange: () => clearImport(),
+    onClear: () => clearImport(),
+  });
   importForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (importBusy || !importForm.reportValidity()) return;
@@ -285,6 +289,7 @@ function initPage(panel) {
       checkedFile = null;
       dialog.close?.();
       fileInput.value = '';
+      csvDropzone.sync();
       message(importMessage, data.message || `${data.imported} data baru dan ${data.updated} data diperbarui.`, 'success');
       if (!panel.hidden && activeReport === 'attendance') await loadExport();
     } catch (error) {

@@ -100,9 +100,19 @@
     <m-dialog id="password-dialog" headline="Ubah Kata Sandi" divider>
         <div class="dialog-stack">
             <form id="password-form" class="stack-form" novalidate>
-                <m-text-field variant="outlined" name="current_password" type="password" label="Kata sandi saat ini" autocomplete="current-password" required></m-text-field>
-                <m-text-field variant="outlined" name="new_password" type="password" label="Kata sandi baru" supporting-text="Minimal 8 karakter dan berbeda dari kata sandi saat ini." autocomplete="new-password" required></m-text-field>
-                <m-text-field variant="outlined" name="confirm_password" type="password" label="Konfirmasi kata sandi baru" autocomplete="new-password" required></m-text-field>
+                <label class="field-group">
+                    <span class="field-label">Kata sandi saat ini</span>
+                    <input class="native-input" name="current_password" type="password" autocomplete="current-password" required>
+                </label>
+                <label class="field-group">
+                    <span class="field-label">Kata sandi baru</span>
+                    <input class="native-input" name="new_password" type="password" autocomplete="new-password" required>
+                    <span class="field-hint">Minimal 8 karakter dan berbeda dari kata sandi saat ini.</span>
+                </label>
+                <label class="field-group">
+                    <span class="field-label">Konfirmasi kata sandi baru</span>
+                    <input class="native-input" name="confirm_password" type="password" autocomplete="new-password" required>
+                </label>
                 <div class="alert-banner alert-banner--error" data-password-error role="alert" hidden>
                     <span class="material-symbols-outlined" aria-hidden="true">error</span>
                     <span data-password-error-text></span>

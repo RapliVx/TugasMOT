@@ -42,7 +42,38 @@
         </details>
         <a class="btn-link btn-link--text" href="/admin/attendance/import-template"><span class="material-symbols-outlined" aria-hidden="true">file_download</span><span>Unduh Template CSV</span></a>
         <form id="attendance-import-form" class="stack-form" data-import-form>
-            <label class="field-group"><span class="field-label">Berkas absensi CSV</span><input type="file" name="csv_file" class="native-input native-input--file" accept=".csv,text/csv" required aria-describedby="import-file-hint"></label>
+            <div class="field-group">
+                <span class="field-label">Berkas absensi CSV</span>
+                <label class="file-dropzone" data-ref="csv-dropzone" for="import_csv_file">
+                    <input id="import_csv_file" type="file" name="csv_file" class="file-dropzone__input" accept=".csv,text/csv" required aria-describedby="import-file-hint">
+                    <div class="file-dropzone__idle" data-dropzone-idle>
+                        <span class="file-dropzone__icon" aria-hidden="true">
+                            <span class="material-symbols-outlined">upload_file</span>
+                        </span>
+                        <span class="file-dropzone__copy">
+                            <span class="file-dropzone__title">Pilih berkas CSV atau seret ke sini</span>
+                            <span class="file-dropzone__hint">Format UTF-8 (.csv), maksimal 1 MiB</span>
+                        </span>
+                    </div>
+                    <div class="file-dropzone__selected" data-dropzone-selected hidden>
+                        <span class="file-dropzone__icon" aria-hidden="true">
+                            <span class="material-symbols-outlined">description</span>
+                        </span>
+                        <span class="file-dropzone__file-info">
+                            <span class="file-dropzone__name" data-dropzone-name></span>
+                            <span class="file-dropzone__size" data-dropzone-size></span>
+                        </span>
+                        <m-icon-button
+                            type="button"
+                            aria-label="Batalkan berkas CSV"
+                            title="Batalkan berkas CSV"
+                            data-dropzone-clear
+                            icon='<span class="material-symbols-outlined" aria-hidden="true">close</span>'
+                            hidden
+                        ></m-icon-button>
+                    </div>
+                </label>
+            </div>
             <p class="field-hint" id="import-file-hint">Unggah dan periksa dahulu. Memilih berkas tidak langsung menyimpan absensi.</p>
             <div class="form-actions export-actions" data-connected="row">
                 <m-button type="button" variant="tonal" data-submit-form="attendance-import-form" icon='<span class="material-symbols-outlined" aria-hidden="true">fact_check</span>'>Periksa CSV</m-button>
