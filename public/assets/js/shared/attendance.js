@@ -5,6 +5,19 @@ export const attendanceRequest = (path, options = {}) => apiRequest(path, {
   noCache: true, skipDedup: true, cache: 'no-store', ...options,
 });
 
+export function todayJakarta() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+export function todayMonthJakarta() {
+  return todayJakarta().slice(0, 7);
+}
+
 export function node(tag, text = '', className = '') {
   const el = document.createElement(tag);
   el.textContent = text;

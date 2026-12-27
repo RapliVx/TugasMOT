@@ -2,12 +2,9 @@ import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { isStudent, roleLabel } from '../../assets/js/core/access.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
-import { attendanceCard, node, displayDate } from '../../assets/js/shared/attendance.js';
+import { attendanceCard, node, displayDate, todayJakarta } from '../../assets/js/shared/attendance.js';
 import { openAttendanceSignature } from '../../assets/js/shared/attendance-signature.js';
-
-function todayJakarta() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
+import { initExternalSubmitButtons, setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
 
 function buildJournalUrl(filters) {
   const params = new URLSearchParams();
@@ -27,7 +24,12 @@ export async function renderJournalPage(panel, url) {
 
   if (!panel.dataset.mounted) {
     panel.dataset.mounted = '1';
-    panel.replaceChildren(await renderTemplate('modules/journal/page.html'));
+    const [pageFrag, verifyFrag] = await Promise.all([
+      renderTemplate('modules/journal/page.html'),
+      renderTemplate('components/verify-dialog.html'),
+    ]);
+    panel.replaceChildren(pageFrag, verifyFrag);
+    initExternalSubmitButtons(panel);
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
@@ -126,6 +128,12 @@ export async function renderJournalPage(panel, url) {
         }
       } else {
         attendanceTarget.append(node('p', 'Belum ada absensi untuk tanggal ini.', 'field-hint'));
+        if (isStudent() && data.date === (data.server_date || today)) {
+          const fillLink = node('a', 'Isi Absensi Hari Ini', 'btn-link btn-link--filled');
+          fillLink.setAttribute('href', '/attendance');
+          fillLink.setAttribute('data-link', '');
+          attendanceTarget.append(fillLink);
+        }
       }
 
       tasksTarget.replaceChildren(...(data.tasks || []).map((task) => {
@@ -140,6 +148,27 @@ export async function renderJournalPage(panel, url) {
           body.append(link);
         }
         card.append(body);
+        if (task.can_verify) {
+          const actions = node('div', '', 'card-action-group');
+          actions.slot = 'actions';
+          actions.dataset.connected = 'row';
+          const verifyBtn = node('m-button', 'Verifikasi');
+          verifyBtn.setAttribute('type', 'button');
+          verifyBtn.setAttribute('variant', 'tonal');
+          verifyBtn.setAttribute('data-open-verify', '');
+          verifyBtn.setAttribute('data-action', `/api/admin/monitor/verify/${task.id}`);
+          verifyBtn.setAttribute('data-title', task.title);
+          verifyBtn.setAttribute('data-member', data.student?.name || '');
+          verifyBtn.setAttribute('data-completed', task.completed_at_label || '');
+          verifyBtn.setAttribute('data-desc', task.description || '');
+          verifyBtn.setAttribute('data-status', task.status || 'pending');
+          verifyBtn.setAttribute('data-note', task.admin_note || '');
+          verifyBtn.setAttribute('data-file-url', task.attachment_url || '');
+          verifyBtn.setAttribute('data-file-name', task.attachment_name || '');
+          verifyBtn.setAttribute('data-file-mime', task.attachment_mime || '');
+          actions.append(verifyBtn);
+          card.append(actions);
+        }
         return card;
       }));
       if (!data.tasks?.length) tasksTarget.append(node('p', 'Belum ada kegiatan pada tanggal ini.', 'field-hint'));
@@ -227,6 +256,15 @@ export async function renderJournalPage(panel, url) {
         if (loaded === record) await load(currentFilters, { forceRefresh: true });
       } catch (error) { notify(error.message, true); }
       finally { submitting = false; commentSave.disabled = false; }
+    });
+
+    const openVerifyDialog = setupVerifyDialog(panel, () => load(currentFilters, { forceRefresh: true }));
+    panel.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const verifyBtn = event.target.closest('[data-open-verify]');
+      if (verifyBtn && openVerifyDialog) {
+        openVerifyDialog(verifyBtn);
+      }
     });
 
     panel.journalLoad = (filters, opts) => load(filters, opts);

@@ -30,15 +30,16 @@ export function getCachedResponse(url) {
 }
 
 const INVALIDATE_GROUPS = [
-  ['/api/admin/attendance', ['/api/admin/attendance', '/api/attendance', '/api/daily-journal', '/api/admin/monitor', '/api/admin/dashboard']],
-  ['/api/attendance', ['/api/attendance', '/api/admin/attendance', '/api/daily-journal', '/api/admin/monitor', '/api/admin/dashboard']],
-  ['/api/admin/monitor', ['/api/admin/monitor', '/api/tasks', '/api/daily-journal', '/api/admin/dashboard']],
-  ['/api/tasks', ['/api/tasks', '/api/admin/monitor', '/api/daily-journal', '/api/admin/dashboard', '/api/profile']],
-  ['/api/admin/users', ['/api/admin/users', '/api/admin/monitor', '/api/admin/dashboard', '/api/profile']],
+  ['/api/admin/attendance', ['/api/admin/attendance', '/api/attendance', '/api/daily-journal', '/api/admin/monitor', '/api/admin/dashboard', '/api/admin/attendance/recap', '/api/audit', '/api/admin/audit', '/api/notifications']],
+  ['/api/attendance', ['/api/attendance', '/api/admin/attendance', '/api/daily-journal', '/api/admin/monitor', '/api/admin/dashboard', '/api/admin/attendance/recap', '/api/audit', '/api/admin/audit', '/api/notifications']],
+  ['/api/admin/monitor', ['/api/admin/monitor', '/api/tasks', '/api/daily-journal', '/api/admin/dashboard', '/api/audit', '/api/admin/audit', '/api/notifications']],
+  ['/api/tasks', ['/api/tasks', '/api/admin/monitor', '/api/daily-journal', '/api/admin/dashboard', '/api/profile', '/api/audit', '/api/admin/audit', '/api/notifications']],
+  ['/api/daily-journal', ['/api/daily-journal', '/api/notifications']],
+  ['/api/admin/users', ['/api/admin/users', '/api/admin/monitor', '/api/admin/dashboard', '/api/profile', '/api/admin/attendance/recap']],
   ['/api/admin/announcements', ['/api/admin/announcements', '/api/announcements']],
   ['/api/announcements', ['/api/announcements', '/api/admin/announcements']],
-  ['/api/admin/holidays', ['/api/admin/holidays', '/api/admin/attendance', '/api/attendance', '/api/admin/dashboard']],
-  ['/api/admin/settings', ['/api/admin/settings', '/api/branding', '/api/admin/attendance', '/api/attendance', '/api/admin/dashboard']],
+  ['/api/admin/holidays', ['/api/admin/holidays', '/api/admin/attendance', '/api/attendance', '/api/admin/dashboard', '/api/admin/attendance/recap']],
+  ['/api/admin/settings', ['/api/admin/settings', '/api/branding', '/api/admin/attendance', '/api/attendance', '/api/admin/dashboard', '/api/admin/attendance/recap']],
   ['/api/profile', ['/api/profile', '/api/tasks']],
 ];
 
@@ -144,6 +145,12 @@ export async function apiRequest(url, options = {}, retriedCsrf = false) {
       const err = new Error(data?.message || `Permintaan gagal (${response.status})`);
       err.status = response.status;
       err.data = data;
+      throw err;
+    }
+
+    if (!contentType.includes('application/json')) {
+      const err = new Error('Respons server tidak valid. Muat ulang halaman lalu coba lagi.');
+      err.status = response.status;
       throw err;
     }
 

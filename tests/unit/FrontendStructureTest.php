@@ -86,6 +86,24 @@ final class FrontendStructureTest extends CIUnitTestCase
         }
     }
 
+    public function testModulesWithExternalSubmitButtonsInitializeHandlers(): void
+    {
+        foreach (glob(FCPATH . 'modules/*/page.html') as $htmlPath) {
+            $html = (string) file_get_contents($htmlPath);
+            if (! str_contains($html, 'data-submit-form=')) {
+                continue;
+            }
+            $jsPath = dirname($htmlPath) . '/page.js';
+            $this->assertFileExists($jsPath);
+            $script = (string) file_get_contents($jsPath);
+            $this->assertStringContainsString(
+                'initExternalSubmitButtons(',
+                $script,
+                basename(dirname($htmlPath)) . ' uses data-submit-form without calling initExternalSubmitButtons()'
+            );
+        }
+    }
+
     public function testLocalJavaScriptImportsAndTemplatePathsExist(): void
     {
         foreach (['assets/js', 'modules'] as $directory) {

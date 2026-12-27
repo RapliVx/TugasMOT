@@ -13,6 +13,8 @@ class TaskLogModel extends Model
     protected $useTimestamps  = false;
     protected $allowedFields  = [
         'task_id',
+        'task_owner_id',
+        'task_title',
         'actor_id',
         'action',
         'old_status',
@@ -29,9 +31,11 @@ class TaskLogModel extends Model
         ?string $oldStatus,
         string $newStatus,
         ?string $note,
-        ?string $ipAddress
+        ?string $ipAddress,
+        ?int $taskOwnerId = null,
+        ?string $taskTitle = null
     ): void {
-        $this->insert([
+        $payload = [
             'task_id'    => $taskId,
             'actor_id'   => $actorId,
             'action'     => $action,
@@ -40,7 +44,15 @@ class TaskLogModel extends Model
             'note'       => $note,
             'ip_address' => $ipAddress,
             'created_at' => date('Y-m-d H:i:s'),
-        ]);
+        ];
+        if ($taskOwnerId !== null) {
+            $payload['task_owner_id'] = $taskOwnerId;
+        }
+        if ($taskTitle !== null) {
+            $payload['task_title'] = mb_substr($taskTitle, 0, 150);
+        }
+
+        $this->insert($payload);
     }
 
     /**

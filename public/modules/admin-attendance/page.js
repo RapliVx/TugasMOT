@@ -19,7 +19,7 @@ export async function renderAdminAttendancePage(panel, url) {
 async function mount(panel) {
   panel.replaceChildren(await renderTemplate('modules/admin-attendance/page.html'));
   initExternalSubmitButtons(panel);
-  await renderPageIntro(panel.querySelector('[data-ref="intro-slot"]'), 'Absensi Anggota', 'Konfirmasi kehadiran, periksa izin, dan koreksi catatan anggota.');
+  await renderPageIntro(panel.querySelector('[data-ref="intro-slot"]'), 'Absensi Siswa', 'Konfirmasi kehadiran, periksa izin, dan koreksi catatan siswa.');
   const message = panel.querySelector('[data-attendance-message]');
   const dialog = panel.querySelector('[data-attendance-editor]');
   const chipsEl = panel.querySelector('[data-attendance-filter-chips]');
@@ -28,6 +28,7 @@ async function mount(panel) {
   const dateFrom = panel.querySelector('[data-attendance-date-from]');
   const dateTo = panel.querySelector('[data-attendance-date-to]');
   const add = panel.querySelector('[data-attendance-add]');
+  const importLink = panel.querySelector('[data-attendance-import]');
   const signSelected = panel.querySelector('[data-attendance-sign-selected]');
   const signToolbar = panel.querySelector('[data-attendance-sign-toolbar]');
   const selectedCount = panel.querySelector('[data-attendance-selected-count]');
@@ -197,6 +198,7 @@ async function mount(panel) {
       const list = panel.querySelector('[data-attendance-list]');
       const canManage = isSupervisor();
       add.hidden = !canManage;
+      if (importLink) importLink.hidden = !canManage;
       state.signable = data.roster.filter((entry) => entry.id && canSignAttendance(entry));
       const signableIds = new Set(state.signable.map((entry) => String(entry.id)));
       state.selected = new Set([...state.selected].filter((id) => signableIds.has(id)));

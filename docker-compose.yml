@@ -17,10 +17,10 @@ services:
     ports:
       - "127.0.0.1:3306:3306"
     environment:
-      MARIADB_DATABASE: tugasmot
-      MARIADB_USER: tugasmot
-      MARIADB_PASSWORD: tugasmot_secret
-      MARIADB_ROOT_PASSWORD: root_secret
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-tugasmot}
+      MARIADB_USER: ${MARIADB_USER:-tugasmot}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-tugasmot_secret}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root_secret}
       TZ: Asia/Jakarta
     volumes:
       - db_data:/var/lib/mysql

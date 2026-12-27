@@ -93,6 +93,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
             { value: 'recap', href: '/admin/recap', icon: 'calendar_view_month', label: 'Rekap', spa: true },
             { value: 'export', href: `/admin/export${qs}`, icon: 'download', label: 'Ekspor', spa: true },
             { value: 'users', href: '/admin/users', icon: 'group', label: 'Pengguna', spa: true },
+            { value: 'announcements', href: '/announcements', icon: 'campaign', label: 'Pengumuman', spa: true },
             { value: 'audit', href: '/admin/audit', icon: 'history', label: 'Audit', spa: true },
             { value: 'settings', href: '/admin/settings', icon: 'settings', label: 'Pengaturan', spa: true },
             { value: 'profile', href: '/profile', icon: 'person', label: 'Profil', spa: true },

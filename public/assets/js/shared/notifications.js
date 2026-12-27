@@ -4,6 +4,7 @@ import { appState } from '../core/state.js';
 let pollTimer = null;
 let initialized = false;
 let globalListenersBound = false;
+let activeSlot = null;
 let currentItems = [];
 
 function formatTime(iso) {
@@ -53,17 +54,22 @@ function ensurePanel(slot) {
     }
   });
 
-  document.addEventListener('click', (event) => {
-    if (!(event.target instanceof Node)) return;
-    if (panel.contains(event.target)) return;
-    const host = panel.parentElement;
-    if (host && host.contains(event.target)) return;
-    panel.hidden = true;
-  });
+  if (!globalListenersBound) {
+    globalListenersBound = true;
+    document.addEventListener('click', (event) => {
+      if (!(event.target instanceof Node) || !activeSlot) return;
+      const currentPanel = activeSlot.querySelector('[data-notification-panel]');
+      if (!currentPanel) return;
+      if (currentPanel.contains(event.target) || activeSlot.contains(event.target)) return;
+      currentPanel.hidden = true;
+    });
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') panel.hidden = true;
-  });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !activeSlot) return;
+      const currentPanel = activeSlot.querySelector('[data-notification-panel]');
+      if (currentPanel) currentPanel.hidden = true;
+    });
+  }
 
   slot.appendChild(panel);
   return panel;
@@ -142,6 +148,7 @@ export function initNotifications(slot) {
   const toggle = slot.querySelector('[data-notification-toggle]');
   if (!toggle) return;
 
+  activeSlot = slot;
   slot.classList.add('topbar-notifications');
   if (!slot.querySelector('[data-notification-badge]')) {
     const badge = document.createElement('span');
@@ -171,14 +178,14 @@ export function initNotifications(slot) {
   if (!initialized) {
     initialized = true;
     pollTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && appState.authenticated) {
-        refreshNotifications(slot);
+      if (document.visibilityState === 'visible' && appState.authenticated && activeSlot?.isConnected) {
+        refreshNotifications(activeSlot);
       }
     }, 60_000);
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && appState.authenticated) {
-        refreshNotifications(slot);
+      if (document.visibilityState === 'visible' && appState.authenticated && activeSlot?.isConnected) {
+        refreshNotifications(activeSlot);
       }
     });
   }

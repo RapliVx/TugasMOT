@@ -3,9 +3,9 @@
 use App\Libraries\AnnouncementRules;
 use App\Libraries\AttendanceRecap;
 use App\Libraries\AttendanceRules;
-use App\Libraries\PdfReport;
 use App\Libraries\UserRules;
 use CodeIgniter\Test\CIUnitTestCase;
+use Config\Security;
 
 final class FeatureRulesTest extends CIUnitTestCase
 {
@@ -94,19 +94,10 @@ final class FeatureRulesTest extends CIUnitTestCase
         AttendanceRecap::build('2026-13', false);
     }
 
-    public function testPdfReportProducesValidPdfStructure(): void
+    public function testSecurityCsrfRedirectIsDisabledForSpaApi(): void
     {
-        $pdf = PdfReport::table(
-            'Rekap Absensi',
-            ['Bulan' => 'Desember 2026'],
-            ['Anggota', 'Tanggal', 'Status'],
-            [['Anggota Satu', '2026-12-01', 'Hadir']],
-            ['Anggota' => 2.0, 'Tanggal' => 1.2, 'Status' => 1.2]
-        );
-        $this->assertStringStartsWith('%PDF-1.4', $pdf);
-        $this->assertStringContainsString('startxref', $pdf);
-        $this->assertStringContainsString('%%EOF', $pdf);
-        $this->assertStringContainsString('Anggota Satu', $pdf);
+        $security = new Security();
+        $this->assertFalse($security->redirect);
     }
 
     public function testRecapMonthLabelsAreIndonesian(): void

@@ -3,13 +3,15 @@
 namespace App\Controllers\Api;
 
 use App\Libraries\AttendanceRules;
+use App\Libraries\PklAccess;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
+use InvalidArgumentException;
 
 class AuditApiController extends BaseApiController
 {
     /**
-     * Unified read-only audit feed for administrators (task_logs + attendance_logs).
+     * Unified read-only audit feed for students and staff (task_logs + attendance_logs).
      */
     public function index(): ResponseInterface
     {
@@ -20,9 +22,14 @@ class AuditApiController extends BaseApiController
         $type = $type === '' ? 'all' : $type;
 
         $dateFromRaw = trim((string) $this->request->getGet('date_from'));
-        $dateToRaw = trim((string) $this->request->getGet('date_to'));
-        $dateFrom = $dateFromRaw !== '' ? AttendanceRules::date($dateFromRaw) : null;
-        $dateTo = $dateToRaw !== '' ? AttendanceRules::date($dateToRaw) : null;
+        $dateToRaw   = trim((string) $this->request->getGet('date_to'));
+        try {
+            $dateFrom = $dateFromRaw !== '' ? AttendanceRules::date($dateFromRaw) : null;
+            $dateTo   = $dateToRaw !== '' ? AttendanceRules::date($dateToRaw) : null;
+        } catch (InvalidArgumentException $exception) {
+            return $this->jsonError($exception->getMessage(), 422);
+        }
+
         if ($dateFrom !== null && $dateTo !== null && $dateFrom > $dateTo) {
             [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
         }
@@ -31,97 +38,143 @@ class AuditApiController extends BaseApiController
         if ($pageRaw !== '' && preg_match('/^[1-9]\d{0,8}$/D', $pageRaw) !== 1) {
             return $this->jsonError('Halaman tidak valid.', 422);
         }
-        $page = $pageRaw === '' ? 1 : (int) $pageRaw;
+        $page    = $pageRaw === '' ? 1 : (int) $pageRaw;
         $perPage = 20;
+        $offset  = ($page - 1) * $perPage;
 
-        $db = Database::connect();
-        $entries = [];
+        $studentIds = PklAccess::studentIds();
+        if ($studentIds === []) {
+            return $this->jsonOk([
+                'entries'  => [],
+                'total'    => 0,
+                'page'     => $page,
+                'per_page' => $perPage,
+                'filters'  => ['type' => $type, 'date_from' => $dateFrom, 'date_to' => $dateTo],
+            ]);
+        }
+
+        $db           = Database::connect();
+        $placeholders = implode(',', array_fill(0, count($studentIds), '?'));
+        $dateConds    = [];
+        $dateParams   = [];
+        if ($dateFrom !== null) {
+            $dateConds[]  = 'l.created_at >= ?';
+            $dateParams[] = $dateFrom . ' 00:00:00';
+        }
+        if ($dateTo !== null) {
+            $dateConds[]  = 'l.created_at <= ?';
+            $dateParams[] = $dateTo . ' 23:59:59';
+        }
+        $dateSql = $dateConds !== [] ? ' AND ' . implode(' AND ', $dateConds) : '';
+
+        $branches = [];
+        $params   = [];
 
         if ($type === 'all' || $type === 'task') {
-            $builder = $db->table('task_logs l')
-                ->select('l.id, l.task_id, l.actor_id, l.action, l.old_status, l.new_status, l.note, l.ip_address, l.created_at, t.title AS task_title, t.user_id AS task_owner_id, u.name AS actor_name, owner.name AS owner_name')
-                ->join('tasks t', 't.id = l.task_id', 'left')
-                ->join('users u', 'u.id = l.actor_id', 'left')
-                ->join('users owner', 'owner.id = t.user_id', 'left')
-                ->where('l.task_id IS NOT NULL', null, false);
-            \App\Libraries\PklAccess::scope($builder, 't.user_id');
-            if ($dateFrom !== null) {
-                $builder->where('l.created_at >=', $dateFrom . ' 00:00:00');
-            }
-            if ($dateTo !== null) {
-                $builder->where('l.created_at <=', $dateTo . ' 23:59:59');
-            }
-            foreach ($builder->orderBy('l.created_at', 'DESC')->orderBy('l.id', 'DESC')->limit(500)->get()->getResultArray() as $row) {
-                $entries[] = [
-                    'kind'        => 'task',
-                    'id'          => (int) $row['id'],
-                    'reference'   => 'Tugas #' . (int) $row['task_id'],
-                    'subject'     => (string) ($row['task_title'] ?? 'Tugas dihapus'),
-                    'actor_name'  => (string) ($row['actor_name'] ?? 'Sistem'),
-                    'owner_name'  => (string) ($row['owner_name'] ?? ''),
-                    'action'      => (string) $row['action'],
-                    'action_label'=> self::taskActionLabel((string) $row['action']),
-                    'old_status'  => $row['old_status'],
-                    'new_status'  => $row['new_status'],
-                    'note'        => $row['note'],
-                    'ip_address'  => $row['ip_address'],
-                    'created_at'  => $row['created_at'],
-                    'created_at_label' => format_id_datetime($row['created_at']),
-                ];
-            }
+            $branches[] = "SELECT
+                CONVERT('task' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS kind,
+                l.id AS id,
+                COALESCE(l.task_id, 0) AS ref_id,
+                CONVERT(COALESCE(t.title, l.task_title, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS subject,
+                CONVERT(COALESCE(u.name, 'Sistem') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS actor_name,
+                CONVERT(COALESCE(owner.name, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS owner_name,
+                CONVERT(l.action USING utf8mb4) COLLATE utf8mb4_unicode_ci AS action,
+                CONVERT(COALESCE(l.old_status, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS old_status,
+                CONVERT(COALESCE(l.new_status, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS new_status,
+                CONVERT(COALESCE(l.note, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS note,
+                CONVERT(COALESCE(l.ip_address, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS ip_address,
+                CONVERT(NULL USING utf8mb4) COLLATE utf8mb4_unicode_ci AS before_data,
+                CONVERT(NULL USING utf8mb4) COLLATE utf8mb4_unicode_ci AS after_data,
+                l.created_at AS created_at
+                FROM task_logs l
+                LEFT JOIN tasks t ON t.id = l.task_id
+                LEFT JOIN users u ON u.id = l.actor_id
+                LEFT JOIN users owner ON owner.id = COALESCE(t.user_id, l.task_owner_id)
+                WHERE COALESCE(t.user_id, l.task_owner_id) IN ({$placeholders}){$dateSql}";
+            array_push($params, ...$studentIds, ...$dateParams);
         }
 
         if ($type === 'all' || $type === 'attendance') {
-            $builder = $db->table('attendance_logs l')
-                ->select('l.id, l.attendance_id, l.actor_id, l.action, l.before_data, l.after_data, l.created_at, u.name AS actor_name, owner.name AS owner_name')
-                ->join('attendances a', 'a.id = l.attendance_id', 'left')
-                ->join('users u', 'u.id = l.actor_id', 'left')
-                ->join('users owner', 'owner.id = a.user_id', 'left')
-                ->where('l.attendance_id IS NOT NULL', null, false);
-            \App\Libraries\PklAccess::scope($builder, 'a.user_id');
-            if ($dateFrom !== null) {
-                $builder->where('l.created_at >=', $dateFrom . ' 00:00:00');
-            }
-            if ($dateTo !== null) {
-                $builder->where('l.created_at <=', $dateTo . ' 23:59:59');
-            }
-            foreach ($builder->orderBy('l.created_at', 'DESC')->orderBy('l.id', 'DESC')->limit(500)->get()->getResultArray() as $row) {
-                $after = $row['after_data'] !== null ? json_decode((string) $row['after_data'], true) : null;
-                $before = $row['before_data'] !== null ? json_decode((string) $row['before_data'], true) : null;
-                $date = is_array($after) ? (string) ($after['attendance_date'] ?? '') : '';
+            $branches[] = "SELECT
+                CONVERT('attendance' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS kind,
+                l.id AS id,
+                l.attendance_id AS ref_id,
+                CONVERT('' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS subject,
+                CONVERT(COALESCE(u.name, 'Sistem') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS actor_name,
+                CONVERT(COALESCE(owner.name, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS owner_name,
+                CONVERT(l.action USING utf8mb4) COLLATE utf8mb4_unicode_ci AS action,
+                CONVERT('' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS old_status,
+                CONVERT('' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS new_status,
+                CONVERT('' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS note,
+                CONVERT(NULL USING utf8mb4) COLLATE utf8mb4_unicode_ci AS ip_address,
+                CONVERT(l.before_data USING utf8mb4) COLLATE utf8mb4_unicode_ci AS before_data,
+                CONVERT(l.after_data USING utf8mb4) COLLATE utf8mb4_unicode_ci AS after_data,
+                l.created_at AS created_at
+                FROM attendance_logs l
+                INNER JOIN attendances a ON a.id = l.attendance_id
+                LEFT JOIN users u ON u.id = l.actor_id
+                LEFT JOIN users owner ON owner.id = a.user_id
+                WHERE a.user_id IN ({$placeholders}){$dateSql}";
+            array_push($params, ...$studentIds, ...$dateParams);
+        }
+
+        $unionSql = implode(' UNION ALL ', $branches);
+        $countRow = $db->query("SELECT COUNT(*) AS total FROM ({$unionSql}) audit_count", $params)->getRowArray();
+        $total    = (int) ($countRow['total'] ?? 0);
+
+        $rows = $total > 0
+            ? $db->query(
+                "SELECT * FROM ({$unionSql}) audit_rows ORDER BY created_at DESC, kind DESC, id DESC LIMIT ? OFFSET ?",
+                [...$params, $perPage, $offset]
+            )->getResultArray()
+            : [];
+
+        $entries = [];
+        foreach ($rows as $row) {
+            if ($row['kind'] === 'task') {
+                $taskId    = (int) $row['ref_id'];
+                $taskTitle = trim((string) $row['subject']);
                 $entries[] = [
-                    'kind'        => 'attendance',
-                    'id'          => (int) $row['id'],
-                    'reference'   => 'Absensi #' . (int) $row['attendance_id'] . ($date !== '' ? ' (' . $date . ')' : ''),
-                    'subject'     => is_array($after) ? ((string) ($after['type'] ?? '') . ' / ' . (string) ($after['status'] ?? '')) : '',
-                    'actor_name'  => (string) ($row['actor_name'] ?? 'Sistem'),
-                    'owner_name'  => (string) ($row['owner_name'] ?? ''),
-                    'action'      => (string) $row['action'],
-                    'action_label'=> self::attendanceActionLabel((string) $row['action']),
-                    'old_status'  => is_array($before) ? ($before['status'] ?? null) : null,
-                    'new_status'  => is_array($after) ? ($after['status'] ?? null) : null,
-                    'note'        => is_array($after) ? ($after['admin_note'] ?? null) : null,
-                    'ip_address'  => null,
-                    'created_at'  => $row['created_at'],
+                    'kind'             => 'task',
+                    'id'               => (int) $row['id'],
+                    'reference'        => $taskId > 0 ? 'Tugas #' . $taskId : 'Tugas (dihapus)',
+                    'subject'          => $taskTitle !== '' ? $taskTitle : 'Tugas dihapus',
+                    'actor_name'       => (string) $row['actor_name'],
+                    'owner_name'       => (string) $row['owner_name'],
+                    'action'           => (string) $row['action'],
+                    'action_label'     => self::taskActionLabel((string) $row['action']),
+                    'old_status'       => $row['old_status'] !== '' ? (string) $row['old_status'] : null,
+                    'new_status'       => $row['new_status'] !== '' ? (string) $row['new_status'] : null,
+                    'note'             => $row['note'] !== '' ? (string) $row['note'] : null,
+                    'ip_address'       => $row['ip_address'] !== '' ? (string) $row['ip_address'] : null,
+                    'created_at'       => $row['created_at'],
+                    'created_at_label' => format_id_datetime($row['created_at']),
+                ];
+            } else {
+                $after  = $row['after_data'] !== null ? json_decode((string) $row['after_data'], true) : null;
+                $before = $row['before_data'] !== null ? json_decode((string) $row['before_data'], true) : null;
+                $date   = is_array($after) ? (string) ($after['attendance_date'] ?? '') : '';
+                $entries[] = [
+                    'kind'             => 'attendance',
+                    'id'               => (int) $row['id'],
+                    'reference'        => 'Absensi #' . (int) $row['ref_id'] . ($date !== '' ? ' (' . $date . ')' : ''),
+                    'subject'          => is_array($after) ? ((string) ($after['type'] ?? '') . ' / ' . (string) ($after['status'] ?? '')) : '',
+                    'actor_name'       => (string) $row['actor_name'],
+                    'owner_name'       => (string) $row['owner_name'],
+                    'action'           => (string) $row['action'],
+                    'action_label'     => self::attendanceActionLabel((string) $row['action']),
+                    'old_status'       => is_array($before) ? ($before['status'] ?? null) : null,
+                    'new_status'       => is_array($after) ? ($after['status'] ?? null) : null,
+                    'note'             => is_array($after) ? ($after['admin_note'] ?? null) : null,
+                    'ip_address'       => null,
+                    'created_at'       => $row['created_at'],
                     'created_at_label' => format_id_datetime($row['created_at']),
                 ];
             }
         }
 
-        usort($entries, static function (array $a, array $b): int {
-            $cmp = strcmp((string) $b['created_at'], (string) $a['created_at']);
-            if ($cmp !== 0) {
-                return $cmp;
-            }
-
-            return strcmp((string) $b['kind'] . $b['id'], (string) $a['kind'] . $a['id']);
-        });
-
-        $total = count($entries);
-        $slice = array_slice($entries, ($page - 1) * $perPage, $perPage);
-
         return $this->jsonOk([
-            'entries'  => $slice,
+            'entries'  => $entries,
             'total'    => $total,
             'page'     => $page,
             'per_page' => $perPage,
@@ -136,6 +189,7 @@ class AuditApiController extends BaseApiController
             'updated'  => 'Diperbarui',
             'approved' => 'Disetujui',
             'revision' => 'Diminta revisi',
+            'deleted'  => 'Dihapus',
             default    => $action,
         };
     }

@@ -139,7 +139,9 @@ class TaskApiController extends BaseApiController
             null,
             'pending',
             'Tugas disetor oleh anggota.',
-            $this->request->getIPAddress()
+            $this->request->getIPAddress(),
+            $userId,
+            $title
         );
 
         if ($db->transStatus() === false) {
@@ -210,23 +212,32 @@ class TaskApiController extends BaseApiController
         $db->transBegin();
 
         $updated = $taskModel->updateForUser($id, $userId, $updatePayload, $resetToPending);
-        if ($updated) {
-            $logNote = $resetToPending
-                ? 'Tugas diperbaiki dan disetor ulang oleh anggota.'
-                : 'Rincian tugas diperbarui oleh anggota.';
+        if (! $updated) {
+            $db->transRollback();
+            if ($hasNewFile) {
+                remove_task_attachment($attachmentMeta['path']);
+            }
 
-            $logModel->record(
-                $id,
-                $userId,
-                'updated',
-                $oldStatus,
-                $newStatus,
-                $logNote,
-                $this->request->getIPAddress()
-            );
+            return $this->jsonError('Status tugas sudah berubah dan tidak dapat diperbarui.', 409, ['code' => 'LOCKED']);
         }
 
-        if (! $updated || $db->transStatus() === false) {
+        $logNote = $resetToPending
+            ? 'Tugas diperbaiki dan disetor ulang oleh anggota.'
+            : 'Rincian tugas diperbarui oleh anggota.';
+
+        $logModel->record(
+            $id,
+            $userId,
+            'updated',
+            $oldStatus,
+            $newStatus,
+            $logNote,
+            $this->request->getIPAddress(),
+            $userId,
+            $updatePayload['title']
+        );
+
+        if ($db->transStatus() === false) {
             $db->transRollback();
             if ($hasNewFile) {
                 remove_task_attachment($attachmentMeta['path']);
@@ -264,9 +275,30 @@ class TaskApiController extends BaseApiController
             return $this->jsonError('Hanya tugas berstatus pending yang dapat dihapus.', 409, ['code' => 'LOCKED']);
         }
 
-        if (! $taskModel->deleteOwnedPending($id, $userId)) {
+        $db       = Database::connect();
+        $logModel = new TaskLogModel();
+        $db->transBegin();
+
+        $logModel->record(
+            $id,
+            $userId,
+            'deleted',
+            (string) $task['status'],
+            'deleted',
+            'Tugas dihapus oleh siswa.',
+            $this->request->getIPAddress(),
+            $userId,
+            (string) $task['title']
+        );
+
+        $deleted = $taskModel->deleteOwnedPending($id, $userId);
+        if (! $deleted || $db->transStatus() === false) {
+            $db->transRollback();
+
             return $this->jsonError('Tugas tidak dapat dihapus atau status sudah berubah.', 409);
         }
+
+        $db->transCommit();
 
         if (! empty($task['attachment_path'])) {
             remove_task_attachment((string) $task['attachment_path']);
@@ -310,6 +342,11 @@ class TaskApiController extends BaseApiController
             $parsedDate = $this->normalizeDatetime($rawDate);
             if ($parsedDate === null) {
                 $errors['completed_at'] = 'Format tanggal dan waktu selesai tidak valid.';
+            } else {
+                $maxAllowed = \App\Libraries\AttendanceRules::now()->modify('+5 minutes')->format('Y-m-d H:i:s');
+                if ($parsedDate > $maxAllowed) {
+                    $errors['completed_at'] = 'Waktu selesai tugas tidak boleh di masa depan.';
+                }
             }
         }
 

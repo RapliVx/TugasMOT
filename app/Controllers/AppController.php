@@ -81,6 +81,13 @@ class AppController extends BaseController
 
     private function collectHtmlTemplates(): string
     {
+        if (ENVIRONMENT === 'production') {
+            $cached = cache('tugasmot_html_templates');
+            if (is_string($cached)) {
+                return $cached;
+            }
+        }
+
         $chunks = [];
 
         foreach (['templates', 'modules'] as $directory) {
@@ -107,6 +114,11 @@ class AppController extends BaseController
             }
         }
 
-        return implode("\n", $chunks);
+        $html = implode("\n", $chunks);
+        if (ENVIRONMENT === 'production') {
+            cache()->save('tugasmot_html_templates', $html, 300);
+        }
+
+        return $html;
     }
 }

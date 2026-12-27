@@ -1,5 +1,6 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
+import { todayMonthJakarta } from '../../assets/js/shared/attendance.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 const CODES = {
@@ -13,8 +14,7 @@ const CODES = {
 };
 
 function todayMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return todayMonthJakarta();
 }
 
 export async function renderAdminRecapPage(panel, url) {
@@ -144,7 +144,7 @@ export async function renderAdminRecapPage(panel, url) {
     };
 
     const applyData = (data) => {
-      latestMembers = data.members || [];
+      latestMembers = data.all_members || data.members || [];
       monthInput.value = filters.month;
       renderMemberOptions(latestMembers);
       render(data);

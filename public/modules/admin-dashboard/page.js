@@ -15,8 +15,8 @@ export async function renderAdminDashboardPage(panel) {
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
-      'Dashboard Pengurus',
-      'Ringkasan antrean verifikasi, kehadiran hari ini, dan tren aktivitas anggota.'
+      'Dashboard Pembimbing',
+      'Ringkasan antrean verifikasi, kehadiran hari ini, dan tren aktivitas siswa.'
     );
 
     const kpiGridEl = panel.querySelector('[data-ref="kpi-grid"]');
@@ -63,7 +63,13 @@ export async function renderAdminDashboardPage(panel) {
       attendanceStripEl.replaceChildren(...tileFrags);
       observeConnectedShapes(attendanceStripEl);
 
-      attendanceHintEl.textContent = `Dari ${today.total_members ?? 0} anggota aktif per ${data.server_date || 'hari ini'}.`;
+      attendanceHintEl.textContent = `Dari ${today.total_members ?? 0} siswa aktif per ${data.server_date || 'hari ini'}.`;
+
+      panel.querySelectorAll('[data-coordinator-only]').forEach((el) => {
+        el.hidden = !isCoordinator();
+      });
+      const quickLinks = panel.querySelector('.quick-links');
+      if (quickLinks) observeConnectedShapes(quickLinks);
 
       renderLineChart(taskChartEl, (data.task_trend || []).map((row) => ({
         date: row.date,

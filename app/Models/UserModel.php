@@ -42,16 +42,9 @@ class UserModel extends Model
             $builder->orWhere('LOWER(username)', $normalized);
         }
 
-        $builder->orWhere('LOWER(name)', $normalized)
-            ->groupEnd();
+        $builder->groupEnd();
 
         if ($hasUsername) {
-            $builder->orderBy(
-                "CASE WHEN LOWER(email) = {$escaped} THEN 0 WHEN LOWER(username) = {$escaped} THEN 1 ELSE 2 END",
-                '',
-                false
-            );
-        } else {
             $builder->orderBy(
                 "CASE WHEN LOWER(email) = {$escaped} THEN 0 ELSE 1 END",
                 '',

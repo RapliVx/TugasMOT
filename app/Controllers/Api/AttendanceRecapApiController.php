@@ -58,6 +58,7 @@ class AttendanceRecapApiController extends BaseApiController
                 'label'          => $recap['label'],
                 'days'           => $days,
                 'members'        => $members,
+                'all_members'    => $recap['all_members'] ?? $members,
                 'skip_off_days'  => $recap['skip_off_days'],
                 'holidays'       => $recap['holidays'],
                 'today'          => $recap['today'],

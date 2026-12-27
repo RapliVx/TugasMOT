@@ -1,6 +1,6 @@
 import { apiRequest } from '../../assets/js/core/api.js';
 import { ref, renderTemplate, setMultilineText } from '../../assets/js/core/templates.js';
-import { setFormLoading } from '../../assets/js/shared/dialogs.js';
+import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
@@ -23,11 +23,12 @@ export async function renderAdminUsersPage(panel, url) {
     panel.dataset.mounted = '1';
     const frag = await renderTemplate('modules/admin-users/page.html');
     panel.replaceChildren(frag);
+    initExternalSubmitButtons(panel);
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
       'Kelola Pengguna',
-      'Tambah, ubah, nonaktifkan, atau atur ulang kata sandi akun pengurus dan anggota.'
+      'Tambah, ubah, nonaktifkan, atau atur ulang kata sandi akun pembimbing dan siswa.'
     );
 
     const messageEl = panel.querySelector('[data-users-message]');

@@ -139,8 +139,10 @@ class AdminUserApiController extends BaseApiController
         $result = UserRules::validate($payload, false);
         $errors = $result['errors'];
         $data = $result['data'];
+        $isActivating = $data['is_active'] === 1 && (int) $existing['is_active'] === 0;
         foreach (['teacher_id' => 'teacher', 'supervisor_id' => 'supervisor'] as $field => $requiredRole) {
-            if ($data[$field] !== null && Database::connect()->table('users')->where('id', $data[$field])->where('role', $requiredRole)->where('is_active', 1)->countAllResults() !== 1) {
+            $changed = $data[$field] !== (isset($existing[$field]) ? (int) $existing[$field] : null);
+            if ($data[$field] !== null && ($changed || $isActivating) && Database::connect()->table('users')->where('id', $data[$field])->where('role', $requiredRole)->where('is_active', 1)->countAllResults() !== 1) {
                 $errors[$field] = 'Pilih pembimbing aktif dengan peran yang sesuai.';
             }
         }
@@ -223,16 +225,25 @@ class AdminUserApiController extends BaseApiController
         }
 
         $db = Database::connect();
-        $taskCount = (int) $db->table('tasks')->where('user_id', $id)->countAllResults();
-        $attendanceCount = (int) $db->table('attendances')->where('user_id', $id)->countAllResults();
-        if ($taskCount > 0 || $attendanceCount > 0) {
-            return $this->jsonError('Akun yang memiliki riwayat tugas atau absensi tidak dapat dihapus. Nonaktifkan akun ini sebagai gantinya.', 409);
+        $hasHistory = (int) $db->table('tasks')->where('user_id', $id)->countAllResults() > 0
+            || (int) $db->table('attendances')->groupStart()->where('user_id', $id)->orWhere('created_by', $id)->orWhere('reviewed_by', $id)->groupEnd()->countAllResults() > 0
+            || (int) $db->table('attendance_logs')->where('actor_id', $id)->countAllResults() > 0
+            || (int) $db->table('attendance_signatures')->where('signer_id', $id)->countAllResults() > 0
+            || (int) $db->table('pkl_comments')->groupStart()->where('user_id', $id)->orWhere('actor_id', $id)->groupEnd()->countAllResults() > 0
+            || (int) $db->table('holidays')->where('created_by', $id)->countAllResults() > 0
+            || (int) $db->table('announcements')->where('created_by', $id)->countAllResults() > 0;
+        if ($hasHistory) {
+            return $this->jsonError('Akun yang memiliki riwayat aktivitas, catatan, atau pengesahan tidak dapat dihapus. Nonaktifkan akun ini sebagai gantinya.', 409);
         }
 
         if ($db->table('users')->groupStart()->where('teacher_id', $id)->orWhere('supervisor_id', $id)->groupEnd()->countAllResults() > 0) {
             return $this->jsonError('Alihkan penugasan siswa sebelum menghapus pembimbing.', 409);
         }
-        $model->delete($id);
+        try {
+            $model->delete($id);
+        } catch (Throwable) {
+            return $this->jsonError('Akun masih terhubung dengan data lain dan tidak dapat dihapus. Nonaktifkan akun sebagai gantinya.', 409);
+        }
 
         return $this->jsonOk(['message' => 'Akun berhasil dihapus.']);
     }

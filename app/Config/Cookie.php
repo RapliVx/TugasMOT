@@ -7,6 +7,22 @@ use DateTimeInterface;
 
 class Cookie extends BaseConfig
 {
+    public function __construct()
+    {
+        parent::__construct();
+
+        $envSecure = getenv('cookie.secure');
+        if ($envSecure === false) {
+            $envSecure = $_ENV['cookie.secure'] ?? $_SERVER['cookie.secure'] ?? null;
+        }
+        if ($envSecure !== null) {
+            $parsed = filter_var($envSecure, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsed !== null) {
+                $this->secure = $parsed;
+            }
+        }
+    }
+
     /**
      * --------------------------------------------------------------------------
      * Cookie Prefix

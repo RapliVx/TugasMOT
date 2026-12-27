@@ -155,7 +155,9 @@ class AdminMonitorApiController extends BaseApiController
                 $oldStatus,
                 $newStatus,
                 $noteValue,
-                $this->request->getIPAddress()
+                $this->request->getIPAddress(),
+                (int) $task['user_id'],
+                (string) $task['title']
             );
         }
 
@@ -183,9 +185,31 @@ class AdminMonitorApiController extends BaseApiController
             return $this->jsonError('Tugas tidak ditemukan.', 404, ['code' => 'NOT_FOUND']);
         }
 
-        if (! $taskModel->deleteByAdmin($id)) {
+        $db       = Database::connect();
+        $logModel = new TaskLogModel();
+        $adminId  = (int) session()->get('user_id');
+
+        $db->transBegin();
+        $logModel->record(
+            $id,
+            $adminId,
+            'deleted',
+            (string) $task['status'],
+            'deleted',
+            'Tugas dihapus oleh pembimbing PKL.',
+            $this->request->getIPAddress(),
+            (int) $task['user_id'],
+            (string) $task['title']
+        );
+
+        $deleted = $taskModel->deleteByAdmin($id);
+        if (! $deleted || $db->transStatus() === false) {
+            $db->transRollback();
+
             return $this->jsonError('Gagal menghapus tugas. Data mungkin sudah tidak tersedia.', 409);
         }
+
+        $db->transCommit();
 
         if (! empty($task['attachment_path'])) {
             remove_task_attachment((string) $task['attachment_path']);

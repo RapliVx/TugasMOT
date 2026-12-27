@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Libraries\AttendanceRules;
+use App\Libraries\PklAccess;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 
@@ -13,34 +14,37 @@ class NotificationApiController extends BaseApiController
      */
     public function index(): ResponseInterface
     {
-        $userId = (int) session()->get('user_id');
-        $role   = (string) session()->get('role');
-        $db     = Database::connect();
-        $items  = [];
+        $userId       = (int) session()->get('user_id');
+        $isSupervisor = PklAccess::isSupervisor();
+        $db           = Database::connect();
+        $items        = [];
 
-        if (\App\Libraries\PklAccess::isStaff()) {
-            $pendingTasks = \App\Libraries\PklAccess::scope($db->table('tasks t'), 't.user_id')
-                ->select('t.id, t.title, t.user_id, u.name AS member_name, t.updated_at')
+        if (PklAccess::isStaff()) {
+            $pendingTasks = PklAccess::scope($db->table('tasks t'), 't.user_id')
+                ->select('t.id, t.title, t.user_id, t.completed_at, u.name AS member_name, t.updated_at')
                 ->join('users u', 'u.id = t.user_id')
                 ->where('t.status', 'pending')
                 ->orderBy('t.updated_at', 'DESC')
                 ->limit(10)
                 ->get()->getResultArray();
             foreach ($pendingTasks as $row) {
+                $taskDate = substr((string) ($row['completed_at'] ?? ''), 0, 10);
                 $items[] = [
-                    'id'       => 'task-' . $row['id'],
-                    'kind'     => 'task_pending',
-                    'icon'     => 'schedule',
-                    'title'    => 'Tugas menunggu verifikasi',
-                    'body'     => $row['member_name'] . ': ' . $row['title'],
-                    'time'     => $row['updated_at'],
+                    'id'         => 'task-' . $row['id'],
+                    'kind'       => 'task_pending',
+                    'icon'       => $isSupervisor ? 'schedule' : 'menu_book',
+                    'title'      => $isSupervisor ? 'Kegiatan menunggu verifikasi' : 'Kegiatan siswa baru dicatat',
+                    'body'       => $row['member_name'] . ': ' . $row['title'],
+                    'time'       => $row['updated_at'],
                     'time_label' => format_id_datetime($row['updated_at']),
-                    'href'     => '/admin/monitor?status=pending',
+                    'href'       => $isSupervisor
+                        ? '/admin/monitor?status=pending'
+                        : '/journal?' . http_build_query(['date' => $taskDate, 'user_id' => (int) $row['user_id']]),
                 ];
             }
 
-            $pendingAttendance = \App\Libraries\PklAccess::scope($db->table('attendances a'), 'a.user_id')
-                ->select('a.id, a.attendance_date, a.type, a.status, a.updated_at, u.name AS member_name')
+            $pendingAttendance = PklAccess::scope($db->table('attendances a'), 'a.user_id')
+                ->select('a.id, a.user_id, a.attendance_date, a.type, a.status, a.updated_at, u.name AS member_name')
                 ->join('users u', 'u.id = a.user_id')
                 ->where('a.status', 'pending')
                 ->where('u.role', 'student')
@@ -49,15 +53,20 @@ class NotificationApiController extends BaseApiController
                 ->limit(10)
                 ->get()->getResultArray();
             foreach ($pendingAttendance as $row) {
+                $title = $isSupervisor
+                    ? ($row['type'] === 'leave' ? 'Izin menunggu persetujuan' : 'Kehadiran menunggu konfirmasi')
+                    : ($row['type'] === 'leave' ? 'Pengajuan izin siswa perlu dipantau' : 'Absensi siswa perlu dipantau');
                 $items[] = [
-                    'id'       => 'attendance-' . $row['id'],
-                    'kind'     => 'attendance_pending',
-                    'icon'     => 'event_available',
-                    'title'    => $row['type'] === 'leave' ? 'Izin menunggu persetujuan' : 'Kehadiran menunggu konfirmasi',
-                    'body'     => $row['member_name'] . ' - ' . $row['attendance_date'],
-                    'time'     => $row['updated_at'],
+                    'id'         => 'attendance-' . $row['id'],
+                    'kind'       => 'attendance_pending',
+                    'icon'       => 'event_available',
+                    'title'      => $title,
+                    'body'       => $row['member_name'] . ' - ' . $row['attendance_date'],
+                    'time'       => $row['updated_at'],
                     'time_label' => format_id_datetime($row['updated_at']),
-                    'href'     => '/admin/attendance?status=pending',
+                    'href'       => $isSupervisor
+                        ? '/admin/attendance?status=pending'
+                        : '/journal?' . http_build_query(['date' => (string) $row['attendance_date'], 'user_id' => (int) $row['user_id']]),
                 ];
             }
         } else {
@@ -71,14 +80,57 @@ class NotificationApiController extends BaseApiController
             foreach ($tasks as $row) {
                 $revision = $row['status'] === 'revision';
                 $items[] = [
-                    'id'       => 'task-' . $row['id'],
-                    'kind'     => $revision ? 'task_revision' : 'task_approved',
-                    'icon'     => $revision ? 'edit_note' : 'check_circle',
-                    'title'    => $revision ? 'Tugas perlu revisi' : 'Tugas disetujui',
-                    'body'     => $row['title'] . ($revision && $row['admin_note'] ? ' - ' . $row['admin_note'] : ''),
-                    'time'     => $row['verified_at'] ?? $row['updated_at'],
+                    'id'         => 'task-' . $row['id'],
+                    'kind'       => $revision ? 'task_revision' : 'task_approved',
+                    'icon'       => $revision ? 'edit_note' : 'check_circle',
+                    'title'      => $revision ? 'Kegiatan perlu revisi' : 'Kegiatan disetujui',
+                    'body'       => $row['title'] . ($revision && $row['admin_note'] ? ' - ' . $row['admin_note'] : ''),
+                    'time'       => $row['verified_at'] ?? $row['updated_at'],
                     'time_label' => format_id_datetime($row['verified_at'] ?? $row['updated_at']),
-                    'href'     => $revision ? '/tasks?status=revision' : '/tasks?status=approved',
+                    'href'       => $revision ? '/tasks?status=revision' : '/tasks?status=approved',
+                ];
+            }
+
+            $attendances = $db->table('attendances')
+                ->select('id, attendance_date, type, status, admin_note, reviewed_at, updated_at')
+                ->where('user_id', $userId)
+                ->whereIn('status', ['approved', 'rejected'])
+                ->orderBy('updated_at', 'DESC')
+                ->limit(5)
+                ->get()->getResultArray();
+            foreach ($attendances as $row) {
+                $rejected = $row['status'] === 'rejected';
+                $isLeave  = $row['type'] === 'leave';
+                $time     = $row['reviewed_at'] ?? $row['updated_at'];
+                $items[] = [
+                    'id'         => 'attendance-' . $row['id'],
+                    'kind'       => $rejected ? 'attendance_rejected' : 'attendance_approved',
+                    'icon'       => $rejected ? 'cancel' : 'event_available',
+                    'title'      => $rejected ? 'Pengajuan izin ditolak' : ($isLeave ? 'Pengajuan izin disetujui' : 'Kehadiran dikonfirmasi'),
+                    'body'       => $row['attendance_date'] . ($row['admin_note'] ? ' - ' . $row['admin_note'] : ''),
+                    'time'       => $time,
+                    'time_label' => format_id_datetime($time),
+                    'href'       => '/journal?date=' . rawurlencode((string) $row['attendance_date']),
+                ];
+            }
+
+            $comments = $db->table('pkl_comments c')
+                ->select('c.id, c.journal_date, c.body, c.actor_role, c.created_at, u.name AS actor_name')
+                ->join('users u', 'u.id = c.actor_id')
+                ->where('c.user_id', $userId)
+                ->orderBy('c.created_at', 'DESC')
+                ->limit(5)
+                ->get()->getResultArray();
+            foreach ($comments as $row) {
+                $items[] = [
+                    'id'         => 'comment-' . $row['id'],
+                    'kind'       => 'pkl_comment',
+                    'icon'       => 'comment',
+                    'title'      => 'Catatan bimbingan baru',
+                    'body'       => $row['actor_name'] . ' (' . PklAccess::label((string) $row['actor_role']) . '): ' . mb_substr((string) $row['body'], 0, 120),
+                    'time'       => $row['created_at'],
+                    'time_label' => format_id_datetime($row['created_at']),
+                    'href'       => '/journal?date=' . rawurlencode((string) $row['journal_date']),
                 ];
             }
         }
@@ -97,8 +149,8 @@ class NotificationApiController extends BaseApiController
         unset($item);
 
         return $this->jsonOk([
-            'unread'  => $unread,
-            'items'   => $items,
+            'unread'     => $unread,
+            'items'      => $items,
             'checked_at' => AttendanceRules::now()->format('Y-m-d H:i:s'),
         ]);
     }

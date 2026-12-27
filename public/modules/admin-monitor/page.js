@@ -1,16 +1,13 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
+import { todayJakarta } from '../../assets/js/shared/attendance.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { setupDeleteDialog, setupFilterDialog, setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { renderTaskList } from '../../assets/js/shared/task-list.js';
 
 function todayLocalYmd() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return todayJakarta();
 }
 
 function buildMonitorUrl(filters) {
@@ -45,8 +42,8 @@ export async function renderAdminMonitorPage(panel, url) {
 
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
-      'Monitoring Tugas',
-      'Periksa laporan anggota, tinjau lampiran bukti, dan tetapkan status verifikasi.'
+      'Monitoring Jurnal',
+      'Periksa laporan siswa, tinjau lampiran bukti, dan tetapkan status verifikasi.'
     );
 
     const kpiGridEl = panel.querySelector('[data-ref="kpi-grid"]');

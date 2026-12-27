@@ -66,7 +66,11 @@ final class AttendanceExport
      */
     private static function dataRange(string $today): array
     {
-        $row = Database::connect()->table('attendances')->selectMin('attendance_date', 'min_date')->selectMax('attendance_date', 'max_date')->get()->getRowArray();
+        $row = PklAccess::scope(Database::connect()->table('attendances'), 'user_id')
+            ->selectMin('attendance_date', 'min_date')
+            ->selectMax('attendance_date', 'max_date')
+            ->get()
+            ->getRowArray();
         $min = isset($row['min_date']) && $row['min_date'] !== null && $row['min_date'] !== '' ? (string) $row['min_date'] : $today;
         $max = isset($row['max_date']) && $row['max_date'] !== null && $row['max_date'] !== '' ? (string) $row['max_date'] : $today;
         if ($max > $today) {
@@ -95,40 +99,75 @@ final class AttendanceExport
         $db = Database::connect();
         $skipOffDays = (new \App\Models\SettingModel())->skipOffDaysEnabled();
         $holidays = $skipOffDays ? (new \App\Models\HolidayModel())->mapForRange($filters['date_from'], $filters['date_to']) : [];
+
+        $studentBuilder = $db->table('users u')
+            ->select('u.id AS member_id, u.username, u.name AS member_name, u.email, u.is_active')
+            ->whereIn('u.role', ['student'])
+            ->groupStart()
+                ->where('u.is_active', 1)
+                ->orWhere(
+                    'EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id AND a.attendance_date >= ' . $db->escape($filters['date_from']) . ' AND a.attendance_date <= ' . $db->escape($filters['date_to']) . ')',
+                    null,
+                    false
+                )
+            ->groupEnd();
+        PklAccess::scope($studentBuilder, 'u.id');
+        if ($filters['user_id'] !== null) {
+            $studentBuilder->where('u.id', $filters['user_id']);
+        }
+        $students = $studentBuilder->orderBy('u.name')->orderBy('u.id')->get()->getResultArray();
+        if ($students === []) {
+            return;
+        }
+
+        $studentIds = array_map(static fn (array $student): int => (int) $student['member_id'], $students);
+        $attendanceRows = $db->table('attendances a')
+            ->select('a.*, c.name AS creator_name, r.name AS reviewer_name')
+            ->join('users c', 'c.id = a.created_by', 'left')
+            ->join('users r', 'r.id = a.reviewed_by', 'left')
+            ->whereIn('a.user_id', $studentIds)
+            ->where('a.attendance_date >=', $filters['date_from'])
+            ->where('a.attendance_date <=', $filters['date_to'])
+            ->get()
+            ->getResultArray();
+
+        $byDateUser = [];
+        foreach ($attendanceRows as $row) {
+            $byDateUser[(string) $row['attendance_date']][(int) $row['user_id']] = $row;
+        }
+
         $date = new DateTimeImmutable($filters['date_from']);
         while ($date->format('Y-m-d') <= $filters['date_to']) {
             $ymd = $date->format('Y-m-d');
             $isOffDay = $skipOffDays && (((int) $date->format('N')) >= 6 || isset($holidays[$ymd]));
-            $builder = $db->table('users u')->select('u.id AS member_id, u.username, u.name AS member_name, u.email, u.is_active, a.*, c.name AS creator_name, r.name AS reviewer_name')
-                ->join('attendances a', 'a.user_id = u.id AND a.attendance_date = ' . $db->escape($ymd), 'left')
-                ->join('users c', 'c.id = a.created_by', 'left')->join('users r', 'r.id = a.reviewed_by', 'left')
-                ->whereIn('u.role', ['student'])->groupStart()->where('u.is_active', 1)->orWhere('a.id IS NOT NULL', null, false)->groupEnd();
-            PklAccess::scope($builder, 'u.id');
-            // When skipping off-days, members without a record are omitted entirely.
-            if ($isOffDay) {
-                $builder->where('a.id IS NOT NULL', null, false);
-            }
-            if ($filters['user_id'] !== null) {
-                $builder->where('u.id', $filters['user_id']);
-            }
-            if ($filters['status'] === 'missing') {
-                $builder->where('a.id', null);
-            } elseif ($filters['status'] !== 'all') {
-                $builder->where('a.status', $filters['status']);
-            }
-            if ($filters['type'] !== 'all') {
-                $builder->where('a.type', $filters['type']);
-            }
-            foreach ($builder->orderBy('u.name')->orderBy('u.id')->get()->getResultArray() as $row) {
-                $missing = $row['id'] === null;
+
+            foreach ($students as $student) {
+                $memberId = (int) $student['member_id'];
+                $isActive = (int) $student['is_active'];
+                $row = $byDateUser[$ymd][$memberId] ?? null;
+                $missing = $row === null;
+
+                if ($missing && ($isOffDay || $isActive !== 1)) {
+                    continue;
+                }
+                if ($filters['status'] === 'missing' && ! $missing) {
+                    continue;
+                }
+                if ($filters['status'] !== 'all' && $filters['status'] !== 'missing' && ($missing || (string) $row['status'] !== $filters['status'])) {
+                    continue;
+                }
+                if ($filters['type'] !== 'all' && ($missing || (string) $row['type'] !== $filters['type'])) {
+                    continue;
+                }
+
                 yield [
                     'attendance_date' => $ymd,
-                    'member_id' => (int) $row['member_id'],
-                    'user_id' => (int) $row['member_id'],
-                    'username' => (string) $row['username'],
-                    'member_name' => (string) $row['member_name'],
-                    'email' => (string) $row['email'],
-                    'is_active' => (int) $row['is_active'],
+                    'member_id' => $memberId,
+                    'user_id' => $memberId,
+                    'username' => (string) $student['username'],
+                    'member_name' => (string) $student['member_name'],
+                    'email' => (string) $student['email'],
+                    'is_active' => $isActive,
                     'type' => $missing ? null : (string) $row['type'],
                     'status' => $missing ? null : (string) $row['status'],
                     'check_in_at' => $row['check_in_at'] ?? null,
@@ -147,6 +186,7 @@ final class AttendanceExport
                     'status_label' => $missing ? 'Belum Absen' : AttendanceRules::statusLabel((string) $row['type'], (string) $row['status']),
                 ];
             }
+
             $date = $date->modify('+1 day');
         }
     }

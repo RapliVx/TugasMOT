@@ -64,8 +64,18 @@ class AuthApiController extends BaseApiController
             return $this->jsonError('Email/username dan kata sandi wajib diisi.', 422);
         }
 
-        $throttler   = Services::throttler();
-        $throttleKey = 'login_' . md5($this->request->getIPAddress() . '|' . $identifier);
+        $throttler     = Services::throttler();
+        $ipAddress     = $this->request->getIPAddress();
+        $throttleIpKey = 'login_ip_' . md5($ipAddress);
+        $throttleKey   = 'login_' . md5($ipAddress . '|' . $identifier);
+
+        if ($throttler->check($throttleIpKey, 20, MINUTE) === false) {
+            return $this->jsonError(
+                'Terlalu banyak percobaan login dari alamat IP ini. Tunggu satu menit lalu coba lagi.',
+                429,
+                ['code' => 'RATE_LIMITED']
+            );
+        }
 
         if ($throttler->check($throttleKey, 5, MINUTE) === false) {
             return $this->jsonError(
@@ -100,6 +110,9 @@ class AuthApiController extends BaseApiController
             'is_coordinator' => (int) ($user['is_coordinator'] ?? 0),
             'auth_version'  => (int) ($user['auth_version'] ?? 0),
         ]);
+
+        $previousLoginAt = ! empty($user['last_login_at']) ? (string) $user['last_login_at'] : '1970-01-01 00:00:00';
+        $session->set('notification_last_seen_' . (int) $user['id'], $previousLoginAt);
 
         $userModel->touchLastLogin((int) $user['id']);
 

@@ -14,7 +14,7 @@ export async function renderAnnouncementsPage(panel) {
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
       'Pengumuman',
-      'Informasi terbaru dari pengurus untuk seluruh anggota.'
+      'Informasi terbaru dari koordinator untuk siswa dan pembimbing.'
     );
 
     const messageEl = panel.querySelector('[data-announcement-message]');

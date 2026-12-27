@@ -40,7 +40,11 @@
                 <p class="field-hint">Akses cepat ke seluruh halaman pengelolaan.</p>
             </div>
         </div>
-        <nav class="quick-links" data-connected="grid" aria-label="Menu pengurus">
+        <nav class="quick-links" data-connected="grid" aria-label="Menu pembimbing">
+            <a class="quick-link" href="/journal" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                <span>Jurnal Harian</span>
+            </a>
             <a class="quick-link" href="/admin/monitor" data-link>
                 <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
                 <span>Monitoring</span>
@@ -57,7 +61,11 @@
                 <span class="material-symbols-outlined" aria-hidden="true">download</span>
                 <span>Ekspor</span>
             </a>
-            <a class="quick-link" href="/admin/users" data-link>
+            <a class="quick-link" href="/announcements" data-link>
+                <span class="material-symbols-outlined" aria-hidden="true">campaign</span>
+                <span>Pengumuman</span>
+            </a>
+            <a class="quick-link" href="/admin/users" data-link data-coordinator-only>
                 <span class="material-symbols-outlined" aria-hidden="true">group</span>
                 <span>Pengguna</span>
             </a>
@@ -65,7 +73,7 @@
                 <span class="material-symbols-outlined" aria-hidden="true">history</span>
                 <span>Audit</span>
             </a>
-            <a class="quick-link" href="/admin/settings" data-link>
+            <a class="quick-link" href="/admin/settings" data-link data-coordinator-only>
                 <span class="material-symbols-outlined" aria-hidden="true">settings</span>
                 <span>Pengaturan</span>
             </a>

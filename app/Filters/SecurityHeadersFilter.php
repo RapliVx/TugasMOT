@@ -30,6 +30,9 @@ class SecurityHeadersFilter implements FilterInterface
         $response->setHeader('X-Content-Type-Options', 'nosniff');
         $response->setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->setHeader('Content-Security-Policy', $csp);
+        if ($request->isSecure()) {
+            $response->setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
 
         return $response;
     }

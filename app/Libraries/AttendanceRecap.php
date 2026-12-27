@@ -62,7 +62,7 @@ final class AttendanceRecap
             $cursor = $cursor->modify('+1 day');
         }
 
-        $memberBuilder = $db->table('users u')
+        $allMembersBuilder = $db->table('users u')
             ->select('u.id, u.name, u.username, u.is_active')
             ->where('u.role', 'student')
             ->groupStart()
@@ -71,11 +71,19 @@ final class AttendanceRecap
             ->groupEnd()
             ->orderBy('u.name', 'ASC')
             ->orderBy('u.id', 'ASC');
-        if ($userId !== null) {
-            $memberBuilder->where('u.id', $userId);
-        }
-        PklAccess::scope($memberBuilder, 'u.id');
-        $membersRaw = $memberBuilder->get()->getResultArray();
+        PklAccess::scope($allMembersBuilder, 'u.id');
+        $allMembersRaw = $allMembersBuilder->get()->getResultArray();
+
+        $membersRaw = $userId === null
+            ? $allMembersRaw
+            : array_values(array_filter($allMembersRaw, static fn (array $member): bool => (int) $member['id'] === $userId));
+
+        $allMembers = array_map(static fn (array $member): array => [
+            'id'        => (int) $member['id'],
+            'name'      => (string) $member['name'],
+            'username'  => (string) $member['username'],
+            'is_active' => (int) $member['is_active'] === 1,
+        ], $allMembersRaw);
 
         $recordBuilder = $db->table('attendances')
             ->select('id, user_id, attendance_date, type, status')
@@ -149,6 +157,7 @@ final class AttendanceRecap
             'days'           => $days,
             'day_rows'       => $dayRows,
             'members'        => $members,
+            'all_members'    => $allMembers,
             'skip_off_days'  => $skipOffDays,
             'holidays'       => $holidays,
             'last_considered'=> $lastConsidered,

@@ -146,7 +146,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
-        body: 'Halaman ini hanya tersedia untuk akun anggota.',
+        body: 'Halaman ini hanya tersedia untuk akun siswa.',
       });
     }
     return renderTasksPage(activatePanel('tasks'), url);
@@ -157,7 +157,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
-        body: 'Halaman ini hanya tersedia untuk akun anggota.',
+        body: 'Halaman ini hanya tersedia untuk akun siswa.',
       });
     }
     return renderTaskFormPage(activatePanel('task-form'), null);
@@ -169,7 +169,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
-        body: 'Halaman ini hanya tersedia untuk akun anggota.',
+        body: 'Halaman ini hanya tersedia untuk akun siswa.',
       });
     }
     return renderTaskFormPage(activatePanel('task-form'), Number(editMatch[1]));
@@ -181,7 +181,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
-        body: 'Halaman ini hanya tersedia untuk akun pengurus.',
+        body: 'Halaman ini hanya tersedia untuk akun pembimbing atau koordinator.',
       });
     }
     switch (path) {

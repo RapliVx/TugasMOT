@@ -65,10 +65,13 @@ class TaskModel extends Model
             $payload['verified_at'] = null;
         }
 
-        return $this->db->table($this->table)
+        $this->db->table($this->table)
             ->where('id', $taskId)
             ->where('user_id', $userId)
+            ->whereIn('status', ['pending', 'revision'])
             ->update($payload);
+
+        return $this->db->affectedRows() === 1;
     }
 
     public function verifyByAdmin(int $taskId, int $adminId, string $status, ?string $adminNote): bool
