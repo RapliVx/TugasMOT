@@ -8,6 +8,11 @@ export function syncThemeControls(root = document) {
   const label = isDark ? 'Beralih ke mode terang' : 'Beralih ke mode gelap';
   const iconMarkup = `<span class="material-symbols-outlined" aria-hidden="true">${icon}</span>`;
 
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', isDark ? '#191c1e' : '#006493');
+  }
+
   root.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
     if (btn.tagName.toLowerCase() === 'm-icon-button') {
       btn.setAttribute('icon', iconMarkup);

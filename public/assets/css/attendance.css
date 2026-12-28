@@ -427,7 +427,7 @@ html[data-device="desktop"] .attendance-today {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  color: #5c6b73;
+  color: #41484d;
   font-size: 0.875rem;
   font-weight: 500;
 }
@@ -438,7 +438,7 @@ html[data-device="desktop"] .attendance-today {
   left: 24px;
   right: 24px;
   bottom: 24%;
-  border-bottom: 1.5px dashed #9aa8b0;
+  border-bottom: 1.5px dashed #71787d;
 }
 
 .attendance-signature-guide[hidden] {

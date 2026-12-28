@@ -12,7 +12,7 @@
   align-items: center;
   gap: 8px 12px;
   font-size: 0.875rem;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--mtrl-sys-color-on-surface-variant);
 }
 
 .visit-card__meta-item {
@@ -39,8 +39,8 @@
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 500;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
+  background: var(--mtrl-sys-color-surface-container-highest);
+  color: var(--mtrl-sys-color-on-surface);
 }
 
 .visit-card__section {
@@ -53,7 +53,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--mtrl-sys-color-on-surface-variant);
 }
 
 .visit-signatures-grid {
@@ -68,12 +68,12 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--md-sys-color-surface-container);
-  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--mtrl-sys-color-surface-container);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
 }
 
 .visit-sig-tile--signed {
-  border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant));
+  border-color: color-mix(in srgb, var(--mtrl-sys-color-primary) 45%, var(--mtrl-sys-color-outline-variant));
 }
 
 .visit-sig-tile__head {
@@ -89,12 +89,12 @@
 }
 
 .visit-sig-tile--signed .visit-sig-tile__head .material-symbols-outlined {
-  color: var(--md-sys-color-primary);
+  color: var(--mtrl-sys-color-primary);
 }
 
 .visit-sig-tile__meta {
   font-size: 0.75rem;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--mtrl-sys-color-on-surface-variant);
   margin: 0;
 }
 
@@ -105,7 +105,7 @@
   height: auto;
   border-radius: 8px;
   background: #ffffff;
-  border: 1px solid var(--md-sys-color-outline-variant);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
 }
 
 .visit-student-picker {
@@ -114,8 +114,8 @@
   gap: 8px;
   padding: 12px;
   border-radius: 12px;
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--mtrl-sys-color-surface-container-low);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
 }
 
 .visit-student-picker__head {
@@ -138,15 +138,15 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: 10px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  background: var(--mtrl-sys-color-surface-container);
   cursor: pointer;
 }
 
 .visit-student-option input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  accent-color: var(--md-sys-color-primary);
+  accent-color: var(--mtrl-sys-color-primary);
 }
 
 .visit-student-option__text {
@@ -158,12 +158,12 @@
 .visit-student-option__name {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--md-sys-color-on-surface);
+  color: var(--mtrl-sys-color-on-surface);
 }
 
 .visit-student-option__user {
   font-size: 0.75rem;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--mtrl-sys-color-on-surface-variant);
 }
 
 .visit-existing-attachment {
@@ -174,8 +174,8 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--md-sys-color-surface-container);
-  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--mtrl-sys-color-surface-container);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
 }
 
 .visit-remove-check {
@@ -183,17 +183,17 @@
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
-  color: var(--md-sys-color-error);
+  color: var(--mtrl-sys-color-error);
   cursor: pointer;
 }
 
 .audit-badge--visit {
-  background: color-mix(in srgb, var(--md-sys-color-tertiary, #7d5260) 18%, transparent);
-  color: var(--md-sys-color-on-surface);
+  background-color: var(--mtrl-sys-color-primary-container);
+  color: var(--mtrl-sys-color-on-primary-container);
 }
 
 .audit-card--visit {
-  border-left: 3px solid var(--md-sys-color-tertiary, var(--md-sys-color-primary));
+  border-left: 3px solid var(--mtrl-sys-color-primary);
 }
 
 @media (max-width: 600px) {

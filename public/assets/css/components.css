@@ -309,6 +309,17 @@
   color: var(--tm-status-revision-fg);
 }
 
+.status-pill--missing {
+  background-color: var(--mtrl-sys-color-surface-container-highest);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+}
+
+.status-pill--info {
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
+}
+
 /* Avatar Initials (M3 circular avatar) */
 .avatar-initials {
   width: 40px;

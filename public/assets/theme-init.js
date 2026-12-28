@@ -11,6 +11,11 @@
     root.dataset.themeMode = 'light';
   }
 
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', root.dataset.themeMode === 'dark' ? '#191c1e' : '#006493');
+  }
+
   function detectDeviceByUa() {
     const uaData = navigator.userAgentData;
     if (uaData && typeof uaData.mobile === 'boolean') {

@@ -896,11 +896,11 @@ html[data-theme-mode="dark"] .recap-cell-btn:hover {
 
 .recap-cell--libur {
   background-color: var(--mtrl-sys-color-surface-container);
-  color: var(--mtrl-sys-color-outline);
+  color: var(--mtrl-sys-color-on-surface-variant);
 }
 
 .recap-cell--kosong {
-  color: var(--mtrl-sys-color-outline);
+  color: var(--mtrl-sys-color-on-surface-variant);
 }
 
 .recap-legend .recap-cell {
@@ -1013,15 +1013,15 @@ html[data-theme-mode="dark"] .recap-cell-btn:hover {
 }
 
 .recap-progress__fill--high {
-  background-color: var(--tm-status-approved-fg);
+  background-color: var(--mtrl-sys-color-primary);
 }
 
 .recap-progress__fill--mid {
-  background-color: var(--tm-status-pending-fg);
+  background-color: var(--mtrl-sys-color-warning);
 }
 
 .recap-progress__fill--low {
-  background-color: var(--tm-status-revision-fg);
+  background-color: var(--mtrl-sys-color-error);
 }
 
 .recap-stat-row {

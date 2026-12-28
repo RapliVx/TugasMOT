@@ -46,11 +46,19 @@ function readColor(name, fallback) {
 function themeColors() {
   const isDark = document.documentElement.dataset.themeMode === 'dark';
   return {
-    text: readColor('--mtrl-sys-color-on-surface-variant', isDark ? '#c2c7c9' : '#4a5559'),
-    grid: readColor('--mtrl-sys-color-outline-variant', isDark ? '#3d484c' : '#cfd8dc'),
-    surface: readColor('--mtrl-sys-color-surface-container', isDark ? '#1f2a2e' : '#eef4f7'),
-    primary: readColor('--mtrl-sys-color-primary', '#00687a'),
-    secondary: readColor('--mtrl-sys-color-tertiary', '#855323'),
+    text: readColor('--mtrl-sys-color-on-surface-variant', isDark ? '#c1c8cd' : '#41484d'),
+    grid: readColor('--mtrl-sys-color-outline-variant', isDark ? '#41484d' : '#c1c8cd'),
+    surface: readColor('--mtrl-sys-color-surface-container', isDark ? '#1d2022' : '#edf3f7'),
+    primary: readColor('--mtrl-sys-color-primary', isDark ? '#8dcdff' : '#006493'),
+    secondary: readColor('--mtrl-sys-color-tertiary', isDark ? '#ccc2dc' : '#625b71'),
+    tooltipBg: readColor(
+      isDark ? '--mtrl-sys-color-surface-container-lowest' : '--mtrl-sys-color-inverse-surface',
+      isDark ? '#0c0e10' : '#2b3135'
+    ),
+    tooltipFg: readColor(
+      isDark ? '--mtrl-sys-color-on-surface' : '--mtrl-sys-color-inverse-on-surface',
+      isDark ? '#e1e3e4' : '#ecf1f6'
+    ),
     isDark,
   };
 }
@@ -136,9 +144,9 @@ function buildConfig(groups, { ariaLabel, yMax = null }) {
           },
         },
         tooltip: {
-          backgroundColor: colors.isDark ? '#0f1a1d' : '#171c1e',
-          titleColor: '#ffffff',
-          bodyColor: '#e8f0f2',
+          backgroundColor: colors.tooltipBg,
+          titleColor: colors.tooltipFg,
+          bodyColor: colors.tooltipFg,
           padding: 10,
           cornerRadius: 10,
           displayColors: true,
