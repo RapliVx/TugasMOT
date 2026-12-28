@@ -64,13 +64,19 @@ final class AttendanceApiTest extends CIUnitTestCase
         $id = json_decode($created->getJSON(), true)['attendance']['id'];
         $payload['version'] = '1';
         $payload['status'] = 'rejected';
-        $this->admin()->post('api/admin/attendance/' . $id, $payload)->assertStatus(422);
-        $payload['admin_note'] = 'Mohon hubungi pengurus';
-        $this->admin()->post('api/admin/attendance/' . $id, $payload)->assertStatus(200);
+        $rejectedWithoutNote = $this->admin()->post('api/admin/attendance/' . $id, $payload);
+        $rejectedWithoutNote->assertStatus(200);
+        $this->assertNull(json_decode($rejectedWithoutNote->getJSON(), true)['attendance']['admin_note']);
+        $this->admin()->post('api/admin/attendance/' . $id, array_replace($payload, ['version' => '2', 'reason' => '']))->assertStatus(422);
+        $payload['version'] = '2';
+        $payload['admin_note'] = 'Mohon hubungi pembimbing';
+        $withNote = $this->admin()->post('api/admin/attendance/' . $id, $payload);
+        $withNote->assertStatus(200);
+        $this->assertSame('Mohon hubungi pembimbing', json_decode($withNote->getJSON(), true)['attendance']['admin_note']);
         $this->admin()->post('api/admin/attendance/' . $id, $payload)->assertStatus(409);
         $history = $this->admin()->get('api/admin/attendance/' . $id . '/history');
         $history->assertStatus(200);
-        $this->assertCount(2, json_decode($history->getJSON(), true)['history']);
+        $this->assertCount(3, json_decode($history->getJSON(), true)['history']);
     }
 
     public function testInvalidFiltersAndStaleDateReturnValidationErrors(): void

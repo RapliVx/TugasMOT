@@ -44,12 +44,10 @@ final class AttendanceRulesTest extends CIUnitTestCase
             [array_replace($base, ['reason' => []]), false, false],
             [array_replace($base, ['reason' => '']), false, false],
             [array_replace($base, ['reason' => str_repeat('a', 2001)]), false, false],
-            [array_replace($base, ['status' => 'rejected']), true, false],
             [array_replace($base, ['admin_note' => str_repeat('a', 2001)]), true, false],
             [array_replace($base, ['type' => 'present', 'status' => 'rejected', 'check_in_at' => '2026-12-22T08:00', 'admin_note' => 'Tidak']), true, false],
             [array_replace($base, ['type' => 'present', 'check_in_at' => '2026-12-22T10:00']), true, false],
             [array_replace($base, ['type' => 'present', 'check_in_at' => '2026-12-21T08:00']), true, false],
-            [array_replace($base, ['status' => 'approved']), true, true],
             [array_replace($base, ['status' => 'bogus']), true, false],
         ];
         foreach ($cases as $index => [$input, $admin, $editing]) {
@@ -60,6 +58,28 @@ final class AttendanceRulesTest extends CIUnitTestCase
                 $this->assertNotSame('', $exception->getMessage());
             }
         }
+    }
+
+    public function testAdminNoteIsOptionalForLeaveDecisionsAndEdits(): void
+    {
+        $approvedLeave = AttendanceRules::normalize(['attendance_date' => '2026-12-22', 'type' => 'leave', 'reason' => 'Ke dokter', 'status' => 'approved'], true, true, $this->now());
+        $this->assertSame('Ke dokter', $approvedLeave['reason']);
+        $this->assertNull($approvedLeave['admin_note']);
+
+        $rejectedLeaveEdit = AttendanceRules::normalize(['attendance_date' => '2026-12-22', 'type' => 'leave', 'reason' => 'Ke dokter', 'status' => 'rejected'], true, true, $this->now());
+        $this->assertSame('rejected', $rejectedLeaveEdit['status']);
+        $this->assertNull($rejectedLeaveEdit['admin_note']);
+
+        $rejectedLeaveNew = AttendanceRules::normalize(['attendance_date' => '2026-12-22', 'type' => 'leave', 'reason' => 'Ke dokter', 'status' => 'rejected'], true, false, $this->now());
+        $this->assertSame('rejected', $rejectedLeaveNew['status']);
+        $this->assertNull($rejectedLeaveNew['admin_note']);
+
+        $approvedPresent = AttendanceRules::normalize(['attendance_date' => '2026-12-22', 'type' => 'present', 'status' => 'approved', 'check_in_at' => '2026-12-22T08:30'], true, true, $this->now());
+        $this->assertSame('approved', $approvedPresent['status']);
+        $this->assertNull($approvedPresent['admin_note']);
+
+        $withNote = AttendanceRules::normalize(['attendance_date' => '2026-12-22', 'type' => 'leave', 'reason' => 'Ke dokter', 'status' => 'approved', 'admin_note' => '  Cepat sembuh  '], true, true, $this->now());
+        $this->assertSame('Cepat sembuh', $withNote['admin_note']);
     }
 
     public function testMidnightUsesJakartaDate(): void

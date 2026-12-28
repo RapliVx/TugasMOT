@@ -56,9 +56,6 @@ final class AttendanceRules
         if ($type === 'leave' && $reason === '') {
             throw new InvalidArgumentException('Alasan izin wajib diisi.');
         }
-        if (($editing || $status === 'rejected') && $note === '') {
-            throw new InvalidArgumentException('Catatan pengurus wajib diisi untuk koreksi atau penolakan.');
-        }
         $checkIn = null;
         if ($type === 'present') {
             $checkIn = $now->format('Y-m-d H:i:s');

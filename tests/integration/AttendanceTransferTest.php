@@ -101,6 +101,9 @@ final class AttendanceTransferTest extends CIUnitTestCase
         $this->assertSame(2, (int) $updatedRows[0]['version']);
         $this->assertSame(3, Database::connect()->table('attendance_logs')->countAllResults());
         $this->assertSame('updated', Database::connect()->table('attendance_logs')->orderBy('id', 'DESC')->get()->getRowArray()['action']);
+        $rejectedWithoutNote = AttendanceImport::inspect($this->csv([['test2', '2020-01-06', 'leave', 'rejected', '', 'Sakit', '']]));
+        $this->assertTrue($rejectedWithoutNote['valid']);
+        $this->assertNull($rejectedWithoutNote['entries'][0]['data']['admin_note']);
     }
 
     public function testCsvRejectsDuplicateUnknownInactiveAndInvalidDomainRows(): void
@@ -113,7 +116,7 @@ final class AttendanceTransferTest extends CIUnitTestCase
             ['test2', '2020-01-04', 'leave', 'pending', '', '', ''],
             ['test2', '2999-01-01', 'leave', 'pending', '', 'Mendatang', ''],
             ['test2', '2020-01-05', 'present', 'approved', '2020-01-06 08:00:00', '', ''],
-            ['test2', '2020-01-06', 'leave', 'rejected', '', 'Sakit', ''],
+            ['test2', '2020-01-06', 'leave', 'rejected', '', 'Sakit', str_repeat('a', 2001)],
         ]));
         $this->assertFalse($result['valid']);
         $this->assertCount(10, $result['rows']);

@@ -191,7 +191,7 @@ async function mount(panel) {
       message.textContent = text;
       message.setAttribute('role', 'alert');
       message.className = 'alert-banner alert-banner--error';
-      await state.load();
+      await state.load({ preserveMessage: true });
     },
     onSendingChange: (sending) => { state.sending = sending; },
   });
@@ -256,7 +256,7 @@ async function mount(panel) {
     }
     applyFilters(baseFilters);
   });
-  state.load = async () => {
+  state.load = async ({ preserveMessage = false } = {}) => {
     const request = ++state.generation;
     const target = new URL(state.url);
     panel.setAttribute('aria-busy', 'true');
@@ -317,11 +317,13 @@ async function mount(panel) {
       observeConnectedShapes(list);
       add.disabled = !data.members.some((member) => Number(member.is_active));
       pageControls(panel, data, target);
-      message.className = 'alert-banner alert-banner--info';
-      message.setAttribute('role', 'status');
-      message.textContent = applied.status === 'signable'
-        ? `${data.total} absensi siap diparaf.`
-        : `Menampilkan ${data.roster.length} dari ${data.total} catatan absensi.`;
+      if (!preserveMessage) {
+        message.className = 'alert-banner alert-banner--info';
+        message.setAttribute('role', 'status');
+        message.textContent = applied.status === 'signable'
+          ? `${data.total} absensi siap diparaf.`
+          : `Menampilkan ${data.roster.length} dari ${data.total} catatan absensi.`;
+      }
       return data;
     } catch (error) {
       if (request === state.generation && !panel.hidden) {

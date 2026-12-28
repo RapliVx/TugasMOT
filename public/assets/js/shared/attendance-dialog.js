@@ -38,10 +38,9 @@ export function setupAttendanceEditor(panel, { getData, onSaved, onConflict, onS
     reason.required = !present;
     status.querySelector('m-radio[value="rejected"]').toggleAttribute('disabled', present);
     if (present && status.value === 'rejected') status.value = 'pending';
-    note.required = Boolean(editing) || status.value === 'rejected';
-    note.setAttribute('supporting-text', note.required
-      ? 'Wajib diisi dengan alasan koreksi atau penolakan yang baru, maksimal 2000 karakter.'
-      : 'Opsional untuk catatan baru. Keputusan berlaku untuk seluruh isian yang disimpan.');
+    note.required = false;
+    note.removeAttribute('required');
+    note.setAttribute('supporting-text', 'Opsional. Tambahkan catatan pembimbing jika diperlukan, maksimal 2000 karakter.');
   };
   form.elements.type.addEventListener('change', () => { clearError(); syncFields(); });
   status.addEventListener('change', () => { clearError(); syncFields(); });
@@ -58,10 +57,6 @@ export function setupAttendanceEditor(panel, { getData, onSaved, onConflict, onS
     const noteText = String(note.value || '').trim();
     if (reason.required && !reasonText) {
       showError('Alasan wajib diisi ketika memilih jenis Izin.', reason);
-      return;
-    }
-    if (note.required && !noteText) {
-      showError('Catatan baru wajib diisi untuk setiap koreksi atau penolakan absensi.', note);
       return;
     }
     if (!form.reportValidity()) return;
@@ -105,7 +100,8 @@ export function setupAttendanceEditor(panel, { getData, onSaved, onConflict, onS
     form.reset();
     clearError();
     setFormLoading(form, false);
-    dialog.setAttribute('headline', editing ? 'Koreksi Absensi' : 'Tambah Absensi');
+    const isLeaveDecision = Boolean(editing && entry.type === 'leave' && (decision === 'approved' || decision === 'rejected'));
+    dialog.setAttribute('headline', isLeaveDecision ? 'Keputusan Izin' : (editing ? 'Koreksi Absensi' : 'Tambah Absensi'));
     dialog.querySelector('[data-editor-member-wrap]').hidden = !editing;
     dialog.querySelector('[data-editor-member]').textContent = entry.member_name || '';
     dialog.querySelector('[data-editor-summary]').textContent = editing
