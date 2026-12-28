@@ -69,6 +69,53 @@ class NotificationApiController extends BaseApiController
                         : '/journal?' . http_build_query(['date' => (string) $row['attendance_date'], 'user_id' => (int) $row['user_id']]),
                 ];
             }
+
+            if ($db->tableExists('pkl_visits')) {
+                if ($isSupervisor) {
+                    $pendingVisits = $db->table('pkl_visits v')
+                        ->select('v.id, v.visit_date, v.location, v.updated_at, u.name AS teacher_name')
+                        ->join('users u', 'u.id = v.teacher_id')
+                        ->where('v.supervisor_id', $userId)
+                        ->where('v.status', 'pending_supervisor')
+                        ->orderBy('v.updated_at', 'DESC')
+                        ->limit(10)
+                        ->get()->getResultArray();
+                    foreach ($pendingVisits as $row) {
+                        $items[] = [
+                            'id'         => 'visit-' . $row['id'],
+                            'kind'       => 'visit_pending',
+                            'icon'       => 'assignment_ind',
+                            'title'      => 'Kunjungan menunggu tanda tangan',
+                            'body'       => $row['teacher_name'] . ' - ' . $row['visit_date'] . ($row['location'] ? ' (' . $row['location'] . ')' : ''),
+                            'time'       => $row['updated_at'],
+                            'time_label' => format_id_datetime($row['updated_at']),
+                            'href'       => '/visits?status=action_needed',
+                        ];
+                    }
+                } else {
+                    $teacherVisits = $db->table('pkl_visits v')
+                        ->select('v.id, v.visit_date, v.location, v.status, v.updated_at, u.name AS supervisor_name')
+                        ->join('users u', 'u.id = v.supervisor_id')
+                        ->where('v.teacher_id', $userId)
+                        ->whereIn('v.status', ['revision', 'completed'])
+                        ->orderBy('v.updated_at', 'DESC')
+                        ->limit(10)
+                        ->get()->getResultArray();
+                    foreach ($teacherVisits as $row) {
+                        $isRevision = $row['status'] === 'revision';
+                        $items[] = [
+                            'id'         => 'visit-' . $row['id'] . '-' . $row['status'],
+                            'kind'       => $isRevision ? 'visit_revision' : 'visit_completed',
+                            'icon'       => $isRevision ? 'edit_note' : 'verified',
+                            'title'      => $isRevision ? 'Kunjungan perlu revisi' : 'Kunjungan telah disahkan',
+                            'body'       => $row['supervisor_name'] . ' - ' . $row['visit_date'] . ($row['location'] ? ' (' . $row['location'] . ')' : ''),
+                            'time'       => $row['updated_at'],
+                            'time_label' => format_id_datetime($row['updated_at']),
+                            'href'       => '/visits?status=' . $row['status'],
+                        ];
+                    }
+                }
+            }
         } else {
             $tasks = $db->table('tasks')
                 ->select('id, title, status, admin_note, verified_at, updated_at')

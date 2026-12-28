@@ -118,6 +118,21 @@ class AdminDashboardApiController extends BaseApiController
             ->where('s.id IS NULL', null, false)
             ->countAllResults();
         $activeMembers = (int) \App\Libraries\PklAccess::scope($db->table('users'), 'id')->where('role', 'student')->where('is_active', 1)->countAllResults();
+        $pendingVisits = 0;
+        if ($db->tableExists('pkl_visits')) {
+            $actorId = (int) session()->get('user_id');
+            if (\App\Libraries\PklAccess::isTeacher()) {
+                $pendingVisits = (int) $db->table('pkl_visits')
+                    ->where('teacher_id', $actorId)
+                    ->whereIn('status', ['draft', 'revision'])
+                    ->countAllResults();
+            } elseif (\App\Libraries\PklAccess::isSupervisor()) {
+                $pendingVisits = (int) $db->table('pkl_visits')
+                    ->where('supervisor_id', $actorId)
+                    ->where('status', 'pending_supervisor')
+                    ->countAllResults();
+            }
+        }
         $totalTasks = array_sum($taskStatus);
         $approvedRate = $totalTasks > 0 ? round(($taskStatus['approved'] / $totalTasks) * 100, 1) : 0.0;
 
@@ -126,6 +141,7 @@ class AdminDashboardApiController extends BaseApiController
                 'pending_tasks'       => $taskStatus['pending'],
                 'pending_attendance'  => $pendingAttendance,
                 'signable_attendance' => $signableAttendance,
+                'pending_visits'      => $pendingVisits,
                 'active_members'      => $activeMembers,
                 'approved_rate'       => $approvedRate,
                 'today_completed'     => $taskTrend[$today]['completed'] ?? 0,

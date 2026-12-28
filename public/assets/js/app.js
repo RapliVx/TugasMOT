@@ -4,7 +4,7 @@ import { initMaterialComponents } from './core/material.js';
 import { preloadForRole } from './core/preload.js';
 import { initPwa } from './core/pwa.js';
 import { appState } from './core/state.js';
-import { homeForRole, isCoordinator, isStaff, isStudent } from './core/access.js';
+import { homeForRole, isCoordinator, isStaff, isStudent, isTeacher } from './core/access.js';
 import { renderJournalPage } from '../../modules/journal/page.js';
 import { preloadTemplates } from './core/templates.js';
 import { initShellActions } from './shared/shell.js';
@@ -25,6 +25,8 @@ import { renderTaskFormPage } from '../../modules/task-form/page.js';
 import { renderTasksPage } from '../../modules/tasks/page.js';
 import { renderAttendancePage } from '../../modules/attendance/page.js';
 import { renderAdminAttendancePage } from '../../modules/admin-attendance/page.js';
+import { renderVisitsPage } from '../../modules/visits/page.js';
+import { renderVisitFormPage } from '../../modules/visit-form/page.js';
 
 let currentOwnerRole = null;
 
@@ -134,6 +136,28 @@ async function routeTo(href, { replace = false, push = true } = {}) {
       return renderErrorPage(activatePanel('error'), { status: 403, title: 'Akses Ditolak (403)', body: 'Halaman absensi ini tidak tersedia untuk peran akun Anda.' });
     }
     return admin ? renderAdminAttendancePage(activatePanel('admin-attendance'), url) : renderAttendancePage(activatePanel('attendance'), url);
+  }
+
+  if (path === '/visits') {
+    if (!isStaff(role)) {
+      return renderErrorPage(activatePanel('error'), { status: 403, title: 'Akses Ditolak (403)', body: 'Halaman kunjungan PKL hanya tersedia untuk guru dan pembimbing PKL.' });
+    }
+    return renderVisitsPage(activatePanel('visits'), url);
+  }
+
+  if (path === '/visits/create') {
+    if (!isTeacher(role)) {
+      return renderErrorPage(activatePanel('error'), { status: 403, title: 'Akses Ditolak (403)', body: 'Hanya guru pembimbing yang dapat menerbitkan kunjungan PKL.' });
+    }
+    return renderVisitFormPage(activatePanel('visit-form'), null);
+  }
+
+  const visitEditMatch = path.match(/^\/visits\/edit\/(\d+)$/);
+  if (visitEditMatch) {
+    if (!isTeacher(role)) {
+      return renderErrorPage(activatePanel('error'), { status: 403, title: 'Akses Ditolak (403)', body: 'Hanya guru pembimbing yang dapat mengubah kunjungan PKL.' });
+    }
+    return renderVisitFormPage(activatePanel('visit-form'), Number(visitEditMatch[1]));
   }
 
   if (path === '/journal' || path === '/daily-journal') {

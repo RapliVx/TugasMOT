@@ -1,0 +1,85 @@
+<div class="page-stack task-form-page visit-form-page">
+    <div data-ref="intro-slot"></div>
+
+    <m-progress class="page-loading-bar" indeterminate data-ref="loading-bar" hidden aria-label="Memuat formulir kunjungan"></m-progress>
+    <div data-ref="alert-slot"></div>
+
+    <div class="alert-banner alert-banner--warning" data-visit-revision-banner role="status" hidden>
+        <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
+        <div>
+            <strong>Catatan Revisi Pembimbing PKL:</strong>
+            <p class="attendance-text" data-visit-revision-text></p>
+        </div>
+    </div>
+
+    <form id="visit-form" class="form-surface stack-form" data-loading-form novalidate>
+        <div class="form-grid-2">
+            <label class="field-group">
+                <span class="field-label">Tanggal Kunjungan*</span>
+                <input class="native-input" type="date" name="visit_date" required>
+                <span class="field-hint">Tanggal pelaksanaan monitoring dalam WIB, maksimal hari ini.</span>
+            </label>
+
+            <label class="field-group">
+                <span class="field-label">Pembimbing PKL*</span>
+                <select class="native-input" name="supervisor_id" required></select>
+                <span class="field-hint">Menampilkan pembimbing PKL yang berbagi siswa bimbingan dengan Anda.</span>
+            </label>
+        </div>
+
+        <label class="field-group">
+            <span class="field-label">Lokasi / Instansi PKL</span>
+            <input class="native-input" type="text" name="location" maxlength="150" placeholder="Contoh: PT Nusantara Jaya, Divisi IT">
+            <span class="field-hint">Opsional, maksimal 150 karakter.</span>
+        </label>
+
+        <section class="visit-student-picker" aria-labelledby="visit-students-heading">
+            <div class="visit-student-picker__head">
+                <span id="visit-students-heading" class="field-label">Siswa yang Dimonitor*</span>
+                <m-button type="button" variant="text" data-visit-select-all-students>Pilih Semua</m-button>
+            </div>
+            <div class="visit-student-picker__list" data-visit-student-list></div>
+            <p class="field-hint" data-visit-student-empty hidden>Pilih pembimbing PKL terlebih dahulu untuk menampilkan daftar siswa.</p>
+        </section>
+
+        <label class="field-group">
+            <span class="field-label">Agenda & Hasil Kunjungan*</span>
+            <textarea class="native-input" name="summary" rows="5" maxlength="3000" required placeholder="Tuliskan poin monitoring, perkembangan siswa, kendala, dan hasil diskusi bersama pembimbing PKL."></textarea>
+            <span class="field-hint">Minimal 10 karakter, maksimal 3000 karakter.</span>
+        </label>
+
+        <label class="field-group">
+            <span class="field-label">Tindak Lanjut & Rekomendasi</span>
+            <textarea class="native-input" name="follow_up" rows="3" maxlength="2000" placeholder="Opsional: rencana tindak lanjut, target perbaikan, atau jadwal kunjungan berikutnya."></textarea>
+            <span class="field-hint">Opsional, maksimal 2000 karakter.</span>
+        </label>
+
+        <div class="field-group">
+            <span class="field-label">Lampiran Bukti Kunjungan (Opsional)</span>
+            <div class="visit-existing-attachment" data-visit-existing-attachment hidden>
+                <a class="attachment-link" data-visit-existing-link target="_blank" rel="noopener">
+                    <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+                    <span data-visit-existing-name></span>
+                </a>
+                <label class="visit-remove-check">
+                    <input type="checkbox" name="remove_attachment" value="1">
+                    <span>Hapus lampiran ini</span>
+                </label>
+            </div>
+            <div data-ref="attachment-dropzone-slot"></div>
+        </div>
+
+        <p class="alert-banner alert-banner--error" data-visit-form-error role="alert" hidden></p>
+
+        <div>
+            <m-progress class="form-loading-bar" indeterminate hidden aria-label="Menyimpan kunjungan"></m-progress>
+            <p class="form-loading-status" hidden>Menyimpan berita acara kunjungan...</p>
+        </div>
+
+        <div class="form-actions" data-connected="row">
+            <a class="btn-link btn-link--text" href="/visits" data-link>Batal</a>
+            <m-button type="button" variant="tonal" data-submit-form="visit-form">Simpan Draf</m-button>
+            <m-button type="button" variant="filled" data-visit-publish icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Terbitkan & Tanda Tangani</m-button>
+        </div>
+    </form>
+</div>

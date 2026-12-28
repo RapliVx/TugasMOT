@@ -1,0 +1,52 @@
+<div class="page-stack visits-page">
+    <div data-ref="intro-slot"></div>
+
+    <div class="visits-heading">
+        <p class="field-hint">Berita acara kunjungan monitoring PKL dengan pengesahan tanda tangan ganda.</p>
+        <div class="toolbar-actions" data-connected="row">
+            <a class="btn-link btn-link--filled" href="/visits/create" data-link data-visit-create hidden>
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                <span>Terbitkan Kunjungan</span>
+            </a>
+        </div>
+    </div>
+
+    <section class="status-strip status-strip--4" data-connected="grid" data-visit-stats aria-label="Ringkasan kunjungan PKL"></section>
+
+    <m-progress class="page-loading-bar" indeterminate data-ref="loading-bar" hidden aria-label="Memuat kunjungan PKL"></m-progress>
+    <p class="alert-banner alert-banner--info" data-visit-message role="status" aria-live="polite"></p>
+
+    <section class="filter-row" aria-label="Filter kunjungan PKL">
+        <div class="chips-scroll-wrap">
+            <m-chips scrollable selection="single" selection-required value="all" data-visit-filter-chips aria-label="Filter status kunjungan">
+                <m-chip variant="filter" value="all">Semua</m-chip>
+                <m-chip variant="filter" value="action_needed">Perlu Aksi Saya</m-chip>
+                <m-chip variant="filter" value="draft" data-visit-chip-draft>Draf</m-chip>
+                <m-chip variant="filter" value="pending_supervisor">Menunggu Pembimbing</m-chip>
+                <m-chip variant="filter" value="revision">Perlu Revisi</m-chip>
+                <m-chip variant="filter" value="completed">Sah / Selesai</m-chip>
+            </m-chips>
+        </div>
+
+        <div class="filter-fields-row">
+            <div class="date-range-grid">
+                <div class="field-group">
+                    <label class="field-label" for="visit_filter_date_from">Dari Tanggal</label>
+                    <input id="visit_filter_date_from" data-visit-date-from type="date" class="native-input">
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="visit_filter_date_to">Sampai Tanggal</label>
+                    <input id="visit_filter_date_to" data-visit-date-to type="date" class="native-input">
+                </div>
+            </div>
+            <label class="field-group search-field">
+                <span class="field-label">Cari kunjungan</span>
+                <input class="native-input" type="search" data-visit-search placeholder="Lokasi, guru, pembimbing, atau siswa" maxlength="100">
+            </label>
+        </div>
+    </section>
+
+    <div data-visit-list class="task-list visits-list" data-connected="grid" aria-live="polite"></div>
+
+    <div data-ref="pagination-slot"></div>
+</div>

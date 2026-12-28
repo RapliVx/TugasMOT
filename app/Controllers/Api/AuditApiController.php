@@ -4,6 +4,7 @@ namespace App\Controllers\Api;
 
 use App\Libraries\PklAccess;
 use App\Libraries\QueryFilters;
+use App\Libraries\VisitRules;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 use InvalidArgumentException;
@@ -16,7 +17,7 @@ class AuditApiController extends BaseApiController
     public function index(): ResponseInterface
     {
         try {
-            $type = QueryFilters::enum($this->request->getGet('type'), ['all', 'task', 'attendance'], 'all', true, 'Filter jenis audit tidak valid.');
+            $type = QueryFilters::enum($this->request->getGet('type'), ['all', 'task', 'attendance', 'visit'], 'all', true, 'Filter jenis audit tidak valid.');
             $range = QueryFilters::dateRange($this->request->getGet('date_from'), $this->request->getGet('date_to'), [
                 'strict' => true,
                 'swapOnReverse' => true,
@@ -30,8 +31,12 @@ class AuditApiController extends BaseApiController
         $perPage = 20;
         $offset  = ($page - 1) * $perPage;
 
+        $isStaff    = PklAccess::isStaff();
+        $actorId    = (int) session()->get('user_id');
         $studentIds = PklAccess::studentIds();
-        if ($studentIds === []) {
+        $db         = Database::connect();
+        $hasVisits  = $isStaff && $db->tableExists('pkl_visit_logs') && $db->tableExists('pkl_visits');
+        if ($studentIds === [] && ! $hasVisits) {
             return $this->jsonOk([
                 'entries'  => [],
                 'total'    => 0,
@@ -41,8 +46,7 @@ class AuditApiController extends BaseApiController
             ]);
         }
 
-        $db           = Database::connect();
-        $placeholders = implode(',', array_fill(0, count($studentIds), '?'));
+        $placeholders = $studentIds !== [] ? implode(',', array_fill(0, count($studentIds), '?')) : '';
         $dateConds    = [];
         $dateParams   = [];
         if ($dateFrom !== null) {
@@ -58,7 +62,7 @@ class AuditApiController extends BaseApiController
         $branches = [];
         $params   = [];
 
-        if ($type === 'all' || $type === 'task') {
+        if ($studentIds !== [] && ($type === 'all' || $type === 'task')) {
             $branches[] = "SELECT
                 CONVERT('task' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS kind,
                 l.id AS id,
@@ -82,7 +86,7 @@ class AuditApiController extends BaseApiController
             array_push($params, ...$studentIds, ...$dateParams);
         }
 
-        if ($type === 'all' || $type === 'attendance') {
+        if ($studentIds !== [] && ($type === 'all' || $type === 'attendance')) {
             $branches[] = "SELECT
                 CONVERT('attendance' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS kind,
                 l.id AS id,
@@ -104,6 +108,41 @@ class AuditApiController extends BaseApiController
                 LEFT JOIN users owner ON owner.id = a.user_id
                 WHERE a.user_id IN ({$placeholders}){$dateSql}";
             array_push($params, ...$studentIds, ...$dateParams);
+        }
+
+        if ($hasVisits && ($type === 'all' || $type === 'visit')) {
+            $visitOwnerColumn = PklAccess::isTeacher() ? 'v.teacher_id' : 'v.supervisor_id';
+            $branches[] = "SELECT
+                CONVERT('visit' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS kind,
+                l.id AS id,
+                l.visit_id AS ref_id,
+                CONVERT(COALESCE(v.location, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS subject,
+                CONVERT(COALESCE(u.name, 'Sistem') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS actor_name,
+                CONVERT(COALESCE(sup.name, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS owner_name,
+                CONVERT(l.action USING utf8mb4) COLLATE utf8mb4_unicode_ci AS action,
+                CONVERT('' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS old_status,
+                CONVERT('' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS new_status,
+                CONVERT(COALESCE(l.note, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS note,
+                CONVERT(NULL USING utf8mb4) COLLATE utf8mb4_unicode_ci AS ip_address,
+                CONVERT(l.before_data USING utf8mb4) COLLATE utf8mb4_unicode_ci AS before_data,
+                CONVERT(l.after_data USING utf8mb4) COLLATE utf8mb4_unicode_ci AS after_data,
+                l.created_at AS created_at
+                FROM pkl_visit_logs l
+                INNER JOIN pkl_visits v ON v.id = l.visit_id
+                LEFT JOIN users u ON u.id = l.actor_id
+                LEFT JOIN users sup ON sup.id = v.supervisor_id
+                WHERE {$visitOwnerColumn} = ?{$dateSql}";
+            array_push($params, $actorId, ...$dateParams);
+        }
+
+        if ($branches === []) {
+            return $this->jsonOk([
+                'entries'  => [],
+                'total'    => 0,
+                'page'     => $page,
+                'per_page' => $perPage,
+                'filters'  => ['type' => $type, 'date_from' => $dateFrom, 'date_to' => $dateTo],
+            ]);
         }
 
         $unionSql = implode(' UNION ALL ', $branches);
@@ -135,6 +174,27 @@ class AuditApiController extends BaseApiController
                     'new_status'       => $row['new_status'] !== '' ? (string) $row['new_status'] : null,
                     'note'             => $row['note'] !== '' ? (string) $row['note'] : null,
                     'ip_address'       => $row['ip_address'] !== '' ? (string) $row['ip_address'] : null,
+                    'created_at'       => $row['created_at'],
+                    'created_at_label' => format_id_datetime($row['created_at']),
+                ];
+            } elseif ($row['kind'] === 'visit') {
+                $after  = $row['after_data'] !== null ? json_decode((string) $row['after_data'], true) : null;
+                $before = $row['before_data'] !== null ? json_decode((string) $row['before_data'], true) : null;
+                $date   = is_array($after) ? (string) ($after['visit_date'] ?? '') : '';
+                $location = trim((string) $row['subject']);
+                $entries[] = [
+                    'kind'             => 'visit',
+                    'id'               => (int) $row['id'],
+                    'reference'        => 'Kunjungan #' . (int) $row['ref_id'] . ($date !== '' ? ' (' . $date . ')' : ''),
+                    'subject'          => $location !== '' ? $location : 'Kunjungan PKL',
+                    'actor_name'       => (string) $row['actor_name'],
+                    'owner_name'       => (string) $row['owner_name'],
+                    'action'           => (string) $row['action'],
+                    'action_label'     => VisitRules::actionLabel((string) $row['action']),
+                    'old_status'       => is_array($before) ? ($before['status'] ?? null) : null,
+                    'new_status'       => is_array($after) ? ($after['status'] ?? null) : null,
+                    'note'             => $row['note'] !== '' ? (string) $row['note'] : null,
+                    'ip_address'       => null,
                     'created_at'       => $row['created_at'],
                     'created_at_label' => format_id_datetime($row['created_at']),
                 ];

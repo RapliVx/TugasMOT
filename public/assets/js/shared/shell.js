@@ -30,6 +30,7 @@ function buildStaffNavigation(role, exportQuery = '') {
         { value: 'journal', href: '/journal', icon: 'menu_book', label: teacher ? 'Catatan Harian' : 'Catatan & Paraf', mobileLabel: 'Jurnal', spa: true },
         { value: 'monitor', href: '/admin/monitor', icon: teacher ? 'visibility' : 'fact_check', label: teacher ? 'Pantau Kegiatan' : 'Verifikasi Kegiatan', mobileLabel: teacher ? 'Kegiatan' : 'Tugas', spa: true },
         { value: 'attendance', href: '/admin/attendance', icon: 'event_available', label: teacher ? 'Pantau Absensi' : 'Kelola Absensi', mobileLabel: 'Absensi', spa: true },
+        { value: 'visits', href: '/visits', icon: 'assignment_ind', label: 'Kunjungan PKL', mobileLabel: 'Kunjungan', spa: true },
       ],
     },
     {

@@ -57,4 +57,51 @@ class FileController extends BaseController
             ->setHeader('Cache-Control', 'private, no-store, max-age=0')
             ->setBody($bytes);
     }
+
+    public function visit(int $id): ResponseInterface
+    {
+        $visit = db_connect()->table('pkl_visits')
+            ->select('id, teacher_id, supervisor_id, attachment_path, attachment_name, attachment_mime')
+            ->where('id', $id)
+            ->get()->getRowArray();
+
+        if (! is_array($visit) || empty($visit['attachment_path'])) {
+            return $this->response->setStatusCode(404)->setBody('Lampiran kunjungan tidak ditemukan.');
+        }
+
+        if (! \App\Libraries\PklAccess::canAccessVisit($visit)) {
+            return $this->response
+                ->setStatusCode(403)
+                ->setBody(view('errors/html/error_403'));
+        }
+
+        $filePath = WRITEPATH . 'uploads/visits/' . basename((string) $visit['attachment_path']);
+        if (! is_file($filePath) || ! is_readable($filePath)) {
+            return $this->response->setStatusCode(404)->setBody('Berkas lampiran kunjungan tidak tersedia di penyimpanan.');
+        }
+
+        $storedMime = (string) ($visit['attachment_mime'] ?? '');
+        $mimeType   = self::ALLOWED_MIME_MAP[$storedMime] ?? 'application/octet-stream';
+
+        $downloadName = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($visit['attachment_name'] ?? 'lampiran')) ?? 'lampiran';
+        if ($downloadName === '') {
+            $downloadName = 'lampiran';
+        }
+
+        $disposition = $this->request->getGet('download') === '1' ? 'attachment' : 'inline';
+        $bytes       = file_get_contents($filePath);
+
+        if ($bytes === false) {
+            return $this->response->setStatusCode(500)->setBody('Gagal membaca berkas lampiran kunjungan.');
+        }
+
+        return $this->response
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', $mimeType)
+            ->setHeader('Content-Length', (string) strlen($bytes))
+            ->setHeader('Content-Disposition', $disposition . '; filename="' . $downloadName . '"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Cache-Control', 'private, no-store, max-age=0')
+            ->setBody($bytes);
+    }
 }

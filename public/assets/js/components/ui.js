@@ -9,6 +9,9 @@ const STATUS_LABELS = {
   revision: 'Perlu Revisi',
   rejected: 'Ditolak',
   deleted: 'Dihapus',
+  draft: 'Draf',
+  pending_supervisor: 'Menunggu Pembimbing',
+  completed: 'Sah / Selesai',
 };
 
 export function statusLabelId(value) {
@@ -241,7 +244,7 @@ export async function renderAuditCard(entry) {
     ref(f, 'card').className = `audit-card audit-card--${entry.kind}`;
     const badge = ref(f, 'badge');
     badge.className = `audit-badge audit-badge--${entry.kind}`;
-    badge.textContent = entry.kind === 'task' ? 'Tugas' : 'Absensi';
+    badge.textContent = entry.kind === 'task' ? 'Tugas' : (entry.kind === 'visit' ? 'Kunjungan' : 'Absensi');
     const action = ref(f, 'action');
     action.className = `audit-action audit-action--${entry.action}`;
     action.textContent = entry.action_label || entry.action;

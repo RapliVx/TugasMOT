@@ -41,6 +41,8 @@ const USER_TEMPLATES = [
 const ADMIN_TEMPLATES = [
   'modules/admin-export/page.html',
   'modules/admin-attendance/page.html',
+  'modules/visits/page.html',
+  'modules/visit-form/page.html',
   'modules/admin-monitor/page.html',
   'modules/admin-dashboard/page.html',
   'modules/admin-users/page.html',
@@ -81,6 +83,8 @@ export function prefetchRoute(href) {
     preloadTemplates(['modules/journal/page.html']);
   } else if (path === '/attendance' || path === '/admin/attendance') {
     preloadTemplates([path === '/attendance' ? 'modules/attendance/page.html' : 'modules/admin-attendance/page.html', 'components/filter-dialog.html']);
+  } else if (path === '/visits' || path === '/visits/create') {
+    preloadTemplates(['modules/visits/page.html', 'modules/visit-form/page.html']);
   } else if (path === '/tasks') {
     preloadTemplates(['modules/tasks/page.html', 'components/task-card.html', 'components/status-tile.html']);
     prefetchApi('/api/tasks');

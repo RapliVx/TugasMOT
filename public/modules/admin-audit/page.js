@@ -1,4 +1,5 @@
 import { mountPagination, renderAuditCard } from '../../assets/js/components/ui.js';
+import { isStaff } from '../../assets/js/core/access.js';
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
@@ -59,6 +60,8 @@ export async function renderAdminAuditPage(panel, url) {
     );
 
     const chipsEl = panel.querySelector('m-chips[data-audit-chips]');
+    const visitChip = panel.querySelector('[data-audit-chip-visit]');
+    if (visitChip) visitChip.hidden = !isStaff();
     const openFilterBtn = panel.querySelector('[data-audit-open-filter]');
     const pillsWrap = panel.querySelector('[data-audit-active-filters]');
     const listEl = panel.querySelector('[data-audit-list]');

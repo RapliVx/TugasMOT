@@ -24,14 +24,20 @@ $routes->get('announcements', 'AppController::shell');
 $routes->get('attendance', 'AppController::shell');
 $routes->get('admin/attendance', 'AppController::shell');
 $routes->get('journal', 'AppController::shell');
+$routes->get('visits', 'AppController::shell');
+$routes->get('visits/create', 'AppController::shell');
+$routes->get('visits/edit/(:num)', 'AppController::shell');
 // Keep legacy bookmarks/deep links alive; the SPA still canonicalizes to /journal client-side.
 $routes->get('daily-journal', static fn () => redirect()->to('/journal' . (isset($_SERVER['QUERY_STRING']) && $_SERVER['QUERY_STRING'] !== '' ? '?' . $_SERVER['QUERY_STRING'] : ''), 302));
 $routes->get('files/attendance-signature/(:num)', 'Api\AttendanceSignatureApiController::image/$1', ['filter' => 'auth']);
+$routes->get('files/visit-signature/(:num)', 'Api\VisitApiController::signatureImage/$1', ['filter' => 'auth']);
 
 $routes->get('journal/print', 'DailyJournalPrintController::index', ['filter' => 'auth']);
+$routes->get('visits/(:num)/print', 'VisitPrintController::index/$1', ['filter' => ['auth', 'role:teacher,supervisor']]);
 
 // Binary attachment serving, printable recap & CSV export
 $routes->get('files/task/(:num)', 'FileController::task/$1', ['filter' => 'auth']);
+$routes->get('files/visit/(:num)', 'FileController::visit/$1', ['filter' => 'auth']);
 $routes->get('admin/monitor/export', 'AdminMonitorController::export', ['filter' => ['auth', 'role:teacher,supervisor']]);
 $routes->get('admin/attendance/export', 'AdminAttendanceController::export', ['filter' => ['auth', 'role:teacher,supervisor']]);
 $routes->get('admin/attendance/import-template', 'AdminAttendanceController::template', ['filter' => ['auth', 'role:supervisor']]);
@@ -70,6 +76,18 @@ $routes->group('api', static function (RouteCollection $routes): void {
         $routes->get('/', 'Api\AttendanceApiController::index');
         $routes->post('/', 'Api\AttendanceApiController::store');
         $routes->get('(:num)/history', 'Api\AttendanceApiController::history/$1');
+    });
+
+    $routes->group('visits', ['filter' => ['auth', 'role:teacher,supervisor']], static function (RouteCollection $routes): void {
+        $routes->get('/', 'Api\VisitApiController::index');
+        $routes->get('options', 'Api\VisitApiController::options', ['filter' => 'role:teacher']);
+        $routes->get('(:num)', 'Api\VisitApiController::show/$1');
+        $routes->get('(:num)/history', 'Api\VisitApiController::history/$1');
+        $routes->post('/', 'Api\VisitApiController::store', ['filter' => 'role:teacher']);
+        $routes->post('(:num)', 'Api\VisitApiController::update/$1', ['filter' => 'role:teacher']);
+        $routes->post('(:num)/delete', 'Api\VisitApiController::delete/$1', ['filter' => 'role:teacher']);
+        $routes->post('(:num)/sign', 'Api\VisitApiController::sign/$1');
+        $routes->post('(:num)/revision', 'Api\VisitApiController::revision/$1', ['filter' => 'role:supervisor']);
     });
 
     $routes->group('admin', ['filter' => ['auth', 'role:teacher,supervisor']], static function (RouteCollection $routes): void {

@@ -22,12 +22,27 @@ final class PklAccess
     }
 
     public static function isStaff(): bool { return in_array(self::role(), ['teacher', 'supervisor'], true); }
+    public static function isTeacher(): bool { return self::role() === 'teacher'; }
     public static function isSupervisor(): bool { return self::role() === 'supervisor'; }
     public static function isCoordinator(): bool
     {
         $actor = self::actor();
         return $actor !== null && self::role($actor['role']) !== 'student'
             && (int) ($actor['is_coordinator'] ?? 0) === 1;
+    }
+
+    /** Only the issuing teacher or assigned supervisor may access a visit record. */
+    public static function canAccessVisit(array $visit): bool
+    {
+        $actor = self::actor();
+        if ($actor === null) {
+            return false;
+        }
+        $role = self::role($actor['role']);
+        $actorId = (int) $actor['id'];
+
+        return ($role === 'teacher' && (int) ($visit['teacher_id'] ?? 0) === $actorId)
+            || ($role === 'supervisor' && (int) ($visit['supervisor_id'] ?? 0) === $actorId);
     }
 
     /** @return list<int> */
@@ -62,6 +77,7 @@ final class PklAccess
     {
         return ['view_students' => self::isStaff(), 'verify_journal' => self::isSupervisor(),
             'verify_attendance' => self::isSupervisor(), 'sign_attendance' => self::isSupervisor(),
+            'view_visits' => self::isStaff(), 'create_visits' => self::isTeacher(),
             'manage_users' => self::isCoordinator(), 'manage_settings' => self::isCoordinator(),
             'write_journal' => self::role() === 'student', 'comment' => self::isStaff()];
     }
