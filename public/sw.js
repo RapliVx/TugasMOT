@@ -2,7 +2,7 @@
  * TugasMOT service worker: offline app-shell cache only.
  * API responses, CSRF tokens, attribute files, and CSV downloads are never cached.
  */
-const CACHE_NAME = 'tugasmot-shell-v1';
+const CACHE_NAME = 'tugasmot-shell-v2';
 
 const SHELL_ASSETS = [
   '/app.html',
@@ -69,21 +69,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: cache-first with background refresh.
+  // Static assets: network-first with cache fallback so core JS/CSS stay in sync with modules.
   if (url.pathname.startsWith('/assets/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const network = fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || network;
-      })
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
     );
   }
 });

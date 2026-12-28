@@ -9,7 +9,8 @@ import { openVisitSignatureCanvas } from '../../assets/js/shared/visit-signature
 
 export async function renderVisitFormPage(panel, visitId = null, url = null) {
   const editing = Number.isInteger(visitId) && visitId > 0;
-  const requestedMode = url?.searchParams?.get('mode') || '';
+  const searchParams = url?.searchParams ?? new URLSearchParams(window.location.search);
+  const requestedMode = searchParams.get('mode') || '';
   await renderShell({
     pageTitle: editing
       ? (requestedMode === 'result' ? 'Tulis Hasil Kunjungan PKL' : 'Ubah Kunjungan PKL')
