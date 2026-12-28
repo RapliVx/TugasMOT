@@ -18,6 +18,7 @@ export async function renderLoginPage(panel, url) {
     const form = panel.querySelector('#login-form');
     const identifierField = form.querySelector('m-text-field[name="identifier"]');
     const passwordField = form.querySelector('m-text-field[name="password"]');
+    const toggleBtn = form.querySelector('[data-toggle-password]');
 
     const applyBranding = async () => {
       try {
@@ -45,25 +46,68 @@ export async function renderLoginPage(panel, url) {
     };
     applyBranding();
 
-    const getFieldValue = (el) => {
-      const inner = el?.shadowRoot?.querySelector('input');
-      return String(inner?.value ?? el?.value ?? '');
+    const getInnerInput = (el) => el?.shadowRoot?.querySelector('input') || null;
+    const getFieldValue = (el) => String(getInnerInput(el)?.value ?? el?.value ?? '');
+
+    const setPasswordVisible = (visible) => {
+      const inner = getInnerInput(passwordField);
+      if (inner) {
+        inner.type = visible ? 'text' : 'password';
+      } else if (passwordField) {
+        passwordField.setAttribute('type', visible ? 'text' : 'password');
+      }
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-pressed', String(visible));
+        toggleBtn.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        toggleBtn.setAttribute('icon', `<span class="material-symbols-outlined" aria-hidden="true">${visible ? 'visibility_off' : 'visibility'}</span>`);
+      }
     };
+
+    panel._resetPasswordVisibility = () => setPasswordVisible(false);
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const inner = getInnerInput(passwordField);
+        const currentlyVisible = inner
+          ? inner.type === 'text'
+          : toggleBtn.getAttribute('aria-pressed') === 'true';
+        setPasswordVisible(!currentlyVisible);
+        inner?.focus();
+      });
+    }
+
+    const ensurePasswordPadding = () => {
+      const inner = getInnerInput(passwordField);
+      if (inner) inner.style.paddingRight = '44px';
+    };
+    if (passwordField?.updateComplete) {
+      passwordField.updateComplete.then(ensurePasswordPadding).catch(() => {});
+    }
+    ensurePasswordPadding();
+
+    identifierField?.addEventListener('input', () => identifierField.removeAttribute('error'));
+    passwordField?.addEventListener('input', () => passwordField.removeAttribute('error'));
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       errorSlot.replaceChildren();
+      identifierField?.removeAttribute('error');
+      passwordField?.removeAttribute('error');
 
       const identifier = getFieldValue(identifierField).trim();
       const password = getFieldValue(passwordField);
 
       if (!identifier || !password) {
+        if (!identifier) identifierField?.setAttribute('error', '');
+        if (!password) passwordField?.setAttribute('error', '');
         const errBanner = await renderAlertBanner({
           variant: 'error',
           icon: 'error',
           message: 'Email/username dan kata sandi wajib diisi.',
         });
         errorSlot.replaceChildren(errBanner);
+        const firstInvalid = !identifier ? identifierField : passwordField;
+        getInnerInput(firstInvalid)?.focus();
         return;
       }
 
@@ -99,12 +143,16 @@ export async function renderLoginPage(panel, url) {
     });
   }
 
+  const identifierField = panel.querySelector('m-text-field[name="identifier"]');
   const passwordField = panel.querySelector('m-text-field[name="password"]');
+  identifierField?.removeAttribute('error');
+  passwordField?.removeAttribute('error');
   if (passwordField) {
     passwordField.value = '';
     const inner = passwordField.shadowRoot?.querySelector('input');
     if (inner) inner.value = '';
   }
+  panel._resetPasswordVisibility?.();
 
   const noticeSlot = panel.querySelector('[data-ref="notice-slot"]');
   const errorSlot = panel.querySelector('[data-ref="error-slot"]');

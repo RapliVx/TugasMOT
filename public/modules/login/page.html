@@ -1,9 +1,16 @@
-<section class="auth-card" aria-labelledby="login-heading">
-    <div class="auth-brand">
-        <span class="auth-brand__mark" aria-hidden="true">TM</span>
-        <h1 id="login-heading" class="auth-brand__wordmark" data-ref="brand-name">TugasMOT</h1>
-        <p class="auth-brand__institution" data-ref="brand-institution" hidden></p>
-        <p class="auth-brand__role-note" data-ref="brand-tagline">Catatan harian PKL untuk siswa, guru pembimbing, dan pembimbing PKL.</p>
+<div class="auth-layout">
+    <aside class="auth-showcase" aria-label="Ringkasan TugasMOT">
+        <div class="auth-brand">
+            <div class="auth-brand__head">
+                <span class="auth-brand__mark" aria-hidden="true">TM</span>
+                <div class="auth-brand__titles">
+                    <h1 id="login-heading" class="auth-brand__wordmark" data-ref="brand-name">TugasMOT</h1>
+                    <p class="auth-brand__institution" data-ref="brand-institution" hidden></p>
+                </div>
+            </div>
+            <p class="auth-brand__role-note" data-ref="brand-tagline">Catatan harian PKL untuk siswa, guru pembimbing, dan pembimbing PKL.</p>
+        </div>
+
         <div class="auth-roles" aria-label="Peran yang didukung">
             <span class="auth-roles__item auth-roles__item--student">
                 <span class="material-symbols-outlined" aria-hidden="true">school</span>
@@ -18,39 +25,91 @@
                 <span>Pembimbing PKL</span>
             </span>
         </div>
-    </div>
 
-    <div data-ref="notice-slot"></div>
+        <ul class="auth-role-list" data-connected="col" aria-label="Alur peran di TugasMOT">
+            <li class="auth-role-card">
+                <span class="auth-role-card__icon auth-role-card__icon--student" aria-hidden="true">
+                    <span class="material-symbols-outlined">school</span>
+                </span>
+                <div class="auth-role-card__text">
+                    <span class="auth-role-card__title">Siswa</span>
+                    <span class="auth-role-card__desc">Catat jurnal kegiatan, absensi harian, dan pantau hasil pengesahan.</span>
+                </div>
+            </li>
+            <li class="auth-role-card">
+                <span class="auth-role-card__icon auth-role-card__icon--teacher" aria-hidden="true">
+                    <span class="material-symbols-outlined">co_present</span>
+                </span>
+                <div class="auth-role-card__text">
+                    <span class="auth-role-card__title">Guru Pembimbing</span>
+                    <span class="auth-role-card__desc">Pantau siswa, beri catatan bimbingan, dan terbitkan berita acara kunjungan.</span>
+                </div>
+            </li>
+            <li class="auth-role-card">
+                <span class="auth-role-card__icon auth-role-card__icon--supervisor" aria-hidden="true">
+                    <span class="material-symbols-outlined">verified_user</span>
+                </span>
+                <div class="auth-role-card__text">
+                    <span class="auth-role-card__title">Pembimbing PKL</span>
+                    <span class="auth-role-card__desc">Verifikasi kegiatan, kelola serta paraf absensi, dan sahkan kunjungan PKL.</span>
+                </div>
+            </li>
+        </ul>
+    </aside>
 
-    <form id="login-form" class="stack-form" data-loading-form novalidate>
-        <m-text-field
-            variant="outlined"
-            name="identifier"
-            type="text"
-            label="Email atau Nama Pengguna"
-            autocomplete="username"
-            supporting-text="Masuk dengan email atau username akun PKL Anda."
-            required
-        ></m-text-field>
-
-        <m-text-field
-            variant="outlined"
-            name="password"
-            type="password"
-            label="Kata Sandi"
-            autocomplete="current-password"
-            required
-        ></m-text-field>
-
-        <div data-ref="error-slot"></div>
-
-        <div>
-            <m-progress class="form-loading-bar" indeterminate hidden aria-label="Sedang memproses login"></m-progress>
-            <p class="form-loading-status" hidden>Memeriksa kredensial akun...</p>
+    <section class="auth-panel" aria-labelledby="login-form-heading">
+        <div class="auth-panel__header">
+            <h2 id="login-form-heading" class="auth-panel__title">Masuk ke Akun</h2>
+            <p class="auth-panel__subtitle">Gunakan email atau nama pengguna yang terdaftar pada akun PKL Anda.</p>
         </div>
 
-        <div class="form-actions">
-            <m-button type="submit" variant="filled">Masuk ke TugasMOT</m-button>
-        </div>
-    </form>
-</section>
+        <div data-ref="notice-slot"></div>
+
+        <form id="login-form" class="stack-form auth-form" data-loading-form novalidate>
+            <m-text-field
+                variant="outlined"
+                name="identifier"
+                type="text"
+                label="Email atau Nama Pengguna"
+                autocomplete="username"
+                supporting-text="Contoh: nama.siswa atau nama@sekolah.sch.id"
+                required
+            ></m-text-field>
+
+            <div class="auth-password-wrap">
+                <m-text-field
+                    variant="outlined"
+                    name="password"
+                    type="password"
+                    label="Kata Sandi"
+                    autocomplete="current-password"
+                    required
+                ></m-text-field>
+                <m-icon-button
+                    class="auth-password-toggle"
+                    type="button"
+                    data-toggle-password
+                    aria-label="Tampilkan kata sandi"
+                    aria-pressed="false"
+                    icon='<span class="material-symbols-outlined" aria-hidden="true">visibility</span>'
+                ></m-icon-button>
+            </div>
+
+            <div data-ref="error-slot"></div>
+
+            <div>
+                <m-progress class="form-loading-bar" indeterminate hidden aria-label="Sedang memproses login"></m-progress>
+                <p class="form-loading-status" hidden>Memeriksa kredensial akun...</p>
+            </div>
+
+            <div class="form-actions auth-actions">
+                <m-button type="submit" variant="filled" class="auth-submit">Masuk ke TugasMOT</m-button>
+            </div>
+        </form>
+
+        <p class="auth-help-note">
+            <span class="material-symbols-outlined" aria-hidden="true">help_outline</span>
+            <span>Lupa kata sandi? Minta pengaturan ulang kepada guru pembimbing atau pembimbing PKL Anda.</span>
+        </p>
+    </section>
+</div>
