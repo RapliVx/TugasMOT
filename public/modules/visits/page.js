@@ -77,11 +77,22 @@ async function buildVisitCard(visit, { onSign, onRevision, onDelete, onHistory }
     body.append(studentsWrap);
   }
 
+  if (visit.agenda) {
+    const agendaSec = node('div', '', 'visit-card__section');
+    agendaSec.append(
+      node('span', 'Agenda / Tujuan Kunjungan', 'visit-card__section-label'),
+      node('p', visit.agenda, 'task-card__desc attendance-text')
+    );
+    body.append(agendaSec);
+  }
+
   const summarySec = node('div', '', 'visit-card__section');
-  summarySec.append(
-    node('span', 'Laporan Kunjungan (Guru Pembimbing)', 'visit-card__section-label'),
-    node('p', visit.summary, 'task-card__desc attendance-text')
-  );
+  summarySec.append(node('span', 'Hasil Kunjungan (Guru Pembimbing)', 'visit-card__section-label'));
+  if (visit.summary) {
+    summarySec.append(node('p', visit.summary, 'task-card__desc attendance-text'));
+  } else {
+    summarySec.append(node('p', 'Hasil kunjungan akan ditulis oleh guru pembimbing setelah kunjungan dilaksanakan.', 'field-hint'));
+  }
   body.append(summarySec);
 
   if (visit.follow_up) {
@@ -123,20 +134,54 @@ async function buildVisitCard(visit, { onSign, onRevision, onDelete, onHistory }
   actions.slot = 'actions';
   actions.dataset.connected = 'row';
 
-  if (visit.can_sign) {
-    actions.append(makeButton(isTeacher() ? 'Tanda Tangani' : 'Sahkan & TTD', () => onSign(visit), 'filled'));
-  }
-  if (visit.can_request_revision) {
-    actions.append(makeButton('Minta Revisi', () => onRevision(visit), 'tonal', 'card-action-group__danger'));
-  }
-  if (visit.can_edit) {
-    const editLink = node('a', visit.status === 'revision' ? 'Perbaiki' : 'Ubah', 'btn-link btn-link--tonal');
-    editLink.setAttribute('href', `/visits/edit/${visit.id}`);
-    editLink.setAttribute('data-link', '');
-    actions.append(editLink);
-  }
-  if (visit.can_delete) {
-    actions.append(makeButton('Hapus', () => onDelete(visit), 'tonal', 'card-action-group__danger'));
+  if (isTeacher()) {
+    if (visit.status === 'scheduled') {
+      const resultLink = node('a', 'Tulis Hasil', 'btn-link btn-link--filled');
+      resultLink.setAttribute('href', `/visits/edit/${visit.id}?mode=result`);
+      resultLink.setAttribute('data-link', '');
+      actions.append(resultLink);
+      if (visit.can_edit) {
+        const editLink = node('a', 'Ubah Jadwal', 'btn-link btn-link--tonal');
+        editLink.setAttribute('href', `/visits/edit/${visit.id}`);
+        editLink.setAttribute('data-link', '');
+        actions.append(editLink);
+      }
+    } else if (visit.status === 'draft') {
+      if (visit.can_sign) {
+        actions.append(makeButton('Tanda Tangani', () => onSign(visit), 'filled'));
+      }
+      if (visit.can_edit) {
+        const editLink = node('a', 'Ubah Hasil', 'btn-link btn-link--tonal');
+        editLink.setAttribute('href', `/visits/edit/${visit.id}?mode=result`);
+        editLink.setAttribute('data-link', '');
+        actions.append(editLink);
+      }
+    } else if (visit.status === 'revision') {
+      if (visit.can_edit) {
+        const editLink = node('a', 'Perbaiki Hasil', 'btn-link btn-link--filled');
+        editLink.setAttribute('href', `/visits/edit/${visit.id}?mode=result`);
+        editLink.setAttribute('data-link', '');
+        actions.append(editLink);
+      }
+      if (visit.can_sign) {
+        actions.append(makeButton('Tanda Tangani', () => onSign(visit), 'tonal'));
+      }
+    } else if (visit.can_edit) {
+      const editLink = node('a', 'Ubah', 'btn-link btn-link--tonal');
+      editLink.setAttribute('href', `/visits/edit/${visit.id}?mode=result`);
+      editLink.setAttribute('data-link', '');
+      actions.append(editLink);
+    }
+    if (visit.can_delete) {
+      actions.append(makeButton('Hapus', () => onDelete(visit), 'tonal', 'card-action-group__danger'));
+    }
+  } else {
+    if (visit.can_sign) {
+      actions.append(makeButton('Sahkan & TTD', () => onSign(visit), 'filled'));
+    }
+    if (visit.can_request_revision) {
+      actions.append(makeButton('Minta Revisi', () => onRevision(visit), 'tonal', 'card-action-group__danger'));
+    }
   }
   actions.append(makeButton('Riwayat', () => onHistory(visit), 'tonal'));
   const printLink = node('a', 'Cetak', 'btn-link btn-link--tonal');
@@ -193,7 +238,7 @@ async function mount(panel) {
   const deleteConfirmBtn = panel.querySelector('[data-submit-form="delete-form"]');
   const historyDialog = panel.querySelector('[data-history-dialog]');
   const historyContent = historyDialog.querySelector('[data-history-content]');
-  if (deleteDialog) deleteDialog.setAttribute('headline', 'Hapus draf kunjungan?');
+  if (deleteDialog) deleteDialog.setAttribute('headline', 'Hapus kunjungan?');
 
   const store = createFilterStore({
     basePath: '/visits',
@@ -399,18 +444,14 @@ async function mount(panel) {
       syncFilterChips(chipsEl, state.filters.status || 'all');
       if (document.activeElement !== dateFrom) dateFrom.value = state.filters.date_from || '';
       if (document.activeElement !== dateTo) dateTo.value = state.filters.date_to || '';
-      if (data.server_date) {
-        dateFrom.max = data.server_date;
-        dateTo.max = data.server_date;
-      }
       searchControl.setValue(state.filters.search || '');
 
       const counts = data.counts || {};
       const teacher = isTeacher();
       await renderStatStrip(statsEl, [
         { label: 'Total Kunjungan', value: counts.total ?? 0, modifier: '' },
-        { label: teacher ? 'Perlu TTD / Revisi' : 'Menunggu TTD Saya', value: counts.action_needed ?? 0, modifier: (counts.action_needed ?? 0) > 0 ? 'attention' : '' },
-        { label: teacher ? 'Menunggu Pembimbing' : 'Menunggu Perbaikan Guru', value: counts.pending_other ?? 0, modifier: 'pending' },
+        { label: teacher ? 'Perlu Aksi Guru' : 'Menunggu TTD Saya', value: counts.action_needed ?? 0, modifier: (counts.action_needed ?? 0) > 0 ? 'attention' : '' },
+        { label: teacher ? 'Menunggu Pembimbing' : 'Dijadwalkan / Revisi', value: counts.pending_other ?? 0, modifier: 'pending' },
         { label: 'Sah / Selesai', value: counts.completed ?? 0, modifier: 'approved' },
       ]);
 

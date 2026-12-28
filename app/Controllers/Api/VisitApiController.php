@@ -35,7 +35,7 @@ class VisitApiController extends BaseApiController
             }
             $status = QueryFilters::enum(
                 $this->request->getGet('status'),
-                ['all', 'action_needed', 'draft', 'pending_supervisor', 'revision', 'completed'],
+                ['all', 'action_needed', 'scheduled', 'draft', 'pending_supervisor', 'revision', 'completed'],
                 'all',
                 true,
                 'Filter status kunjungan tidak valid.'
@@ -119,11 +119,11 @@ class VisitApiController extends BaseApiController
             if ($actor === null || PklAccess::role($actor['role']) !== 'teacher') {
                 throw new RuntimeException('Hanya guru pembimbing yang dapat menerbitkan kunjungan.', 403);
             }
-            $data = VisitRules::normalize($this->payload());
             $rawSignature = $this->inputValue('signature', '');
             $signaturePng = is_string($rawSignature) && trim($rawSignature) !== ''
                 ? AttendanceSignature::png($rawSignature)
                 : null;
+            $data = VisitRules::normalize($this->payload(), $signaturePng !== null);
 
             [$uploadOk, $uploadError, $attachment] = $this->handleOptionalUpload();
             if (! $uploadOk) {
@@ -141,7 +141,9 @@ class VisitApiController extends BaseApiController
                 'visit' => $this->serializeVisit($visit, (int) $actor['id'], 'teacher'),
                 'message' => $signaturePng !== null
                     ? 'Kunjungan diterbitkan dan menunggu tanda tangan pembimbing PKL.'
-                    : 'Draf kunjungan berhasil disimpan.',
+                    : ($data['summary'] !== null
+                        ? 'Hasil kunjungan disimpan. Lanjutkan dengan tanda tangan guru.'
+                        : 'Jadwal kunjungan berhasil diterbitkan.'),
             ];
         }, 201);
     }
@@ -154,11 +156,12 @@ class VisitApiController extends BaseApiController
                 throw new RuntimeException('Hanya guru pembimbing yang dapat mengubah kunjungan.', 403);
             }
             $version = $this->positive($this->inputValue('version', ''));
-            $data = VisitRules::normalize($this->payload());
             $rawSignature = $this->inputValue('signature', '');
             $signaturePng = is_string($rawSignature) && trim($rawSignature) !== ''
                 ? AttendanceSignature::png($rawSignature)
                 : null;
+            $mode = trim((string) $this->inputValue('mode', ''));
+            $data = VisitRules::normalize($this->payload(), $signaturePng !== null || $mode === 'result');
             $removeAttachment = (string) $this->inputValue('remove_attachment', '0') === '1';
 
             [$uploadOk, $uploadError, $attachment] = $this->handleOptionalUpload();
@@ -177,8 +180,10 @@ class VisitApiController extends BaseApiController
             return [
                 'visit' => $this->serializeVisit($result['visit'], (int) $actor['id'], 'teacher'),
                 'message' => $signaturePng !== null
-                    ? 'Kunjungan diperbarui, ditandatangani, dan menunggu pengesahan pembimbing PKL.'
-                    : 'Perubahan draf kunjungan berhasil disimpan.',
+                    ? 'Hasil kunjungan disimpan, ditandatangani, dan menunggu pengesahan pembimbing PKL.'
+                    : ($data['summary'] !== null
+                        ? 'Hasil kunjungan berhasil disimpan. Lanjutkan dengan tanda tangan guru.'
+                        : 'Jadwal kunjungan berhasil diperbarui.'),
             ];
         });
     }
@@ -287,6 +292,7 @@ class VisitApiController extends BaseApiController
             'supervisor_id' => $this->inputValue('supervisor_id', ''),
             'student_ids' => $this->inputValue('student_ids', ''),
             'location' => $this->inputValue('location', ''),
+            'agenda' => $this->inputValue('agenda', ''),
             'summary' => $this->inputValue('summary', ''),
             'follow_up' => $this->inputValue('follow_up', ''),
         ];
@@ -304,6 +310,7 @@ class VisitApiController extends BaseApiController
             $visit['supervisor_signature']['signed_at_label'] = format_id_datetime($visit['supervisor_signature']['signed_at']);
         }
         $visit['can_edit'] = $role === 'teacher' && VisitRules::canTeacherEdit($visit, $actorId);
+        $visit['can_write_result'] = $role === 'teacher' && VisitRules::canTeacherWriteResult($visit, $actorId);
         $visit['can_delete'] = $role === 'teacher' && VisitRules::canTeacherDelete($visit, $actorId);
         $visit['can_sign'] = $role === 'teacher'
             ? VisitRules::canTeacherSign($visit, $actorId)

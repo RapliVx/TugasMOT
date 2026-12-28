@@ -68,7 +68,7 @@ const assert = require('node:assert/strict');
     })).user;
     await logout();
 
-    // Teacher creates and signs a visit.
+    // Stage 1: Teacher publishes scheduled visit with agenda only.
     await login(teacherUsername, password, '/admin/dashboard');
     await page.locator('.side-nav-item[data-nav-value="visits"]').click();
     await page.waitForURL('**/visits');
@@ -77,18 +77,30 @@ const assert = require('node:assert/strict');
 
     await page.locator('#visit-form [name="location"]').fill('PT Browser Kunjungan');
     await page.locator('.visit-student-option input[type="checkbox"]').first().check();
+    await page.locator('#visit-form [name="agenda"]').fill('Monitoring progres PKL dan pengecekan logbook siswa.');
+    assert.equal(await page.locator('[data-visit-result-section]').isHidden(), true, 'Result section hidden on schedule create');
+    await page.getByRole('button', { name: 'Terbitkan Kunjungan', exact: true }).click();
+    await page.waitForURL('**/visits');
+    const scheduledCard = page.locator('.visit-card').filter({ hasText: 'PT Browser Kunjungan' }).first();
+    await scheduledCard.waitFor();
+    await scheduledCard.getByText('Dijadwalkan', { exact: true }).waitFor();
+
+    // Stage 3: Teacher writes result and signs.
+    await scheduledCard.getByRole('link', { name: 'Tulis Hasil', exact: true }).click();
+    await page.waitForURL('**/visits/edit/*?mode=result');
+    assert.equal(await page.locator('[data-visit-result-section]').isVisible(), true, 'Result section visible in result mode');
+    await page.waitForFunction(() => document.querySelector('#visit-form [name="agenda"]')?.value.length > 0);
     await page.locator('#visit-form [name="summary"]').fill('Monitoring langsung progres PKL siswa di tempat industri.');
     await page.locator('#visit-form [name="follow_up"]').fill('Jadwalkan evaluasi kedua minggu depan.');
-    await page.getByRole('button', { name: 'Terbitkan & Tanda Tangani', exact: true }).click();
+    await page.getByRole('button', { name: 'Simpan Hasil & Tanda Tangani', exact: true }).click();
 
     const teacherSigDialog = page.locator('m-dialog[data-visit-signature][open]');
     await teacherSigDialog.waitFor();
     await drawSignature(teacherSigDialog);
     await teacherSigDialog.locator('m-checkbox.attendance-confirm').click();
-    await teacherSigDialog.getByRole('button', { name: 'Terbitkan & Tanda Tangani', exact: true }).click();
+    await teacherSigDialog.getByRole('button', { name: 'Simpan Hasil & Tanda Tangani', exact: true }).click();
     await page.waitForURL('**/visits');
-    await page.locator('.visit-card').first().getByText('PT Browser Kunjungan').waitFor();
-    await page.locator('.visit-card').first().getByText('Menunggu Pembimbing', { exact: true }).waitFor();
+    await page.locator('.visit-card').filter({ hasText: 'PT Browser Kunjungan' }).first().getByText('Menunggu Pembimbing', { exact: true }).waitFor();
     await logout();
 
     // Supervisor requests revision.
@@ -105,20 +117,21 @@ const assert = require('node:assert/strict');
     await card.getByText('Perlu Revisi', { exact: true }).waitFor();
     await logout();
 
-    // Teacher edits and re-signs.
+    // Teacher edits result and re-signs.
     await login(teacherUsername, password, '/admin/dashboard');
     await page.goto(`${base}/visits`);
     const teacherCard = page.locator('.visit-card').filter({ hasText: 'PT Browser Kunjungan' }).first();
-    await teacherCard.getByRole('link', { name: 'Perbaiki', exact: true }).click();
+    await teacherCard.getByRole('link', { name: 'Perbaiki Hasil', exact: true }).click();
     await page.waitForURL('**/visits/edit/*');
     await page.locator('[data-visit-revision-banner]').getByText('Mohon tambahkan detail hasil uji aplikasi.').waitFor();
+    await page.waitForFunction(() => document.querySelector('#visit-form [name="summary"]')?.value.length > 0);
     await page.locator('#visit-form [name="summary"]').fill('Monitoring langsung progres PKL dan hasil uji aplikasi sudah lengkap.');
-    await page.getByRole('button', { name: 'Terbitkan & Tanda Tangani', exact: true }).click();
+    await page.getByRole('button', { name: 'Simpan Hasil & Tanda Tangani', exact: true }).click();
     const resignDialog = page.locator('m-dialog[data-visit-signature][open]');
     await resignDialog.waitFor();
     await drawSignature(resignDialog);
     await resignDialog.locator('m-checkbox.attendance-confirm').click();
-    await resignDialog.getByRole('button', { name: 'Terbitkan & Tanda Tangani', exact: true }).click();
+    await resignDialog.getByRole('button', { name: 'Simpan Hasil & Tanda Tangani', exact: true }).click();
     await page.waitForURL('**/visits');
     await page.locator('.visit-card').filter({ hasText: 'PT Browser Kunjungan' }).first().getByText('Menunggu Pembimbing', { exact: true }).waitFor();
     await logout();

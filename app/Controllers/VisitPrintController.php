@@ -61,6 +61,13 @@ class VisitPrintController extends BaseController
             ? '<p class="meta-line"><strong>Lampiran Bukti:</strong> ' . $e($visit['attachment_name']) . '</p>'
             : '';
 
+        $agendaHtml = ! empty($visit['agenda'])
+            ? '<section class="block"><h2>Agenda / Tujuan Kunjungan</h2><p>' . nl2br($e($visit['agenda'])) . '</p></section>'
+            : '';
+        $summaryHtml = ! empty($visit['summary'])
+            ? '<p>' . nl2br($e($visit['summary'])) . '</p>'
+            : '<p><em>Hasil kunjungan belum ditulis.</em></p>';
+
         $html = '<!doctype html><html lang="id"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>Berita Acara Kunjungan PKL #' . (int) $visit['id'] . '</title>'
@@ -81,7 +88,8 @@ class VisitPrintController extends BaseController
             . '<section class="block"><h2>Daftar Siswa yang Dimonitor</h2>'
             . '<table><thead><tr><th class="col-no">No</th><th>Nama Siswa</th><th>Username</th></tr></thead>'
             . '<tbody>' . $studentRows . '</tbody></table></section>'
-            . '<section class="block"><h2>Laporan Kunjungan (Guru Pembimbing)</h2><p>' . nl2br($e($visit['summary'])) . '</p></section>'
+            . $agendaHtml
+            . '<section class="block"><h2>Hasil Kunjungan (Guru Pembimbing)</h2>' . $summaryHtml . '</section>'
             . $followUpHtml
             . $feedbackHtml
             . '<section class="signatures">'

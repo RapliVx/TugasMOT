@@ -7,10 +7,13 @@ import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/share
 import { flushFlashMessages, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { openVisitSignatureCanvas } from '../../assets/js/shared/visit-signature.js';
 
-export async function renderVisitFormPage(panel, visitId = null) {
+export async function renderVisitFormPage(panel, visitId = null, url = null) {
   const editing = Number.isInteger(visitId) && visitId > 0;
+  const requestedMode = url?.searchParams?.get('mode') || '';
   await renderShell({
-    pageTitle: editing ? 'Ubah Kunjungan PKL' : 'Terbitkan Kunjungan PKL',
+    pageTitle: editing
+      ? (requestedMode === 'result' ? 'Tulis Hasil Kunjungan PKL' : 'Ubah Kunjungan PKL')
+      : 'Terbitkan Kunjungan PKL',
     activeNav: 'visits',
   });
 
@@ -18,7 +21,7 @@ export async function renderVisitFormPage(panel, visitId = null) {
     panel._visitForm = mount(panel);
   }
   const controller = await panel._visitForm;
-  await controller.load(editing ? visitId : null);
+  await controller.load(editing ? visitId : null, requestedMode);
 }
 
 async function mount(panel) {
@@ -39,6 +42,9 @@ async function mount(panel) {
   const existingLink = panel.querySelector('[data-visit-existing-link]');
   const existingName = panel.querySelector('[data-visit-existing-name]');
   const errorBox = panel.querySelector('[data-visit-form-error]');
+  const resultSection = panel.querySelector('[data-visit-result-section]');
+  const scheduleBtn = panel.querySelector('[data-visit-save-schedule]');
+  const goResultLink = panel.querySelector('[data-visit-go-result]');
   const draftBtn = panel.querySelector('[data-submit-form="visit-form"]');
   const publishBtn = panel.querySelector('[data-visit-publish]');
 
@@ -53,10 +59,24 @@ async function mount(panel) {
   const state = {
     visitId: null,
     version: null,
+    mode: 'create',
     supervisors: [],
     selectedStudents: new Set(),
     sending: false,
     serverDate: todayJakarta(),
+  };
+
+  const applyModeUi = (mode) => {
+    state.mode = mode;
+    const isResult = mode === 'result';
+    resultSection.hidden = !isResult;
+    scheduleBtn.hidden = isResult;
+    scheduleBtn.setAttribute('variant', mode === 'create' ? 'filled' : 'tonal');
+    scheduleBtn.textContent = mode === 'create' ? 'Terbitkan Kunjungan' : 'Simpan Jadwal';
+    goResultLink.hidden = mode !== 'schedule' || !state.visitId;
+    if (state.visitId) goResultLink.setAttribute('href', `/visits/edit/${state.visitId}?mode=result`);
+    draftBtn.hidden = !isResult;
+    publishBtn.hidden = !isResult;
   };
 
   const clearError = () => {
@@ -127,6 +147,7 @@ async function mount(panel) {
     clearError();
     const visitDate = form.elements.visit_date.value.trim();
     const supId = Number(supervisorSelect.value || 0);
+    const agenda = form.elements.agenda.value.trim();
     const summary = form.elements.summary.value.trim();
     if (!visitDate) {
       showError('Tanggal kunjungan wajib diisi.');
@@ -140,14 +161,20 @@ async function mount(panel) {
       showError('Pilih minimal satu siswa yang dikunjungi.');
       return false;
     }
-    if (summary.length < 10) {
-      showError('Agenda dan hasil kunjungan wajib diisi minimal 10 karakter.');
+    if (agenda.length < 10) {
+      showError('Agenda atau tujuan kunjungan wajib diisi minimal 10 karakter.');
       return false;
     }
-    const file = attachmentInput?.files?.[0];
-    if (file && file.size > 5 * 1024 * 1024) {
-      showError('Ukuran lampiran maksimal 5 MB.');
-      return false;
+    if (state.mode === 'result') {
+      if (summary.length < 10) {
+        showError('Hasil kunjungan wajib diisi minimal 10 karakter.');
+        return false;
+      }
+      const file = attachmentInput?.files?.[0];
+      if (file && file.size > 5 * 1024 * 1024) {
+        showError('Ukuran lampiran maksimal 5 MB.');
+        return false;
+      }
     }
     return true;
   };
@@ -159,22 +186,27 @@ async function mount(panel) {
     formData.append('supervisor_id', supervisorSelect.value);
     formData.append('student_ids', [...state.selectedStudents].join(','));
     formData.append('location', form.elements.location.value.trim());
-    formData.append('summary', form.elements.summary.value.trim());
-    formData.append('follow_up', form.elements.follow_up.value.trim());
+    formData.append('agenda', form.elements.agenda.value.trim());
+    formData.append('mode', state.mode === 'result' ? 'result' : 'schedule');
+    if (state.mode === 'result') {
+      formData.append('summary', form.elements.summary.value.trim());
+      formData.append('follow_up', form.elements.follow_up.value.trim());
+      if (form.elements.remove_attachment?.checked) {
+        formData.append('remove_attachment', '1');
+      }
+      if (attachmentInput?.files?.[0]) {
+        formData.append('attachment', attachmentInput.files[0]);
+      }
+    }
     if (state.visitId && state.version) {
       formData.append('version', String(state.version));
-    }
-    if (form.elements.remove_attachment?.checked) {
-      formData.append('remove_attachment', '1');
-    }
-    if (attachmentInput?.files?.[0]) {
-      formData.append('attachment', attachmentInput.files[0]);
     }
     if (signature) {
       formData.append('signature', signature);
     }
 
     state.sending = true;
+    scheduleBtn.disabled = true;
     draftBtn.disabled = true;
     publishBtn.disabled = true;
     setFormLoading(form, true);
@@ -194,11 +226,17 @@ async function mount(panel) {
       if (signature) throw error;
     } finally {
       state.sending = false;
+      scheduleBtn.disabled = false;
       draftBtn.disabled = false;
       publishBtn.disabled = false;
       setFormLoading(form, false);
     }
   };
+
+  scheduleBtn.addEventListener('click', async () => {
+    if (!validateClient()) return;
+    await submitForm('');
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -210,12 +248,12 @@ async function mount(panel) {
     if (!validateClient()) return;
     const sup = state.supervisors.find((item) => Number(item.id) === Number(supervisorSelect.value));
     openVisitSignatureCanvas({
-      headline: state.visitId ? 'Perbarui & tanda tangani kunjungan' : 'Terbitkan & tanda tangani kunjungan',
+      headline: 'Simpan hasil & tanda tangani kunjungan',
       metaTitle: form.elements.location.value.trim() || 'Kunjungan PKL',
       metaSub: `${form.elements.visit_date.value} | Pembimbing: ${sup?.name || ''} | ${state.selectedStudents.size} siswa`,
-      metaHint: 'Berita acara akan langsung diteruskan ke pembimbing PKL untuk ditandatangani.',
-      acknowledgementLabel: 'Saya memastikan laporan kunjungan ini benar dan menandatanganinya sebagai guru pembimbing.',
-      submitLabel: 'Terbitkan & Tanda Tangani',
+      metaHint: 'Setelah ditandatangani, hasil kunjungan akan langsung dikirim ke pembimbing PKL untuk pengesahan.',
+      acknowledgementLabel: 'Saya memastikan hasil kunjungan ini benar dan menandatanganinya sebagai guru pembimbing.',
+      submitLabel: 'Simpan Hasil & Tanda Tangani',
       includeFeedback: false,
       onSubmit: async ({ signature }) => {
         await submitForm(signature);
@@ -224,7 +262,7 @@ async function mount(panel) {
   });
 
   return {
-    async load(visitId) {
+    async load(visitId, requestedMode = '') {
       clearError();
       form.reset();
       dropzone.clear();
@@ -236,23 +274,31 @@ async function mount(panel) {
       state.visitId = visitId;
       state.version = null;
       state.selectedStudents = new Set();
+      applyModeUi(visitId ? (requestedMode === 'result' ? 'result' : 'schedule') : 'create');
 
       await renderPageIntro(
         panel.querySelector('[data-ref="intro-slot"]'),
-        visitId ? 'Ubah Kunjungan PKL' : 'Terbitkan Kunjungan PKL',
         visitId
-          ? 'Perbarui laporan kunjungan lalu simpan draf atau tanda tangani ulang untuk pembimbing PKL.'
-          : 'Buat berita acara kunjungan monitoring untuk ditandatangani bersama pembimbing PKL.'
+          ? (requestedMode === 'result' ? 'Tulis Hasil Kunjungan PKL' : 'Ubah Jadwal Kunjungan PKL')
+          : 'Terbitkan Kunjungan PKL',
+        visitId
+          ? (requestedMode === 'result'
+            ? 'Catat hasil monitoring setelah kunjungan dilaksanakan, lalu simpan atau langsung tanda tangani untuk pembimbing PKL.'
+            : 'Perbarui jadwal dan agenda kunjungan sebelum menulis hasil.')
+          : 'Jadwalkan kunjungan monitoring dan tulis agenda terlebih dahulu. Hasil kunjungan ditulis setelah kunjungan dilaksanakan.'
       );
 
       loadingBar.hidden = false;
+      scheduleBtn.disabled = true;
       draftBtn.disabled = true;
       publishBtn.disabled = true;
       try {
         const optionsData = await apiRequest('/api/visits/options', { noCache: true, skipDedup: true });
         state.supervisors = optionsData.supervisors || [];
         state.serverDate = optionsData.server_date || todayJakarta();
-        form.elements.visit_date.max = state.serverDate;
+        const maxDate = new Date(`${state.serverDate}T00:00:00`);
+        maxDate.setDate(maxDate.getDate() + 366);
+        form.elements.visit_date.max = `${maxDate.getFullYear()}-${String(maxDate.getMonth() + 1).padStart(2, '0')}-${String(maxDate.getDate()).padStart(2, '0')}`;
 
         supervisorSelect.replaceChildren();
         if (!state.supervisors.length) {
@@ -275,10 +321,20 @@ async function mount(panel) {
             navigate('/visits', { replace: true });
             return;
           }
+          const resolvedMode = (requestedMode === 'result' || visit.status !== 'scheduled') ? 'result' : 'schedule';
+          applyModeUi(resolvedMode);
+          await renderPageIntro(
+            panel.querySelector('[data-ref="intro-slot"]'),
+            resolvedMode === 'result' ? 'Tulis Hasil Kunjungan PKL' : 'Ubah Jadwal Kunjungan PKL',
+            resolvedMode === 'result'
+              ? 'Catat hasil monitoring setelah kunjungan dilaksanakan, lalu simpan atau langsung tanda tangani untuk pembimbing PKL.'
+              : 'Perbarui jadwal dan agenda kunjungan sebelum menulis hasil.'
+          );
           state.version = visit.version;
           form.elements.visit_date.value = visit.visit_date;
           supervisorSelect.value = String(visit.supervisor_id);
           form.elements.location.value = visit.location || '';
+          form.elements.agenda.value = visit.agenda || '';
           form.elements.summary.value = visit.summary || '';
           form.elements.follow_up.value = visit.follow_up || '';
           state.selectedStudents = new Set((visit.student_ids || []).map((id) => Number(id)));
@@ -302,8 +358,10 @@ async function mount(panel) {
         showError(error.message || 'Gagal memuat formulir kunjungan.');
       } finally {
         loadingBar.hidden = true;
-        draftBtn.disabled = !state.supervisors.length;
-        publishBtn.disabled = !state.supervisors.length;
+        const disabled = !state.supervisors.length;
+        scheduleBtn.disabled = disabled;
+        draftBtn.disabled = disabled;
+        publishBtn.disabled = disabled;
       }
     },
   };

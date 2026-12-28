@@ -97,40 +97,70 @@ final class VisitWorkflowTest extends CIUnitTestCase
         $this->assertSame(self::SUPERVISOR, (int) $supList[0]['id']);
         $this->assertCount(2, $supList[0]['students']);
 
-        // Create visit as draft with two students.
+        // Stage 1: Teacher publishes scheduled visit with agenda (no result yet).
         $created = $this->asUser(self::TEACHER, 'teacher')->post('api/visits', [
-            'visit_date' => '2026-12-20',
+            'visit_date' => '2026-12-29',
             'supervisor_id' => (string) self::SUPERVISOR,
             'student_ids' => self::STUDENT_A . ',' . self::STUDENT_B,
             'location' => 'PT Uji Nusantara',
-            'summary' => 'Monitoring awal pelaksanaan PKL dua siswa.',
-            'follow_up' => 'Evaluasi mingguan bersama pembimbing.',
+            'agenda' => 'Monitoring awal pelaksanaan PKL dua siswa.',
         ]);
         $created->assertStatus(201);
         $visit = json_decode($created->getJSON(), true)['visit'];
         $visitId = (int) $visit['id'];
-        $this->assertSame('draft', $visit['status']);
+        $this->assertSame('scheduled', $visit['status']);
         $this->assertSame(1, $visit['version']);
+        $this->assertNull($visit['summary']);
         $this->assertFalse($visit['teacher_signature_valid']);
 
-        // Unrelated teacher/supervisor cannot view this visit, and supervisor cannot view teacher draft.
+        // Unrelated teacher/supervisor cannot view this visit.
         $this->asUser(self::OTHER_TEACHER, 'teacher')->get("api/visits/{$visitId}")->assertStatus(403);
         $this->asUser(self::OTHER_SUPERVISOR, 'supervisor')->get("api/visits/{$visitId}")->assertStatus(403);
-        $supDraftList = json_decode($this->asUser(self::SUPERVISOR, 'supervisor')->get('api/visits')->getJSON(), true);
-        $this->assertSame(0, $supDraftList['total']);
-        $this->assertSame([], $supDraftList['visits']);
-        $this->asUser(self::SUPERVISOR, 'supervisor')->get("api/visits/{$visitId}")->assertStatus(403);
-        $this->asUser(self::SUPERVISOR, 'supervisor')->get("visits/{$visitId}/print")->assertStatus(403);
 
-        // Supervisor cannot sign a draft before teacher signs.
+        // Supervisor sees scheduled visit in list and notification, but cannot sign before result & teacher signature.
+        $supSchedList = json_decode($this->asUser(self::SUPERVISOR, 'supervisor')->get('api/visits')->getJSON(), true);
+        $this->assertSame(1, $supSchedList['total']);
+        $this->assertSame('scheduled', $supSchedList['visits'][0]['status']);
+        $schedNotif = json_decode($this->asUser(self::SUPERVISOR, 'supervisor')->get('api/notifications')->getJSON(), true);
+        $this->assertContains('visit_scheduled', array_column($schedNotif['items'], 'kind'));
         $this->asUser(self::SUPERVISOR, 'supervisor')->post("api/visits/{$visitId}/sign", [
             'version' => '1',
             'signature' => $this->pngDataUrl(),
         ])->assertStatus(409);
 
-        // Teacher signs draft -> pending_supervisor.
-        $signedByTeacher = $this->asUser(self::TEACHER, 'teacher')->post("api/visits/{$visitId}/sign", [
+        // Teacher cannot sign while result summary is still empty.
+        $this->asUser(self::TEACHER, 'teacher')->post("api/visits/{$visitId}/sign", [
             'version' => '1',
+            'signature' => $this->pngDataUrl(),
+        ])->assertStatus(409);
+
+        // Stage 3: Teacher writes result (transitions scheduled -> draft, version 2).
+        $written = $this->asUser(self::TEACHER, 'teacher')->post("api/visits/{$visitId}", [
+            'version' => '1',
+            'mode' => 'result',
+            'visit_date' => '2026-12-20',
+            'supervisor_id' => (string) self::SUPERVISOR,
+            'student_ids' => self::STUDENT_A . ',' . self::STUDENT_B,
+            'location' => 'PT Uji Nusantara',
+            'agenda' => 'Monitoring awal pelaksanaan PKL dua siswa.',
+            'summary' => 'Kedua siswa hadir rutin dan menyelesaikan modul awal.',
+            'follow_up' => 'Evaluasi mingguan bersama pembimbing.',
+        ]);
+        $written->assertStatus(200);
+        $visit = json_decode($written->getJSON(), true)['visit'];
+        $this->assertSame('draft', $visit['status']);
+        $this->assertSame(2, $visit['version']);
+        $this->assertFalse($visit['teacher_signature_valid']);
+
+        // Unpublished result draft is hidden from supervisor until teacher signs.
+        $supDraftList = json_decode($this->asUser(self::SUPERVISOR, 'supervisor')->get('api/visits')->getJSON(), true);
+        $this->assertSame(0, $supDraftList['total']);
+        $this->asUser(self::SUPERVISOR, 'supervisor')->get("api/visits/{$visitId}")->assertStatus(403);
+        $this->asUser(self::SUPERVISOR, 'supervisor')->get("visits/{$visitId}/print")->assertStatus(403);
+
+        // Stage 4a: Teacher signs draft -> pending_supervisor.
+        $signedByTeacher = $this->asUser(self::TEACHER, 'teacher')->post("api/visits/{$visitId}/sign", [
+            'version' => '2',
             'signature' => $this->pngDataUrl(),
         ]);
         $signedByTeacher->assertStatus(200);
@@ -149,29 +179,31 @@ final class VisitWorkflowTest extends CIUnitTestCase
 
         // Supervisor requests revision without feedback -> 422.
         $this->asUser(self::SUPERVISOR, 'supervisor')->post("api/visits/{$visitId}/revision", [
-            'version' => '1',
+            'version' => '2',
             'supervisor_feedback' => '   ',
         ])->assertStatus(422);
 
-        // Supervisor requests revision with feedback -> version bumps, old teacher signature invalidated.
+        // Supervisor requests revision with feedback -> version 3, old teacher signature invalidated.
         $revised = $this->asUser(self::SUPERVISOR, 'supervisor')->post("api/visits/{$visitId}/revision", [
-            'version' => '1',
+            'version' => '2',
             'supervisor_feedback' => 'Mohon lengkapi detail progres modul.',
         ]);
         $revised->assertStatus(200);
         $visit = json_decode($revised->getJSON(), true)['visit'];
         $this->assertSame('revision', $visit['status']);
-        $this->assertSame(2, $visit['version']);
+        $this->assertSame(3, $visit['version']);
         $this->assertFalse($visit['teacher_signature_valid']);
         $this->asUser(self::TEACHER, 'teacher')->get("files/visit-signature/{$oldTeacherSigId}")->assertStatus(404);
 
-        // Teacher updates & signs again -> version 3, pending_supervisor.
+        // Teacher updates & signs again -> version 4, pending_supervisor.
         $resubmitted = $this->asUser(self::TEACHER, 'teacher')->post("api/visits/{$visitId}", [
-            'version' => '2',
+            'version' => '3',
+            'mode' => 'result',
             'visit_date' => '2026-12-20',
             'supervisor_id' => (string) self::SUPERVISOR,
             'student_ids' => self::STUDENT_A . ',' . self::STUDENT_B,
             'location' => 'PT Uji Nusantara',
+            'agenda' => 'Monitoring awal pelaksanaan PKL dua siswa.',
             'summary' => 'Monitoring lengkap progres modul API dan dokumentasi.',
             'follow_up' => 'Lanjutkan pengujian akhir.',
             'signature' => $this->pngDataUrl(),
@@ -179,13 +211,13 @@ final class VisitWorkflowTest extends CIUnitTestCase
         $resubmitted->assertStatus(200);
         $visit = json_decode($resubmitted->getJSON(), true)['visit'];
         $this->assertSame('pending_supervisor', $visit['status']);
-        $this->assertSame(3, $visit['version']);
+        $this->assertSame(4, $visit['version']);
         $this->assertTrue($visit['teacher_signature_valid']);
         $this->assertNull($visit['supervisor_feedback']);
 
         // Supervisor signs -> completed, both signatures active and private.
         $completed = $this->asUser(self::SUPERVISOR, 'supervisor')->post("api/visits/{$visitId}/sign", [
-            'version' => '3',
+            'version' => '4',
             'signature' => $this->pngDataUrl(),
             'supervisor_feedback' => 'Sesuai dengan kegiatan di lapangan.',
         ]);
@@ -206,21 +238,25 @@ final class VisitWorkflowTest extends CIUnitTestCase
 
         // Completed visit is locked against further edits or deletion.
         $this->asUser(self::TEACHER, 'teacher')->post("api/visits/{$visitId}", [
-            'version' => '3',
+            'version' => '4',
+            'mode' => 'result',
             'visit_date' => '2026-12-20',
             'supervisor_id' => (string) self::SUPERVISOR,
             'student_ids' => (string) self::STUDENT_A,
+            'agenda' => 'Monitoring awal pelaksanaan PKL dua siswa.',
             'summary' => 'Mencoba mengubah dokumen yang sudah sah.',
         ])->assertStatus(409);
         $this->asUser(self::TEACHER, 'teacher')->post("api/visits/{$visitId}/delete")->assertStatus(409);
 
-        // Printable Berita Acara contains both signature images and student names.
+        // Printable Berita Acara contains Agenda, Hasil Kunjungan, both signatures, and student names.
         $print = $this->asUser(self::TEACHER, 'teacher')->get("visits/{$visitId}/print");
         $print->assertStatus(200);
         $html = $print->response()->getBody();
         $this->assertStringContainsString('Berita Acara Kunjungan PKL', $html);
         $this->assertStringContainsString('Diterbitkan oleh (Guru Pembimbing):', $html);
         $this->assertStringContainsString('Mengetahui / Pengesah (Pembimbing PKL):', $html);
+        $this->assertStringContainsString('Agenda / Tujuan Kunjungan', $html);
+        $this->assertStringContainsString('Hasil Kunjungan (Guru Pembimbing)', $html);
         $this->assertStringContainsString('Siswa Uji Satu', $html);
         $this->assertStringContainsString($visit['teacher_signature']['url'], $html);
         $this->assertStringContainsString($visit['supervisor_signature']['url'], $html);
@@ -230,7 +266,7 @@ final class VisitWorkflowTest extends CIUnitTestCase
         $audit = $this->asUser(self::TEACHER, 'teacher')->get('api/admin/audit?type=visit');
         $audit->assertStatus(200);
         $auditJson = json_decode($audit->getJSON(), true);
-        $this->assertGreaterThanOrEqual(5, $auditJson['total']);
+        $this->assertGreaterThanOrEqual(6, $auditJson['total']);
         foreach ($auditJson['entries'] as $entry) {
             $this->assertSame('Guru Uji', $entry['owner_name']);
         }
@@ -239,13 +275,13 @@ final class VisitWorkflowTest extends CIUnitTestCase
         $this->assertSame(0, json_decode($studentAudit->getJSON(), true)['total']);
     }
 
-    public function testDraftCanBeDeletedByIssuingTeacher(): void
+    public function testScheduledVisitCanBeDeletedByIssuingTeacher(): void
     {
         $created = $this->asUser(self::TEACHER, 'teacher')->post('api/visits', [
-            'visit_date' => '2026-12-20',
+            'visit_date' => '2026-12-29',
             'supervisor_id' => (string) self::SUPERVISOR,
             'student_ids' => (string) self::STUDENT_A,
-            'summary' => 'Draf kunjungan sementara yang akan dihapus.',
+            'agenda' => 'Jadwal kunjungan sementara yang akan dihapus.',
         ]);
         $created->assertStatus(201);
         $id = (int) json_decode($created->getJSON(), true)['visit']['id'];

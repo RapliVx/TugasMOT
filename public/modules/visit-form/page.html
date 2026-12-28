@@ -22,7 +22,7 @@
             <label class="field-group">
                 <span class="field-label">Tanggal Kunjungan*</span>
                 <input class="native-input" type="date" name="visit_date" required>
-                <span class="field-hint">Tanggal pelaksanaan monitoring dalam WIB, maksimal hari ini.</span>
+                <span class="field-hint">Tanggal rencana atau pelaksanaan kunjungan (WIB).</span>
             </label>
 
             <label class="field-group">
@@ -48,30 +48,38 @@
         </section>
 
         <label class="field-group">
-            <span class="field-label">Agenda & Hasil Kunjungan*</span>
-            <textarea class="native-input" name="summary" rows="5" maxlength="3000" required placeholder="Tuliskan poin monitoring, perkembangan siswa, kendala, dan hasil diskusi bersama pembimbing PKL."></textarea>
-            <span class="field-hint">Minimal 10 karakter, maksimal 3000 karakter.</span>
+            <span class="field-label">Agenda / Tujuan Kunjungan*</span>
+            <textarea class="native-input" name="agenda" rows="3" maxlength="1500" required placeholder="Tuliskan rencana atau tujuan kunjungan, misalnya monitoring progres bulan pertama dan pengecekan logbook."></textarea>
+            <span class="field-hint">Minimal 10 karakter, maksimal 1500 karakter.</span>
         </label>
 
-        <label class="field-group">
-            <span class="field-label">Tindak Lanjut & Rekomendasi</span>
-            <textarea class="native-input" name="follow_up" rows="3" maxlength="2000" placeholder="Opsional: rencana tindak lanjut, target perbaikan, atau jadwal kunjungan berikutnya."></textarea>
-            <span class="field-hint">Opsional, maksimal 2000 karakter.</span>
-        </label>
+        <div class="stack-form" data-visit-result-section hidden>
+            <label class="field-group">
+                <span class="field-label">Hasil Kunjungan*</span>
+                <textarea class="native-input" name="summary" rows="5" maxlength="3000" placeholder="Tuliskan temuan lapangan, perkembangan siswa, kendala, dan hasil diskusi bersama pembimbing PKL."></textarea>
+                <span class="field-hint">Minimal 10 karakter, maksimal 3000 karakter. Wajib diisi sebelum tanda tangan guru.</span>
+            </label>
 
-        <div class="field-group">
-            <span class="field-label">Lampiran Bukti Kunjungan (Opsional)</span>
-            <div class="visit-existing-attachment" data-visit-existing-attachment hidden>
-                <a class="attachment-link" data-visit-existing-link target="_blank" rel="noopener">
-                    <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
-                    <span data-visit-existing-name></span>
-                </a>
-                <label class="visit-remove-check">
-                    <input type="checkbox" name="remove_attachment" value="1">
-                    <span>Hapus lampiran ini</span>
-                </label>
+            <label class="field-group">
+                <span class="field-label">Tindak Lanjut & Rekomendasi</span>
+                <textarea class="native-input" name="follow_up" rows="3" maxlength="2000" placeholder="Opsional: rencana tindak lanjut, target perbaikan, atau jadwal kunjungan berikutnya."></textarea>
+                <span class="field-hint">Opsional, maksimal 2000 karakter.</span>
+            </label>
+
+            <div class="field-group">
+                <span class="field-label">Lampiran Bukti Kunjungan (Opsional)</span>
+                <div class="visit-existing-attachment" data-visit-existing-attachment hidden>
+                    <a class="attachment-link" data-visit-existing-link target="_blank" rel="noopener">
+                        <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+                        <span data-visit-existing-name></span>
+                    </a>
+                    <label class="visit-remove-check">
+                        <input type="checkbox" name="remove_attachment" value="1">
+                        <span>Hapus lampiran ini</span>
+                    </label>
+                </div>
+                <div data-ref="attachment-dropzone-slot"></div>
             </div>
-            <div data-ref="attachment-dropzone-slot"></div>
         </div>
 
         <p class="alert-banner alert-banner--error" data-visit-form-error role="alert" hidden></p>
@@ -83,8 +91,10 @@
 
         <div class="form-actions" data-connected="row">
             <a class="btn-link btn-link--text" href="/visits" data-link>Batal</a>
-            <m-button type="button" variant="tonal" data-submit-form="visit-form">Simpan Draf</m-button>
-            <m-button type="button" variant="filled" data-visit-publish icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Terbitkan & Tanda Tangani</m-button>
+            <m-button type="button" variant="filled" data-visit-save-schedule>Terbitkan Kunjungan</m-button>
+            <a class="btn-link btn-link--filled" data-visit-go-result hidden data-link>Tulis Hasil</a>
+            <m-button type="button" variant="tonal" data-submit-form="visit-form" hidden>Simpan Hasil</m-button>
+            <m-button type="button" variant="filled" data-visit-publish hidden icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Simpan Hasil & Tanda Tangani</m-button>
         </div>
     </form>
 </div>

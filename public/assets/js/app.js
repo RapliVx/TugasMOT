@@ -149,7 +149,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
     if (!isTeacher(role)) {
       return renderErrorPage(activatePanel('error'), { status: 403, title: 'Akses Ditolak (403)', body: 'Hanya guru pembimbing yang dapat menerbitkan kunjungan PKL.' });
     }
-    return renderVisitFormPage(activatePanel('visit-form'), null);
+    return renderVisitFormPage(activatePanel('visit-form'), null, url);
   }
 
   const visitEditMatch = path.match(/^\/visits\/edit\/(\d+)$/);
@@ -157,7 +157,7 @@ async function routeTo(href, { replace = false, push = true } = {}) {
     if (!isTeacher(role)) {
       return renderErrorPage(activatePanel('error'), { status: 403, title: 'Akses Ditolak (403)', body: 'Hanya guru pembimbing yang dapat mengubah kunjungan PKL.' });
     }
-    return renderVisitFormPage(activatePanel('visit-form'), Number(visitEditMatch[1]));
+    return renderVisitFormPage(activatePanel('visit-form'), Number(visitEditMatch[1]), url);
   }
 
   if (path === '/journal' || path === '/daily-journal') {

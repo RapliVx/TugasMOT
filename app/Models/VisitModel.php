@@ -138,8 +138,8 @@ class VisitModel extends Model
     public function listForActor(int $actorId, string $role, array $filters, int $page, int $perPage = 20): array
     {
         $ownerColumn = $role === 'teacher' ? 'v.teacher_id' : 'v.supervisor_id';
-        $actionStatuses = $role === 'teacher' ? ['draft', 'revision'] : ['pending_supervisor'];
-        $pendingOtherStatuses = $role === 'teacher' ? ['pending_supervisor'] : ['revision'];
+        $actionStatuses = $role === 'teacher' ? ['scheduled', 'draft', 'revision'] : ['pending_supervisor'];
+        $pendingOtherStatuses = $role === 'teacher' ? ['pending_supervisor'] : ['scheduled', 'revision'];
 
         $countsQuery = $this->db->table($this->table . ' v')
             ->select(sprintf(
@@ -189,6 +189,7 @@ class VisitModel extends Model
             $search = (string) $filters['search'];
             $builder->groupStart()
                 ->like('v.location', $search)
+                ->orLike('v.agenda', $search)
                 ->orLike('v.summary', $search)
                 ->orLike('t.name', $search)
                 ->orLike('s.name', $search)
@@ -224,12 +225,18 @@ class VisitModel extends Model
             $this->assertAssignment($teacherId, (int) $data['supervisor_id'], $data['student_ids']);
 
             $now = AttendanceRules::now()->format('Y-m-d H:i:s');
-            $status = $signaturePng !== null ? 'pending_supervisor' : 'draft';
+            if ($signaturePng !== null && $data['summary'] === null) {
+                throw new \InvalidArgumentException('Hasil kunjungan wajib diisi sebelum menandatangani.');
+            }
+            $status = $signaturePng !== null
+                ? 'pending_supervisor'
+                : ($data['summary'] !== null ? 'draft' : 'scheduled');
             $payload = [
                 'visit_date' => $data['visit_date'],
                 'teacher_id' => $teacherId,
                 'supervisor_id' => (int) $data['supervisor_id'],
                 'location' => $data['location'],
+                'agenda' => $data['agenda'],
                 'summary' => $data['summary'],
                 'follow_up' => $data['follow_up'],
                 'supervisor_feedback' => null,
@@ -248,7 +255,10 @@ class VisitModel extends Model
             $this->syncStudents($visitId, $data['student_ids']);
 
             $after = $this->findDetailed($visitId);
-            $this->audit($visitId, $teacherId, 'created', null, $after, 'Kunjungan dibuat oleh guru pembimbing.', $now);
+            $createNote = $status === 'scheduled'
+                ? 'Jadwal kunjungan diterbitkan oleh guru pembimbing.'
+                : 'Kunjungan dibuat oleh guru pembimbing.';
+            $this->audit($visitId, $teacherId, 'created', null, $after, $createNote, $now);
 
             if ($signaturePng !== null) {
                 $this->insertSignature($visitId, 1, 'teacher', $teacherId, (string) $teacher['name'], $after, $signaturePng, $now);
@@ -310,11 +320,24 @@ class VisitModel extends Model
 
             $now = AttendanceRules::now()->format('Y-m-d H:i:s');
             $nextVersion = $version + 1;
-            $nextStatus = $signaturePng !== null ? 'pending_supervisor' : 'draft';
+            $prevStatus = (string) $locked['status'];
+            if ($signaturePng !== null) {
+                if ($data['summary'] === null) {
+                    throw new \InvalidArgumentException('Hasil kunjungan wajib diisi sebelum menandatangani.');
+                }
+                $nextStatus = 'pending_supervisor';
+            } elseif ($data['summary'] !== null) {
+                $nextStatus = 'draft';
+            } elseif ($prevStatus === 'scheduled') {
+                $nextStatus = 'scheduled';
+            } else {
+                throw new \InvalidArgumentException('Hasil kunjungan wajib diisi antara 10 hingga 3000 karakter.');
+            }
             $payload = [
                 'visit_date' => $data['visit_date'],
                 'supervisor_id' => (int) $data['supervisor_id'],
                 'location' => $data['location'],
+                'agenda' => $data['agenda'],
                 'summary' => $data['summary'],
                 'follow_up' => $data['follow_up'],
                 'supervisor_feedback' => null,
@@ -335,7 +358,11 @@ class VisitModel extends Model
             $this->syncStudents($id, $data['student_ids']);
 
             $after = $this->findDetailed($id);
-            $this->audit($id, $teacherId, 'updated', $before, $after, 'Kunjungan diperbarui oleh guru pembimbing.', $now);
+            $updateAction = ($prevStatus === 'scheduled' && $nextStatus !== 'scheduled') ? 'result_written' : 'updated';
+            $updateNote = $updateAction === 'result_written'
+                ? 'Hasil kunjungan ditulis oleh guru pembimbing.'
+                : ($nextStatus === 'scheduled' ? 'Jadwal kunjungan diperbarui oleh guru pembimbing.' : 'Kunjungan diperbarui oleh guru pembimbing.');
+            $this->audit($id, $teacherId, $updateAction, $before, $after, $updateNote, $now);
 
             if ($signaturePng !== null) {
                 $this->insertSignature($id, $nextVersion, 'teacher', $teacherId, (string) $teacher['name'], $after, $signaturePng, $now);
@@ -357,11 +384,11 @@ class VisitModel extends Model
             if ((int) $locked['teacher_id'] !== $teacherId) {
                 throw new RuntimeException('Anda tidak berwenang menghapus kunjungan ini.', 403);
             }
-            if ((string) $locked['status'] !== 'draft') {
-                throw new RuntimeException('Hanya kunjungan berstatus draf yang dapat dihapus.', 409);
+            if (! in_array((string) $locked['status'], ['scheduled', 'draft'], true)) {
+                throw new RuntimeException('Hanya kunjungan berstatus dijadwalkan atau belum ditandatangani yang dapat dihapus.', 409);
             }
             $attachmentPath = $locked['attachment_path'] ?: null;
-            if (! $this->db->table($this->table)->where('id', $id)->where('status', 'draft')->delete()) {
+            if (! $this->db->table($this->table)->where('id', $id)->whereIn('status', ['scheduled', 'draft'])->delete()) {
                 $this->databaseFailure();
             }
             return ['attachment_path' => $attachmentPath];
@@ -394,6 +421,9 @@ class VisitModel extends Model
                 }
                 if (! in_array((string) $locked['status'], ['draft', 'revision'], true) || ! empty($before['teacher_signature_valid'])) {
                     throw new RuntimeException('Kunjungan tidak berada pada status yang menunggu tanda tangan guru.', 409);
+                }
+                if (! VisitRules::hasSummary($locked)) {
+                    throw new RuntimeException('Tulis hasil kunjungan terlebih dahulu sebelum menandatangani.', 409);
                 }
                 if (! $this->db->table($this->table)->where('id', $id)->where('version', $version)->update([
                     'status' => 'pending_supervisor',
@@ -550,7 +580,7 @@ class VisitModel extends Model
         string $now
     ): void {
         $snapshot = array_intersect_key($snapshotSource, array_flip([
-            'id', 'visit_date', 'teacher_id', 'supervisor_id', 'location', 'summary',
+            'id', 'visit_date', 'teacher_id', 'supervisor_id', 'location', 'agenda', 'summary',
             'follow_up', 'supervisor_feedback', 'status', 'version', 'student_ids',
         ]));
         if (! $this->db->table('pkl_visit_signatures')->insert([
@@ -570,7 +600,7 @@ class VisitModel extends Model
     private function audit(int $visitId, int $actorId, string $action, ?array $before, array $after, ?string $note, string $now): void
     {
         $fields = array_flip([
-            'id', 'visit_date', 'teacher_id', 'supervisor_id', 'location', 'summary',
+            'id', 'visit_date', 'teacher_id', 'supervisor_id', 'location', 'agenda', 'summary',
             'follow_up', 'supervisor_feedback', 'status', 'version', 'student_ids',
         ]);
         if (! $this->db->table('pkl_visit_logs')->insert([

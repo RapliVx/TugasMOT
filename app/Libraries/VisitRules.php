@@ -7,15 +7,15 @@ use InvalidArgumentException;
 
 final class VisitRules
 {
-    public const STATUSES = ['draft', 'pending_supervisor', 'revision', 'completed'];
+    public const STATUSES = ['scheduled', 'draft', 'pending_supervisor', 'revision', 'completed'];
 
-    public static function normalize(array $input, ?DateTimeImmutable $now = null): array
+    public static function normalize(array $input, bool $requireSummary = false, ?DateTimeImmutable $now = null): array
     {
         $now = ($now ?? AttendanceRules::now())->setTimezone(new \DateTimeZone('Asia/Jakarta'));
 
         $visitDate = AttendanceRules::date(AttendanceRules::text($input['visit_date'] ?? ''));
-        if ($visitDate > $now->format('Y-m-d')) {
-            throw new InvalidArgumentException('Tanggal kunjungan tidak boleh melewati hari ini.');
+        if ($visitDate > $now->modify('+366 days')->format('Y-m-d')) {
+            throw new InvalidArgumentException('Tanggal kunjungan maksimal 1 tahun ke depan.');
         }
 
         $rawSupervisor = $input['supervisor_id'] ?? '';
@@ -34,9 +34,16 @@ final class VisitRules
             throw new InvalidArgumentException('Lokasi atau instansi maksimal 150 karakter.');
         }
 
+        $agenda = AttendanceRules::text($input['agenda'] ?? '');
+        if (mb_strlen($agenda) < 10 || mb_strlen($agenda) > 1500) {
+            throw new InvalidArgumentException('Agenda atau tujuan kunjungan wajib diisi antara 10 hingga 1500 karakter.');
+        }
+
         $summary = AttendanceRules::text($input['summary'] ?? '');
-        if (mb_strlen($summary) < 10 || mb_strlen($summary) > 3000) {
-            throw new InvalidArgumentException('Agenda dan hasil kunjungan wajib diisi antara 10 hingga 3000 karakter.');
+        if ($requireSummary || $summary !== '') {
+            if (mb_strlen($summary) < 10 || mb_strlen($summary) > 3000) {
+                throw new InvalidArgumentException('Hasil kunjungan wajib diisi antara 10 hingga 3000 karakter.');
+            }
         }
 
         $followUp = AttendanceRules::text($input['follow_up'] ?? '');
@@ -49,9 +56,15 @@ final class VisitRules
             'supervisor_id' => $supervisorId,
             'student_ids' => $studentIds,
             'location' => $location !== '' ? $location : null,
-            'summary' => $summary,
+            'agenda' => $agenda,
+            'summary' => $summary !== '' ? $summary : null,
             'follow_up' => $followUp !== '' ? $followUp : null,
         ];
+    }
+
+    public static function hasSummary(array $visit): bool
+    {
+        return mb_strlen(trim((string) ($visit['summary'] ?? ''))) >= 10;
     }
 
     /** @return list<int> */
@@ -109,29 +122,37 @@ final class VisitRules
     public static function statusMeta(string $status): array
     {
         return match ($status) {
+            'scheduled' => ['label' => 'Dijadwalkan', 'icon' => 'event', 'modifier' => 'info'],
             'pending_supervisor' => ['label' => 'Menunggu Pembimbing', 'icon' => 'schedule', 'modifier' => 'pending'],
             'revision' => ['label' => 'Perlu Revisi', 'icon' => 'edit_note', 'modifier' => 'revision'],
             'completed' => ['label' => 'Sah / Selesai', 'icon' => 'verified', 'modifier' => 'approved'],
-            default => ['label' => 'Draf', 'icon' => 'draft', 'modifier' => 'missing'],
+            default => ['label' => 'Menunggu TTD Guru', 'icon' => 'draft', 'modifier' => 'missing'],
         };
     }
 
     public static function canTeacherEdit(array $visit, int $teacherId): bool
     {
         return (int) ($visit['teacher_id'] ?? 0) === $teacherId
-            && in_array((string) ($visit['status'] ?? ''), ['draft', 'revision', 'pending_supervisor'], true);
+            && in_array((string) ($visit['status'] ?? ''), ['scheduled', 'draft', 'revision', 'pending_supervisor'], true);
+    }
+
+    public static function canTeacherWriteResult(array $visit, int $teacherId): bool
+    {
+        return (int) ($visit['teacher_id'] ?? 0) === $teacherId
+            && in_array((string) ($visit['status'] ?? ''), ['scheduled', 'draft', 'revision'], true);
     }
 
     public static function canTeacherDelete(array $visit, int $teacherId): bool
     {
         return (int) ($visit['teacher_id'] ?? 0) === $teacherId
-            && (string) ($visit['status'] ?? '') === 'draft';
+            && in_array((string) ($visit['status'] ?? ''), ['scheduled', 'draft'], true);
     }
 
     public static function canTeacherSign(array $visit, int $teacherId): bool
     {
         return (int) ($visit['teacher_id'] ?? 0) === $teacherId
             && in_array((string) ($visit['status'] ?? ''), ['draft', 'revision'], true)
+            && self::hasSummary($visit)
             && empty($visit['teacher_signature_valid']);
     }
 
@@ -139,6 +160,7 @@ final class VisitRules
     {
         return (int) ($visit['supervisor_id'] ?? 0) === $supervisorId
             && (string) ($visit['status'] ?? '') === 'pending_supervisor'
+            && self::hasSummary($visit)
             && ! empty($visit['teacher_signature_valid'])
             && empty($visit['supervisor_signature_valid']);
     }
@@ -153,6 +175,7 @@ final class VisitRules
     {
         return match ($action) {
             'created' => 'Diterbitkan',
+            'result_written' => 'Hasil Ditulis',
             'updated' => 'Diperbarui',
             'signed_teacher' => 'Ditandatangani Guru',
             'signed_supervisor' => 'Disahkan Pembimbing PKL',

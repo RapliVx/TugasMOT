@@ -92,6 +92,27 @@ class NotificationApiController extends BaseApiController
                             'href'       => '/visits?status=action_needed',
                         ];
                     }
+
+                    $scheduledVisits = $db->table('pkl_visits v')
+                        ->select('v.id, v.visit_date, v.location, v.updated_at, u.name AS teacher_name')
+                        ->join('users u', 'u.id = v.teacher_id')
+                        ->where('v.supervisor_id', $userId)
+                        ->where('v.status', 'scheduled')
+                        ->orderBy('v.updated_at', 'DESC')
+                        ->limit(10)
+                        ->get()->getResultArray();
+                    foreach ($scheduledVisits as $row) {
+                        $items[] = [
+                            'id'         => 'visit-scheduled-' . $row['id'],
+                            'kind'       => 'visit_scheduled',
+                            'icon'       => 'event',
+                            'title'      => 'Jadwal kunjungan PKL baru',
+                            'body'       => $row['teacher_name'] . ' - ' . $row['visit_date'] . ($row['location'] ? ' (' . $row['location'] . ')' : ''),
+                            'time'       => $row['updated_at'],
+                            'time_label' => format_id_datetime($row['updated_at']),
+                            'href'       => '/visits?status=scheduled',
+                        ];
+                    }
                 } else {
                     $teacherVisits = $db->table('pkl_visits v')
                         ->select('v.id, v.visit_date, v.location, v.status, v.updated_at, u.name AS supervisor_name')
