@@ -22,7 +22,11 @@ class AttendanceApiController extends BaseApiController
             $page = QueryFilters::page($this->request->getGet('page'), true);
             $db = Database::connect();
             if ($this->admin) {
-                $filters = AttendanceExport::filters($this->request->getGet(), true, false, true);
+                $isUnboundedSignable = $this->request->getGet('status') === 'signable'
+                    && trim((string) $this->request->getGet('date_from')) === ''
+                    && trim((string) $this->request->getGet('date_to')) === ''
+                    && trim((string) $this->request->getGet('attendance_date')) === '';
+                $filters = AttendanceExport::filters($this->request->getGet(), true, $isUnboundedSignable, true);
                 $search = QueryFilters::search($this->request->getGet('search'), 100) ?? '';
                 $members = \App\Libraries\PklAccess::scope($db->table('users u'), 'u.id')->select('u.id, u.name, u.is_active')->where('u.role', 'student')
                     ->groupStart()->where('u.is_active', 1)->orWhere('EXISTS (SELECT 1 FROM attendances a WHERE a.user_id = u.id)', null, false)->groupEnd()
@@ -48,7 +52,7 @@ class AttendanceApiController extends BaseApiController
                     }
                     $signableRows = array_values(array_filter(
                         $attendanceModel->withSignatures($candidates),
-                        static fn (array $entry): bool => empty($entry['signature_valid'])
+                        static fn (array $entry): bool => AttendanceRules::canSign($entry) && empty($entry['signature_valid'])
                     ));
                     $total = count($signableRows);
                     $roster = array_slice($signableRows, $offset, $perPage);

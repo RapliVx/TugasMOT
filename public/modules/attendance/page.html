@@ -63,15 +63,5 @@
         <m-button slot="actions" type="button" variant="text" data-close-dialog>Batal</m-button>
         <m-button slot="actions" type="button" variant="filled" data-filter-apply data-submit-form="attendance-month-filter">Terapkan</m-button>
     </m-dialog>
-    <nav class="attendance-pagination" aria-label="Halaman absensi">
-        <span class="field-hint" data-page-label></span>
-        <div class="toolbar-actions" data-connected="row">
-            <m-button type="button" variant="tonal" data-page-prev>Sebelumnya</m-button>
-            <m-button type="button" variant="tonal" data-page-next>Berikutnya</m-button>
-        </div>
-    </nav>
-    <m-dialog data-attendance-history headline="Riwayat Perubahan Absensi" divider>
-        <div data-history-content class="attendance-history" data-connected="col"></div>
-        <m-button slot="actions" type="button" data-history-close>Tutup</m-button>
-    </m-dialog>
+    <div data-ref="pagination-slot"></div>
 </div>

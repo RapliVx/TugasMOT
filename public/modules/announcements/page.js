@@ -1,3 +1,4 @@
+import { renderAnnouncementCard } from '../../assets/js/components/ui.js';
 import { apiRequest } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
@@ -36,21 +37,8 @@ export async function renderAnnouncementsPage(panel) {
             body: 'Informasi terbaru dari koordinator akan tampil di halaman ini.',
           });
         }
-        items.forEach((item) => {
-          const card = document.createElement('article');
-          card.className = 'announcement-card';
-          const title = document.createElement('h2');
-          title.className = 'announcement-card__title';
-          title.textContent = item.title;
-          const meta = document.createElement('p');
-          meta.className = 'field-hint';
-          meta.textContent = `${item.author_name || 'Koordinator'} | ${item.created_at_label || ''}`;
-          const body = document.createElement('p');
-          body.className = 'announcement-card__body';
-          body.textContent = item.body;
-          card.append(title, meta, body);
-          listEl.appendChild(card);
-        });
+        const cards = await Promise.all(items.map((item) => renderAnnouncementCard(item)));
+        listEl.append(...cards);
         observeConnectedShapes(listEl);
         messageEl.hidden = true;
       } catch (error) {

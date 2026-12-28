@@ -2,6 +2,7 @@ import { apiRequest, getCachedResponse, invalidateApiCache } from '../../assets/
 import { setFlash } from '../../assets/js/core/state.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { isStudent, roleLabel } from '../../assets/js/core/access.js';
+import { renderStatusPill } from '../../assets/js/components/ui.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { createFilterStore, populateSelectOptions, renderFilterPills } from '../../assets/js/shared/filters.js';
 import { flushFlashMessages, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
@@ -29,15 +30,10 @@ function shiftIsoDate(isoDate, deltaDays) {
   return dt.toISOString().slice(0, 10);
 }
 
-function statusPillForTask(task) {
+async function statusPillForTask(task) {
   const status = task.status === 'approved' || task.status === 'revision' ? task.status : 'pending';
   const iconMap = { pending: 'schedule', approved: 'check_circle', revision: 'edit_note' };
-  const pill = node('span', '', `status-pill status-pill--${status}`);
-  const icon = node('span', iconMap[status], 'material-symbols-outlined');
-  icon.setAttribute('aria-hidden', 'true');
-  const label = node('span', task.status_label || status);
-  pill.append(icon, label);
-  return pill;
+  return renderStatusPill({ modifier: status, icon: iconMap[status], label: task.status_label || status });
 }
 
 export async function renderJournalPage(panel, url) {
@@ -71,6 +67,7 @@ export async function renderJournalPage(panel, url) {
     const commentsTarget = panel.querySelector('[data-journal-comments]');
     const commentForm = panel.querySelector('[data-journal-comment-form]');
     const commentField = panel.querySelector('[data-journal-comment-body]');
+    const commentError = panel.querySelector('[data-journal-comment-error]');
     const commentSave = panel.querySelector('[data-journal-comment-save]');
     const studentWrap = panel.querySelector('[data-journal-student-wrap]');
     const studentSelect = panel.querySelector('[data-journal-student-select]');
@@ -103,14 +100,19 @@ export async function renderJournalPage(panel, url) {
       const serverToday = loaded?.server_date || today;
       dateInput.max = serverToday;
       dateInput.value = dateVal;
-      nextBtn.disabled = dateVal >= serverToday;
-      todayBtn.disabled = dateVal === serverToday;
+      const disableNext = dateVal >= serverToday;
+      const disableToday = dateVal === serverToday;
+      nextBtn.disabled = disableNext;
+      nextBtn.toggleAttribute('disabled', disableNext);
+      todayBtn.disabled = disableToday;
+      todayBtn.toggleAttribute('disabled', disableToday);
     };
 
     const renderStudentOptions = (students) => {
       populateSelectOptions(studentSelect, students, {
         emptyLabel: 'Pilih siswa',
         value: currentFilters.user_id ? String(currentFilters.user_id) : '',
+        getLabel: (student) => `${student.name}${Number(student.is_active ?? 1) === 0 ? ' (nonaktif)' : ''}`,
         fallbackPrefix: 'Siswa',
       });
     };
@@ -170,7 +172,7 @@ export async function renderJournalPage(panel, url) {
         }
       }
 
-      tasksTarget.replaceChildren(...(data.tasks || []).map((task) => {
+      const taskCards = await Promise.all((data.tasks || []).map(async (task) => {
         const card = node('m-card', '', 'task-card');
         card.setAttribute('variant', 'filled');
         card.setAttribute('full-width', '');
@@ -178,7 +180,7 @@ export async function renderJournalPage(panel, url) {
         card.setAttribute('headline', task.title);
         const body = node('div', '', 'task-card__body');
         const head = node('div', '', 'journal-card-head');
-        head.append(statusPillForTask(task), node('span', task.completed_at_label || '', 'field-hint'));
+        head.append(await statusPillForTask(task), node('span', task.completed_at_label || '', 'field-hint'));
         body.append(head, node('p', task.description, 'attendance-text'));
         if (task.admin_note) body.append(node('p', task.admin_note, 'admin-note-box attendance-text'));
         if (task.attachment_url) {
@@ -221,6 +223,7 @@ export async function renderJournalPage(panel, url) {
         }
         return card;
       }));
+      tasksTarget.replaceChildren(...taskCards);
       if (!data.tasks?.length) {
         await renderEmptyState(tasksTarget, {
           icon: 'assignment',
@@ -317,20 +320,34 @@ export async function renderJournalPage(panel, url) {
       load({ date: serverToday, user_id: currentFilters.user_id }, { push: true });
     });
 
+    commentField.addEventListener('input', () => {
+      commentField.classList.remove('native-input--error');
+      if (commentError) {
+        commentError.hidden = true;
+        commentError.textContent = '';
+      }
+    });
     commentSave.addEventListener('click', () => commentForm.requestSubmit());
     commentForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (submitting || !loaded?.student || !loaded.can_comment) return;
-      const inner = commentField.shadowRoot?.querySelector('textarea, input');
-      const body = String(inner?.value ?? commentField.value ?? '').trim();
-      if (!body) return;
+      const body = String(commentField.value ?? '').trim();
+      if (!body) {
+        commentField.classList.add('native-input--error');
+        if (commentError) {
+          commentError.textContent = 'Catatan bimbingan wajib diisi.';
+          commentError.hidden = false;
+        }
+        return;
+      }
       const record = loaded;
       submitting = true;
       commentSave.disabled = true;
       try {
         await apiRequest('/api/daily-journal/comments', { method: 'POST', body: { user_id: record.student.id, date: record.date, body } });
         commentField.value = '';
-        if (inner) inner.value = '';
+        commentField.classList.remove('native-input--error');
+        if (commentError) commentError.hidden = true;
         if (loaded === record) await load(currentFilters, { forceRefresh: true });
       } catch (error) {
         notify(error.message, true);

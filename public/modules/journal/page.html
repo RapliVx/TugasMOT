@@ -51,17 +51,21 @@
         <h2 class="journal-panel-title">Catatan bimbingan</h2>
       </div>
       <div class="attendance-history" data-journal-comments></div>
-      <form class="stack-form" data-journal-comment-form hidden>
-        <m-text-field
-          variant="outlined"
-          name="body"
-          type="multiline"
-          label="Catatan untuk siswa"
-          maxlength="2000"
-          supporting-text="Maksimal 2000 karakter."
-          data-journal-comment-body
-          required
-        ></m-text-field>
+      <form class="stack-form" data-journal-comment-form novalidate hidden>
+        <label class="field-group">
+          <span class="field-label">Catatan untuk siswa</span>
+          <textarea
+            class="native-input native-input--textarea"
+            name="body"
+            rows="3"
+            maxlength="2000"
+            placeholder="Tulis arahan atau catatan evaluasi untuk tanggal ini."
+            data-journal-comment-body
+            required
+          ></textarea>
+          <span class="field-hint">Maksimal 2000 karakter.</span>
+          <span class="field-error" data-journal-comment-error hidden></span>
+        </label>
         <m-button type="button" variant="filled" data-journal-comment-save>Kirim catatan</m-button>
       </form>
     </section>

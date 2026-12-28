@@ -1,0 +1,24 @@
+<article class="recap-member-card" data-ref="card">
+    <div class="recap-member-card__head">
+        <span class="avatar-initials" aria-hidden="true" data-ref="avatar">SW</span>
+        <div class="recap-member-card__info">
+            <h3 class="recap-member-card__name" data-ref="name"></h3>
+            <p class="recap-member-card__sub" data-ref="sub"></p>
+        </div>
+        <span class="recap-rate-pill" data-ref="rate-pill"></span>
+    </div>
+    <div class="recap-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-ref="progress">
+        <span class="recap-progress__fill" data-ref="progress-fill"></span>
+    </div>
+    <div class="recap-stat-row" data-ref="stats"></div>
+    <div class="card-action-group recap-member-card__actions" data-connected="row">
+        <m-button type="button" variant="tonal" data-ref="toggle-cal">Lihat Kalender</m-button>
+        <a class="btn-link btn-link--tonal" href="/journal" data-link data-ref="journal-link">
+            <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+            <span>Catatan Harian</span>
+        </a>
+    </div>
+    <div class="recap-mini-cal-wrap" data-ref="cal-wrap" hidden>
+        <div class="recap-mini-cal" data-ref="cal"></div>
+    </div>
+</article>

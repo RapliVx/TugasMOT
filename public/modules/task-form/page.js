@@ -3,7 +3,7 @@ import { navigate, setFlash } from '../../assets/js/core/state.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { todayJakarta } from '../../assets/js/shared/attendance.js';
 import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
-import { initFileDropzone } from '../../assets/js/shared/file-dropzone.js';
+import { mountFileDropzone } from '../../assets/js/components/ui.js';
 import { renderAlertBanner, renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
@@ -53,8 +53,7 @@ export async function renderTaskFormPage(panel, taskId = null) {
     const titleError = form.querySelector('[data-ref="title-error"]');
     const descError = form.querySelector('[data-ref="desc-error"]');
     const completedInput = form.querySelector('#completed_at');
-    const fileInput = form.querySelector('#attachment');
-    const dropzoneEl = form.querySelector('[data-ref="attachment-dropzone"]');
+    const dropzoneSlot = form.querySelector('[data-ref="attachment-dropzone-slot"]');
     const localPreviewWrap = form.querySelector('[data-ref="local-preview-wrap"]');
     const localPreviewImg = form.querySelector('[data-ref="local-preview-img"]');
     const localPreviewName = form.querySelector('[data-ref="local-preview-name"]');
@@ -105,7 +104,13 @@ export async function renderTaskFormPage(panel, taskId = null) {
 
     panel._clearLocalPreview = clearLocalPreview;
 
-    const dropzone = initFileDropzone(dropzoneEl, {
+    const { input: fileInput, dropzone } = await mountFileDropzone(dropzoneSlot, {
+      id: 'attachment',
+      name: 'attachment',
+      accept: '.jpg,.jpeg,.png,.webp,.pdf',
+      idleTitle: 'Pilih berkas atau seret ke sini',
+      idleHint: 'JPG, PNG, WebP, atau PDF (maks. 5 MB)',
+      clearLabel: 'Batalkan berkas terpilih',
       onChange(picked) {
         if (picked && removeAttachCheckbox) removeAttachCheckbox.checked = false;
         const fileErr = validatePickedFile(picked);

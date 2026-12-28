@@ -34,7 +34,7 @@ const assert = require('node:assert/strict');
       await editor.getByRole('button', { name: 'Simpan Absensi', exact: true }).click();
     }
     await page.locator('.attendance-card').getByRole('button', { name: 'Riwayat', exact: true }).first().click();
-    await page.locator('[data-attendance-history][open]').waitFor();
+    await page.locator('[data-history-dialog][open]').waitFor();
     await page.goBack();
     await page.waitForURL('**/admin/dashboard');
     await page.waitForTimeout(250);

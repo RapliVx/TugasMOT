@@ -1,5 +1,6 @@
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
+import { renderTodayShortcut, setupTaskHistoryDialog } from '../../assets/js/components/ui.js';
 import { setupDeleteDialog } from '../../assets/js/shared/dialogs.js';
 import { bindDebouncedSearch, bindFilterChips, createFilterStore, syncFilterChips } from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
@@ -32,55 +33,11 @@ export async function renderTasksPage(panel, url) {
     const searchInput = panel.querySelector('[data-task-search]');
     const todayStripEl = panel.querySelector('[data-ref="today-strip"]');
 
-    const renderTodayShortcut = async () => {
+    const renderShortcut = async () => {
       if (!todayStripEl) return;
       try {
         const data = await apiRequest('/api/attendance', { noCache: true, skipDedup: true });
-        const today = data.today;
-        const status = today?.status || '';
-        const isLeave = today?.type === 'leave';
-        const modifier = status === 'approved'
-          ? ' today-shortcut--approved'
-          : status === 'rejected'
-            ? ' today-shortcut--rejected'
-            : status === 'pending'
-              ? ' today-shortcut--pending'
-              : '';
-        const card = document.createElement('a');
-        card.className = `today-shortcut${modifier}`;
-        card.setAttribute('href', '/attendance');
-        card.setAttribute('data-link', '');
-        const icon = document.createElement('span');
-        icon.className = 'material-symbols-outlined';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = status === 'approved'
-          ? 'check_circle'
-          : status === 'rejected'
-            ? 'cancel'
-            : status === 'pending'
-              ? 'schedule'
-              : 'event_available';
-        const text = document.createElement('span');
-        text.className = 'today-shortcut__text';
-        const title = document.createElement('span');
-        title.className = 'today-shortcut__title';
-        title.textContent = status === 'approved'
-          ? (isLeave ? 'Izin hari ini disetujui' : 'Kehadiran hari ini terkonfirmasi')
-          : status === 'rejected'
-            ? 'Pengajuan izin hari ini ditolak'
-            : status === 'pending'
-              ? (isLeave ? 'Pengajuan izin menunggu persetujuan' : 'Absensi hari ini menunggu konfirmasi')
-              : 'Belum absen hari ini';
-        const hint = document.createElement('span');
-        hint.className = 'today-shortcut__hint';
-        hint.textContent = data.server_date ? `Tanggal ${data.server_date} WIB. Ketuk untuk membuka Absensi.` : 'Ketuk untuk membuka Absensi.';
-        text.append(title, hint);
-        const arrow = document.createElement('span');
-        arrow.className = 'material-symbols-outlined today-shortcut__arrow';
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.textContent = 'chevron_right';
-        card.append(icon, text, arrow);
-        todayStripEl.replaceChildren(card);
+        await renderTodayShortcut(todayStripEl, data);
       } catch {
         todayStripEl.replaceChildren();
       }
@@ -228,54 +185,7 @@ export async function renderTasksPage(panel, url) {
       await loadData(currentStatus, currentSearch(), { forceRefresh: true });
     });
 
-    const historyDialog = panel.querySelector('#task-history-dialog');
-    const historyContent = panel.querySelector('#task-history-content');
-    let historyGeneration = 0;
-    const openHistory = async (taskId, title) => {
-      const generation = ++historyGeneration;
-      historyDialog.setAttribute('headline', title ? `Riwayat: ${title}` : 'Riwayat Perubahan Tugas');
-      historyContent.replaceChildren();
-      const loading = document.createElement('p');
-      loading.textContent = 'Memuat riwayat...';
-      historyContent.appendChild(loading);
-      historyDialog.show();
-      try {
-        const data = await apiRequest(`/api/tasks/${taskId}/history`, { noCache: true, skipDedup: true });
-        if (generation !== historyGeneration) return;
-        historyContent.replaceChildren();
-        const items = data.history || [];
-        if (!items.length) {
-          const empty = document.createElement('p');
-          empty.textContent = 'Belum ada riwayat perubahan.';
-          historyContent.appendChild(empty);
-          return;
-        }
-        items.forEach((log) => {
-          const item = document.createElement('section');
-          item.className = 'attendance-history-entry';
-          const h3 = document.createElement('h3');
-          h3.textContent = `${log.action_label} oleh ${log.actor_name}`;
-          const time = document.createElement('p');
-          time.textContent = log.created_at_label || '';
-          item.append(h3, time);
-          if (log.note) {
-            const note = document.createElement('p');
-            note.className = 'attendance-text';
-            note.textContent = `Catatan: ${log.note}`;
-            item.appendChild(note);
-          }
-          historyContent.appendChild(item);
-        });
-      } catch (error) {
-        if (generation === historyGeneration) {
-          const text = document.createElement('p');
-          text.textContent = error.message || 'Gagal memuat riwayat.';
-          historyContent.replaceChildren(text);
-        }
-      }
-    };
-    historyDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => historyDialog.close?.()));
-    historyDialog.addEventListener('cancel', () => { historyGeneration++; });
+    const openHistory = await setupTaskHistoryDialog(panel, '/api/tasks');
 
     bindFilterChips(chipsEl, (val) => {
       const chip = chipsEl.querySelector(`m-chip[value="${CSS.escape(String(val || 'all'))}"]`);
@@ -312,12 +222,13 @@ export async function renderTasksPage(panel, url) {
       }
     });
 
-    panel._refreshTasks = (statusParam, searchParam = '') => loadData(statusParam, searchParam);
-    panel._refreshTodayShortcut = renderTodayShortcut;
+    panel._refreshTasks = (statusParam, searchParam = '') => {
+      searchControl.setValue(searchParam || '', { force: true });
+      return loadData(statusParam, searchParam);
+    };
+    panel._refreshTodayShortcut = renderShortcut;
   }
 
-  const searchInput = panel.querySelector('[data-task-search]');
-  if (searchInput) searchInput.value = url.searchParams.get('search') || '';
   await panel._refreshTasks(url.searchParams.get('status'), url.searchParams.get('search') || '');
   panel._refreshTodayShortcut?.();
 }

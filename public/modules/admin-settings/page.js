@@ -1,3 +1,4 @@
+import { renderAnnouncementCard } from '../../assets/js/components/ui.js';
 import { apiRequest } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
@@ -87,7 +88,7 @@ export async function renderAdminSettingsPage(panel) {
       });
     };
 
-    const renderAnnouncements = () => {
+    const renderAnnouncements = async () => {
       announcementList.replaceChildren();
       if (!announcements.length) {
         const empty = document.createElement('p');
@@ -96,51 +97,12 @@ export async function renderAdminSettingsPage(panel) {
         announcementList.appendChild(empty);
         return;
       }
-      announcements.forEach((item) => {
-        const card = document.createElement('article');
-        card.className = `announcement-admin${item.is_active ? '' : ' announcement-admin--inactive'}`;
-        const head = document.createElement('div');
-        head.className = 'announcement-admin__head';
-        const title = document.createElement('h3');
-        title.className = 'announcement-admin__title';
-        title.textContent = item.title;
-        const status = document.createElement('span');
-        status.className = `status-pill ${item.is_active ? 'status-pill--approved' : 'status-pill--revision'}`;
-        const icon = document.createElement('span');
-        icon.className = 'material-symbols-outlined';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = item.is_active ? 'campaign' : 'visibility_off';
-        const label = document.createElement('span');
-        label.textContent = item.is_active ? 'Aktif' : 'Nonaktif';
-        status.append(icon, label);
-        head.append(title, status);
-
-        const body = document.createElement('p');
-        body.className = 'announcement-admin__body';
-        body.textContent = item.body;
-        const meta = document.createElement('p');
-        meta.className = 'field-hint';
-        meta.textContent = `${item.author_name || 'Koordinator'} | ${item.created_at_label || ''}`;
-
-        const actions = document.createElement('div');
-        actions.className = 'card-action-group';
-        actions.dataset.connected = 'row';
-        const editBtn = document.createElement('m-button');
-        editBtn.setAttribute('type', 'button');
-        editBtn.setAttribute('variant', 'tonal');
-        editBtn.textContent = 'Ubah';
-        editBtn.addEventListener('click', () => startEdit(item));
-        const delBtn = document.createElement('m-button');
-        delBtn.setAttribute('type', 'button');
-        delBtn.setAttribute('variant', 'tonal');
-        delBtn.className = 'card-action-group__danger';
-        delBtn.textContent = 'Hapus';
-        delBtn.addEventListener('click', () => removeAnnouncement(item));
-        actions.append(editBtn, delBtn);
-
-        card.append(head, body, meta, actions);
-        announcementList.appendChild(card);
-      });
+      const cards = await Promise.all(announcements.map((item) => renderAnnouncementCard(item, {
+        admin: true,
+        onEdit: (target) => startEdit(target),
+        onDelete: (target) => removeAnnouncement(target),
+      })));
+      announcementList.replaceChildren(...cards);
       observeConnectedShapes(announcementList);
     };
 

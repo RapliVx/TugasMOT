@@ -1,3 +1,4 @@
+import { mountPagination } from '../../assets/js/components/ui.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
@@ -29,7 +30,12 @@ export async function renderAttendancePage(panel, url) {
 }
 
 async function mount(panel) {
-  panel.replaceChildren(await renderTemplate('modules/attendance/page.html'));
+  const [pageFrag, historyFrag] = await Promise.all([
+    renderTemplate('modules/attendance/page.html'),
+    renderTemplate('components/history-dialog.html'),
+  ]);
+  panel.replaceChildren(pageFrag, historyFrag);
+  await mountPagination(panel.querySelector('[data-ref="pagination-slot"]'), { ariaLabel: 'Halaman absensi' });
   initExternalSubmitButtons(panel);
   await renderPageIntro(panel.querySelector('[data-ref="intro-slot"]'), 'Absensi Saya', 'Catat kehadiran atau ajukan izin untuk hari ini.');
   const form = panel.querySelector('[data-member-form]');

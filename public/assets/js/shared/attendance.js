@@ -152,11 +152,11 @@ export function attendanceCard(entry, { history, edit, decision, select, sign } 
 }
 
 export function bindHistory(panel, admin) {
-  const dialog = panel.querySelector('[data-attendance-history]');
+  const dialog = panel.querySelector('[data-history-dialog], [data-attendance-history]');
   const content = dialog.querySelector('[data-history-content]');
   let generation = 0;
   const close = () => { generation++; dialog.close(); };
-  dialog.querySelector('[data-history-close]').addEventListener('click', close);
+  dialog.querySelectorAll('[data-close-dialog], [data-history-close]').forEach((btn) => btn.addEventListener('click', close));
   dialog.addEventListener('close', () => { generation++; });
   return async (id) => {
     const request = ++generation;
@@ -196,7 +196,9 @@ export function pageControls(panel, data, url) {
   const prev = panel.querySelector('[data-page-prev]');
   const next = panel.querySelector('[data-page-next]');
   prev.disabled = page <= 1;
+  prev.toggleAttribute('disabled', page <= 1);
   next.disabled = page >= totalPages;
+  next.toggleAttribute('disabled', page >= totalPages);
   const turn = (value) => {
     const target = new URL(url);
     target.searchParams.set('page', String(value));

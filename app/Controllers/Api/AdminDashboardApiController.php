@@ -108,8 +108,13 @@ class AdminDashboardApiController extends BaseApiController
             ->join('attendance_signatures s', 's.attendance_id = a.id AND s.attendance_version = a.version', 'left')
             ->where('u.role', 'student')
             ->where('u.is_active', 1)
-            ->where('a.type', 'present')
-            ->whereIn('a.status', ['pending', 'approved'])
+            ->groupStart()
+                ->where('a.status', 'approved')
+                ->orGroupStart()
+                    ->where('a.type', 'present')
+                    ->where('a.status', 'pending')
+                ->groupEnd()
+            ->groupEnd()
             ->where('s.id IS NULL', null, false)
             ->countAllResults();
         $activeMembers = (int) \App\Libraries\PklAccess::scope($db->table('users'), 'id')->where('role', 'student')->where('is_active', 1)->countAllResults();

@@ -1,3 +1,4 @@
+import { mountPagination, renderAuditCard } from '../../assets/js/components/ui.js';
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
@@ -62,9 +63,9 @@ export async function renderAdminAuditPage(panel, url) {
     const pillsWrap = panel.querySelector('[data-audit-active-filters]');
     const listEl = panel.querySelector('[data-audit-list]');
     const messageEl = panel.querySelector('[data-audit-message]');
-    const pageLabel = panel.querySelector('[data-audit-page-label]');
-    const prevBtn = panel.querySelector('[data-audit-prev]');
-    const nextBtn = panel.querySelector('[data-audit-next]');
+    const pagination = await mountPagination(panel.querySelector('[data-ref="pagination-slot"]'), { ariaLabel: 'Halaman riwayat audit' });
+    const prevBtn = pagination.prevBtn;
+    const nextBtn = pagination.nextBtn;
 
     const auditStore = createFilterStore({
       basePath,
@@ -119,42 +120,8 @@ export async function renderAdminAuditPage(panel, url) {
         });
         return;
       }
-      entries.forEach((entry) => {
-        const card = document.createElement('article');
-        card.className = `audit-card audit-card--${entry.kind}`;
-        const head = document.createElement('div');
-        head.className = 'audit-card__head';
-        const badge = document.createElement('span');
-        badge.className = `audit-badge audit-badge--${entry.kind}`;
-        badge.textContent = entry.kind === 'task' ? 'Tugas' : 'Absensi';
-        const action = document.createElement('span');
-        action.className = `audit-action audit-action--${entry.action}`;
-        action.textContent = entry.action_label || entry.action;
-        const time = document.createElement('span');
-        time.className = 'audit-card__time';
-        time.textContent = entry.created_at_label || '';
-        head.append(badge, action, time);
-
-        const title = document.createElement('h3');
-        title.className = 'audit-card__title';
-        title.textContent = `${entry.reference} - ${entry.subject}`;
-
-        const meta = document.createElement('p');
-        meta.className = 'field-hint';
-        const statusPart = entry.new_status
-          ? ` | Status: ${entry.old_status && entry.old_status !== entry.new_status ? `${statusLabel(entry.old_status)} -> ` : ''}${statusLabel(entry.new_status)}`
-          : '';
-        meta.textContent = `Oleh ${entry.actor_name || 'Sistem'}${entry.owner_name ? ` | Pemilik: ${entry.owner_name}` : ''}${statusPart}`;
-
-        card.append(head, title, meta);
-        if (entry.note) {
-          const note = document.createElement('p');
-          note.className = 'audit-card__note';
-          note.textContent = entry.note;
-          card.appendChild(note);
-        }
-        listEl.appendChild(card);
-      });
+      const cards = await Promise.all(entries.map((entry) => renderAuditCard(entry)));
+      listEl.replaceChildren(...cards);
       observeConnectedShapes(listEl);
     };
 
@@ -205,9 +172,7 @@ export async function renderAdminAuditPage(panel, url) {
       messageEl.className = 'alert-banner alert-banner--info';
       await renderList(data.entries || []);
       if (request !== state.generation || panel.hidden) return;
-      pageLabel.textContent = `Halaman ${state.page} dari ${state.totalPages} (${data.total || 0} catatan)`;
-      prevBtn.disabled = state.page <= 1;
-      nextBtn.disabled = state.page >= state.totalPages;
+      pagination.update(state.page, state.totalPages, data.total || 0);
     };
 
     bindFilterChips(chipsEl, (val) => {

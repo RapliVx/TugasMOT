@@ -3,6 +3,7 @@ import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
 import { todayJakarta } from '../../assets/js/shared/attendance.js';
 import { observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
+import { setupTaskHistoryDialog } from '../../assets/js/components/ui.js';
 import { setupDeleteDialog, setupVerifyDialog } from '../../assets/js/shared/dialogs.js';
 import {
   bindDebouncedSearch,
@@ -81,60 +82,9 @@ export async function renderAdminMonitorPage(panel, url) {
     const pillsWrap = panel.querySelector('[data-ref="active-filter-pills"]');
     const tasksContent = panel.querySelector('[data-tasks-content]');
     const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
+    const errorBanner = panel.querySelector('[data-monitor-error]');
     const searchInput = panel.querySelector('[data-monitor-search]');
-    const historyDialog = panel.querySelector('#history-dialog');
-    const historyContent = panel.querySelector('#history-content');
-    let historyGeneration = 0;
-
-    const openHistory = async (taskId, title) => {
-      const generation = ++historyGeneration;
-      historyDialog.setAttribute('headline', title ? `Riwayat: ${title}` : 'Riwayat Perubahan Tugas');
-      historyContent.replaceChildren();
-      const loading = document.createElement('p');
-      loading.textContent = 'Memuat riwayat...';
-      historyContent.appendChild(loading);
-      historyDialog.show();
-      try {
-        const data = await apiRequest(`/api/admin/monitor/${taskId}/history`, { noCache: true, skipDedup: true });
-        if (generation !== historyGeneration) return;
-        historyContent.replaceChildren();
-        const items = data.history || [];
-        if (!items.length) {
-          const empty = document.createElement('p');
-          empty.textContent = 'Belum ada riwayat perubahan.';
-          historyContent.appendChild(empty);
-          return;
-        }
-        items.forEach((log) => {
-          const item = document.createElement('section');
-          item.className = 'attendance-history-entry';
-          const titleEl = document.createElement('h3');
-          titleEl.textContent = `${log.action_label} oleh ${log.actor_name}`;
-          const timeEl = document.createElement('p');
-          timeEl.textContent = log.created_at_label || '';
-          item.append(titleEl, timeEl);
-          if (log.old_status && log.new_status && log.old_status !== log.new_status) {
-            const statusEl = document.createElement('p');
-            statusEl.className = 'attendance-text';
-            statusEl.textContent = `Status: ${statusLabel(log.old_status)} -> ${statusLabel(log.new_status)}`;
-            item.appendChild(statusEl);
-          }
-          if (log.note) {
-            const noteEl = document.createElement('p');
-            noteEl.className = 'attendance-text';
-            noteEl.textContent = `Catatan: ${log.note}`;
-            item.appendChild(noteEl);
-          }
-          historyContent.appendChild(item);
-        });
-      } catch (error) {
-        if (generation === historyGeneration) {
-          historyContent.replaceChildren(Object.assign(document.createElement('p'), { textContent: error.message || 'Gagal memuat riwayat.' }));
-        }
-      }
-    };
-    historyDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => btn.addEventListener('click', () => historyDialog.close?.()));
-    historyDialog.addEventListener('cancel', () => { historyGeneration++; });
+    const openHistory = await setupTaskHistoryDialog(panel, '/api/admin/monitor');
 
     let currentFilters = { status: null, user_id: null, date_from: null, date_to: null, search: null };
     let latestMembers = [];
@@ -280,13 +230,20 @@ export async function renderAdminMonitorPage(panel, url) {
       }
 
       if (loadingBar) loadingBar.hidden = false;
+      if (errorBanner) {
+        errorBanner.hidden = true;
+        errorBanner.textContent = '';
+      }
       try {
         const data = await apiRequest(endpoint);
         if (generation !== loadGeneration || panel.hidden) return;
         panel._lastDataRef = data;
         await applyData(data);
-      } catch {
-        // Handled by apiRequest.
+      } catch (error) {
+        if (generation === loadGeneration && errorBanner) {
+          errorBanner.textContent = error.message || 'Gagal memuat daftar kegiatan.';
+          errorBanner.hidden = false;
+        }
       } finally {
         if (generation === loadGeneration && loadingBar) loadingBar.hidden = true;
       }
@@ -310,12 +267,14 @@ export async function renderAdminMonitorPage(panel, url) {
       const kpiLink = event.target.closest('.kpi-grid a.kpi-card[data-kpi-filter]');
       if (kpiLink) {
         event.preventDefault();
+        searchControl.setValue('', { force: true });
         const kpiUrl = new URL(kpiLink.getAttribute('href'), window.location.origin);
         loadData({
           status: kpiUrl.searchParams.get('status') || null,
           user_id: null,
           date_from: kpiUrl.searchParams.get('date_from') || null,
           date_to: kpiUrl.searchParams.get('date_to') || null,
+          search: null,
         }, { push: true });
         return;
       }

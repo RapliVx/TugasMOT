@@ -102,7 +102,7 @@ const assert = require('node:assert/strict');
     await editor.waitFor({ state: 'hidden' });
     await card.getByText('Izin Disetujui', { exact: true }).waitFor();
     await card.getByRole('button', { name: 'Riwayat', exact: true }).click();
-    const history = page.locator('[data-attendance-history][open]');
+    const history = page.locator('[data-history-dialog][open]');
     await history.locator('.attendance-history-entry').first().waitFor();
     assert.ok(await history.locator('.attendance-history-entry').count() >= 2);
     await history.getByRole('button', { name: 'Tutup', exact: true }).click();

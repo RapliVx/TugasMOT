@@ -1,3 +1,4 @@
+import { renderRecapMemberCard, renderStatStrip } from '../../assets/js/components/ui.js';
 import { apiRequest, getCachedResponse } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { todayMonthJakarta } from '../../assets/js/shared/attendance.js';
@@ -260,19 +261,7 @@ export async function renderAdminRecapPage(panel, url) {
         { label: 'Menunggu', value: String(summary.pending ?? 0), modifier: (summary.pending ?? 0) > 0 ? 'pending' : '' },
         { label: 'Belum Absen', value: String(summary.alpha ?? 0), modifier: (summary.alpha ?? 0) > 0 ? 'attention' : '' },
       ];
-      kpiEl.replaceChildren(...tiles.map((tile) => {
-        const el = document.createElement('div');
-        el.className = `status-tile${tile.modifier ? ` status-tile--${tile.modifier}` : ''}`;
-        const value = document.createElement('span');
-        value.className = 'status-tile__value';
-        value.textContent = tile.value;
-        const label = document.createElement('span');
-        label.className = 'status-tile__label';
-        label.textContent = tile.label;
-        el.append(value, label);
-        return el;
-      }));
-      observeConnectedShapes(kpiEl);
+      return renderStatStrip(kpiEl, tiles);
     };
 
     const renderMatrix = (data, visibleMembers) => {
@@ -454,148 +443,20 @@ export async function renderAdminRecapPage(panel, url) {
       }
 
       const autoExpand = visibleMembers.length === 1;
-      const firstWeekdayOffset = Math.max(0, (Number(data.days[0]?.weekday) || 1) - 1);
-
-      visibleMembers.forEach((member) => {
-        const counts = member.counts || {};
-        const rate = Number(counts.attendance_rate ?? 0);
-        const tier = rateTier(rate);
-        const pendingTotal = counts.pending_total ?? ((counts.pending ?? 0) + (counts.izin_pending ?? 0));
-        const isExpanded = autoExpand || expandedCards.has(member.id);
-
-        const card = document.createElement('article');
-        card.className = 'recap-member-card';
-
-        const top = document.createElement('div');
-        top.className = 'recap-member-card__head';
-        const avatar = document.createElement('span');
-        avatar.className = 'avatar-initials';
-        avatar.setAttribute('aria-hidden', 'true');
-        avatar.textContent = initialsOf(member.name);
-        const info = document.createElement('div');
-        info.className = 'recap-member-card__info';
-        const title = document.createElement('h3');
-        title.className = 'recap-member-card__name';
-        title.textContent = member.name;
-        const sub = document.createElement('p');
-        sub.className = 'recap-member-card__sub';
-        sub.textContent = `@${member.username}${member.is_active ? '' : ' (nonaktif)'}`;
-        info.append(title, sub);
-        const pill = document.createElement('span');
-        pill.className = `recap-rate-pill recap-rate-pill--${tier}`;
-        pill.textContent = formatRate(rate);
-        top.append(avatar, info, pill);
-
-        const progressWrap = document.createElement('div');
-        progressWrap.className = 'recap-progress';
-        progressWrap.setAttribute('role', 'progressbar');
-        progressWrap.setAttribute('aria-valuenow', String(Math.round(rate)));
-        progressWrap.setAttribute('aria-valuemin', '0');
-        progressWrap.setAttribute('aria-valuemax', '100');
-        progressWrap.setAttribute('aria-label', `Tingkat kehadiran ${member.name}`);
-        const progressBar = document.createElement('span');
-        progressBar.className = `recap-progress__fill recap-progress__fill--${tier}`;
-        progressBar.style.width = `${Math.min(100, Math.max(0, rate))}%`;
-        progressWrap.appendChild(progressBar);
-
-        const stats = document.createElement('div');
-        stats.className = 'recap-stat-row';
-        [
-          ['Hadir', counts.hadir ?? 0, 'hadir'],
-          ['Paraf', counts.signed ?? 0, 'signed'],
-          ['Izin', counts.izin ?? 0, 'izin'],
-          ['Menunggu', pendingTotal, 'pending'],
-          ['Belum Absen', counts.alpha ?? 0, 'alpha'],
-        ].forEach(([lbl, val, mod]) => {
-          const item = document.createElement('div');
-          item.className = `recap-stat recap-stat--${mod}`;
-          const v = document.createElement('span');
-          v.className = 'recap-stat__value';
-          v.textContent = String(val);
-          const l = document.createElement('span');
-          l.className = 'recap-stat__label';
-          l.textContent = lbl;
-          item.append(v, l);
-          stats.appendChild(item);
-        });
-
-        const calWrap = document.createElement('div');
-        calWrap.className = 'recap-mini-cal-wrap';
-        calWrap.hidden = !isExpanded;
-
-        const calHead = document.createElement('div');
-        calHead.className = 'recap-mini-cal';
-        WEEKDAYS.forEach((wd) => {
-          const h = document.createElement('span');
-          h.className = 'recap-mini-cal__head';
-          h.textContent = wd;
-          calHead.appendChild(h);
-        });
-        for (let i = 0; i < firstWeekdayOffset; i++) {
-          const empty = document.createElement('span');
-          empty.className = 'recap-mini-cal__pad';
-          calHead.appendChild(empty);
-        }
-        data.days.forEach((day, idx) => {
-          const cell = member.cells[idx];
-          const isToday = day.date === data.today;
-          const interactive = Boolean(cell.record_id) || (cell.code !== 'kosong' && cell.code !== 'libur');
-          const el = document.createElement(interactive ? 'button' : 'span');
-          if (interactive) el.type = 'button';
-          el.className = `recap-mini-cal__day recap-cell--${cell.code}${isToday ? ' is-today' : ''}`;
-          el.title = `${day.date}: ${cell.label}`;
-          const num = document.createElement('span');
-          num.className = 'recap-mini-cal__num';
-          num.textContent = String(day.day);
-          const code = document.createElement('span');
-          code.className = 'recap-mini-cal__code';
-          code.textContent = CODES[cell.code] || '?';
-          el.append(num, code);
-          if (cell.signed) {
-            const dot = document.createElement('span');
-            dot.className = 'recap-sig-dot';
-            dot.setAttribute('aria-hidden', 'true');
-            el.appendChild(dot);
-          }
-          if (interactive) {
-            el.setAttribute('aria-label', `${member.name}, ${day.date}: ${cell.label}${cell.signed ? ', terparaf' : ''}`);
-            el.addEventListener('click', () => openCellDetail(member, day, cell));
-          }
-          calHead.appendChild(el);
-        });
-        calWrap.appendChild(calHead);
-
-        const actions = document.createElement('div');
-        actions.className = 'card-action-group recap-member-card__actions';
-        actions.dataset.connected = 'row';
-        const toggleBtn = document.createElement('m-button');
-        toggleBtn.setAttribute('type', 'button');
-        toggleBtn.setAttribute('variant', 'tonal');
-        toggleBtn.textContent = isExpanded ? 'Tutup Kalender' : 'Lihat Kalender';
-        toggleBtn.addEventListener('click', () => {
-          const open = !calWrap.hidden;
-          calWrap.hidden = open;
-          if (open) expandedCards.delete(member.id);
-          else expandedCards.add(member.id);
-          toggleBtn.textContent = open ? 'Lihat Kalender' : 'Tutup Kalender';
-        });
-        const journalBtn = document.createElement('a');
-        journalBtn.className = 'btn-link btn-link--tonal';
-        const targetDate = data.today && data.today.startsWith(data.month) ? data.today : (data.month_end || `${data.month}-01`);
-        journalBtn.setAttribute('href', `/journal?user_id=${member.id}&date=${encodeURIComponent(targetDate)}`);
-        journalBtn.setAttribute('data-link', '');
-        const jIcon = document.createElement('span');
-        jIcon.className = 'material-symbols-outlined';
-        jIcon.setAttribute('aria-hidden', 'true');
-        jIcon.textContent = 'menu_book';
-        const jLabel = document.createElement('span');
-        jLabel.textContent = 'Catatan Harian';
-        journalBtn.append(jIcon, jLabel);
-        actions.append(toggleBtn, journalBtn);
-
-        card.append(top, progressWrap, stats, actions, calWrap);
-        cardsEl.appendChild(card);
-      });
+      const cards = await Promise.all(visibleMembers.map((member) => renderRecapMemberCard(member, {
+        data,
+        codes: CODES,
+        weekdays: WEEKDAYS,
+        formatRate,
+        rateTier,
+        isExpanded: autoExpand || expandedCards.has(member.id),
+        onToggleExpand: (memberId, nextOpen) => {
+          if (nextOpen) expandedCards.add(memberId);
+          else expandedCards.delete(memberId);
+        },
+        onSelectDay: (targetMember, day, cell) => openCellDetail(targetMember, day, cell),
+      })));
+      cardsEl.replaceChildren(...cards);
       observeConnectedShapes(cardsEl);
     };
 

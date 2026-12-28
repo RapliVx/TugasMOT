@@ -51,7 +51,7 @@ const assert = require('node:assert/strict');
     await loaded();
 
     await card.getByRole('button', { name: 'Riwayat', exact: true }).click();
-    const history = page.locator('[data-attendance-history][open]');
+    const history = page.locator('[data-history-dialog][open]');
     await history.locator('.attendance-history-entry').first().waitFor();
     const auditCount = await history.locator('.attendance-history-entry').count();
     await history.getByRole('button', { name: 'Tutup', exact: true }).click();

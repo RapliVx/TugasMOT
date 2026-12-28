@@ -65,13 +65,7 @@
             <m-button type="button" variant="filled" data-attendance-sign-selected icon='<span class="material-symbols-outlined" aria-hidden="true">draw</span>'>Paraf semua</m-button>
         </div>
     </div>
-    <nav class="attendance-pagination" aria-label="Halaman absensi siswa">
-        <span class="field-hint" data-page-label></span>
-        <div class="toolbar-actions" data-connected="row">
-            <m-button type="button" variant="tonal" data-page-prev>Sebelumnya</m-button>
-            <m-button type="button" variant="tonal" data-page-next>Berikutnya</m-button>
-        </div>
-    </nav>
+    <div data-ref="pagination-slot"></div>
     <m-dialog data-attendance-editor headline="Catat Absensi" divider>
         <div class="dialog-stack">
             <div class="dialog-meta-box" data-editor-member-wrap hidden>
@@ -87,7 +81,7 @@
             </div>
             <form id="attendance-editor-form" class="stack-form" data-loading-form novalidate>
                 <label class="field-group" data-editor-user>
-                    <span class="field-label">Anggota</span>
+                    <span class="field-label">Siswa</span>
                     <select class="native-input" name="user_id" required></select>
                 </label>
                 <label class="field-group">
@@ -126,9 +120,5 @@
         </div>
         <m-button slot="actions" type="button" variant="text" data-editor-close>Batal</m-button>
         <m-button slot="actions" type="button" variant="filled" data-submit-form="attendance-editor-form">Simpan Absensi</m-button>
-    </m-dialog>
-    <m-dialog data-attendance-history headline="Riwayat Perubahan Absensi" divider>
-        <div data-history-content class="attendance-history" data-connected="col"></div>
-        <m-button slot="actions" type="button" data-history-close>Tutup</m-button>
     </m-dialog>
 </div>

@@ -1,3 +1,4 @@
+import { renderStatStrip, renderUserCard } from '../../assets/js/components/ui.js';
 import { apiRequest } from '../../assets/js/core/api.js';
 import { ref, renderTemplate, setMultilineText } from '../../assets/js/core/templates.js';
 import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
@@ -88,19 +89,7 @@ export async function renderAdminUsersPage(panel, url) {
         { label: 'Siswa', value: counts.student ?? 0, modifier: 'approved' },
         { label: 'Nonaktif', value: counts.inactive ?? 0, modifier: (counts.inactive ?? 0) > 0 ? 'attention' : '' },
       ];
-      summaryEl.replaceChildren(...tiles.map((tile) => {
-        const el = document.createElement('div');
-        el.className = `status-tile${tile.modifier ? ` status-tile--${tile.modifier}` : ''}`;
-        const value = document.createElement('span');
-        value.className = 'status-tile__value';
-        value.textContent = String(tile.value);
-        const label = document.createElement('span');
-        label.className = 'status-tile__label';
-        label.textContent = tile.label;
-        el.append(value, label);
-        return el;
-      }));
-      observeConnectedShapes(summaryEl);
+      return renderStatStrip(summaryEl, tiles);
     };
 
     const renderUsers = async () => {
@@ -114,74 +103,12 @@ export async function renderAdminUsersPage(panel, url) {
         return;
       }
 
-      state.users.forEach((user) => {
-        const card = document.createElement('m-card');
-        card.setAttribute('variant', 'filled');
-        card.setAttribute('full-width', '');
-        card.setAttribute('actions-align', 'end');
-        card.className = 'task-card user-card';
-        card.setAttribute('headline', user.name);
-        card.setAttribute('subhead', `@${user.username} | ${user.email}`);
-
-        const avatar = document.createElement('span');
-        avatar.className = 'avatar-initials';
-        avatar.slot = 'avatar';
-        avatar.setAttribute('aria-hidden', 'true');
-        avatar.textContent = user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'TM';
-        card.appendChild(avatar);
-
-        const pill = document.createElement('span');
-        pill.className = `status-pill ${user.is_active ? 'status-pill--approved' : 'status-pill--revision'}`;
-        pill.slot = 'header-action';
-        const pillIcon = document.createElement('span');
-        pillIcon.className = 'material-symbols-outlined';
-        pillIcon.setAttribute('aria-hidden', 'true');
-        pillIcon.textContent = user.is_active ? 'check_circle' : 'block';
-        const pillText = document.createElement('span');
-        pillText.textContent = user.is_active ? 'Aktif' : 'Nonaktif';
-        pill.append(pillIcon, pillText);
-        card.appendChild(pill);
-
-        const body = document.createElement('div');
-        body.className = 'task-card__body';
-        const meta = document.createElement('p');
-        meta.className = 'field-hint';
-        meta.textContent = `${user.role_label}${user.is_coordinator ? ' (Koordinator)' : ''} | ${user.task_count} kegiatan | ${user.attendance_count} absensi`;
-        const lastLogin = document.createElement('p');
-        lastLogin.className = 'field-hint';
-        lastLogin.textContent = `Terakhir masuk: ${user.last_login_label || '-'}`;
-        body.append(meta, lastLogin);
-
-        const actions = document.createElement('div');
-        actions.className = 'card-action-group';
-        actions.dataset.connected = 'row';
-        actions.slot = 'actions';
-
-        const editBtn = document.createElement('m-button');
-        editBtn.setAttribute('type', 'button');
-        editBtn.setAttribute('variant', 'tonal');
-        editBtn.textContent = 'Ubah';
-        editBtn.addEventListener('click', () => openEditor(user));
-        actions.appendChild(editBtn);
-
-        const toggleBtn = document.createElement('m-button');
-        toggleBtn.setAttribute('type', 'button');
-        toggleBtn.setAttribute('variant', 'tonal');
-        toggleBtn.textContent = user.is_active ? 'Nonaktifkan' : 'Aktifkan';
-        toggleBtn.addEventListener('click', () => toggleActive(user));
-        actions.appendChild(toggleBtn);
-
-        const delBtn = document.createElement('m-button');
-        delBtn.setAttribute('type', 'button');
-        delBtn.setAttribute('variant', 'tonal');
-        delBtn.className = 'card-action-group__danger';
-        delBtn.textContent = 'Hapus';
-        delBtn.addEventListener('click', () => openDelete(user));
-        actions.appendChild(delBtn);
-
-        card.append(body, actions);
-        listEl.appendChild(card);
-      });
+      const cards = await Promise.all(state.users.map((user) => renderUserCard(user, {
+        onEdit: (target) => openEditor(target),
+        onToggleActive: (target) => toggleActive(target),
+        onDelete: (target) => openDelete(target),
+      })));
+      listEl.replaceChildren(...cards);
       observeConnectedShapes(listEl);
     };
 

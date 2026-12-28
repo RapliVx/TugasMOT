@@ -3,7 +3,7 @@ import { apiRequest } from '../../assets/js/core/api.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { applyConnectedShapes, observeConnectedShapes } from '../../assets/js/shared/connected-shape.js';
 import { initExternalSubmitButtons } from '../../assets/js/shared/dialogs.js';
-import { initFileDropzone } from '../../assets/js/shared/file-dropzone.js';
+import { mountFileDropzone } from '../../assets/js/components/ui.js';
 import { populateSelectOptions } from '../../assets/js/shared/filters.js';
 import { renderPageIntro, renderShell } from '../../assets/js/shared/shell.js';
 
@@ -175,7 +175,6 @@ function initPage(panel) {
 
   const importForm = find('[data-import-form]');
   importForm.closest('section').hidden = !isSupervisor();
-  const fileInput = importForm.elements.namedItem('csv_file');
   const importMessage = find('[data-import-message]');
   const importProgress = find('[data-import-progress]');
   const confirmButton = find('[data-import-confirm]');
@@ -188,6 +187,8 @@ function initPage(panel) {
   let previewToken = null;
   let importTotal = 0;
   let importExisting = 0;
+  let fileInput = null;
+  let csvDropzone = { sync() {}, clear() {}, setError() {} };
   const clearImport = () => {
     importGeneration += 1;
     checkedFile = null;
@@ -200,6 +201,21 @@ function initPage(panel) {
     message(importMessage, 'Berkas berubah. Periksa CSV sebelum mengimpor.');
     dialog.close?.();
   };
+  const dropzoneReady = mountFileDropzone(find('[data-ref="csv-dropzone-slot"]'), {
+    id: 'import_csv_file',
+    name: 'csv_file',
+    accept: '.csv,text/csv',
+    required: true,
+    describedBy: 'import-file-hint',
+    idleTitle: 'Pilih berkas CSV atau seret ke sini',
+    idleHint: 'Format UTF-8 (.csv), maksimal 1 MiB',
+    clearLabel: 'Batalkan berkas CSV',
+    onChange: () => clearImport(),
+    onClear: () => clearImport(),
+  }).then((mounted) => {
+    fileInput = mounted.input;
+    csvDropzone = mounted.dropzone;
+  });
   const importLoading = (busy) => {
     importBusy = busy;
     importProgress.hidden = !busy;
@@ -224,10 +240,6 @@ function initPage(panel) {
     importTotal = Number(data.total || rows.length);
     importExisting = rows.filter((row) => row.existing === true && !(row.errors || []).length).length;
   };
-  const csvDropzone = initFileDropzone(find('[data-ref="csv-dropzone"]'), {
-    onChange: () => clearImport(),
-    onClear: () => clearImport(),
-  });
   importForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (importBusy || !importForm.reportValidity()) return;
@@ -310,6 +322,7 @@ function initPage(panel) {
   initExternalSubmitButtons(panel);
   observeConnectedShapes(find('.export-fields'));
   return async (url) => {
+    await dropzoneReady;
     // A new route visit invalidates older requests without discarding a checked import file.
     exportGeneration += 1;
     exportLoading(false);

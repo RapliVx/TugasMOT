@@ -22,7 +22,7 @@ class DailyJournalApiController extends BaseApiController
                 throw new InvalidArgumentException('Tanggal jurnal tidak boleh di masa depan.');
             }
             $db = Database::connect();
-            $students = PklAccess::scope($db->table('users'), 'id')->select('id,name,username,teacher_id,supervisor_id')->where('role', 'student')->orderBy('name')->get()->getResultArray();
+            $students = PklAccess::scope($db->table('users'), 'id')->select('id,name,username,is_active,teacher_id,supervisor_id')->where('role', 'student')->orderBy('name')->get()->getResultArray();
             $rawId = $this->request->getGet('user_id');
             $userId = $rawId === null || $rawId === '' ? (int) ($students[0]['id'] ?? 0) : $this->studentId($rawId);
             if ($userId === 0) return $this->jsonOk(['date'=>$date,'server_date'=>$today,'student'=>null,'students'=>[],'attendance'=>null,'tasks'=>[],'comments'=>[],'can_sign'=>false,'can_comment'=>false]);

@@ -1,0 +1,29 @@
+<label class="file-dropzone" data-ref="dropzone">
+    <input type="file" class="file-dropzone__input" data-ref="input">
+    <div class="file-dropzone__idle" data-dropzone-idle>
+        <span class="file-dropzone__icon" aria-hidden="true">
+            <span class="material-symbols-outlined">upload_file</span>
+        </span>
+        <span class="file-dropzone__copy">
+            <span class="file-dropzone__title" data-ref="idle-title">Pilih berkas atau seret ke sini</span>
+            <span class="file-dropzone__hint" data-ref="idle-hint"></span>
+        </span>
+    </div>
+    <div class="file-dropzone__selected" data-dropzone-selected hidden>
+        <span class="file-dropzone__icon" aria-hidden="true">
+            <span class="material-symbols-outlined">description</span>
+        </span>
+        <span class="file-dropzone__file-info">
+            <span class="file-dropzone__name" data-dropzone-name></span>
+            <span class="file-dropzone__size" data-dropzone-size></span>
+        </span>
+        <m-icon-button
+            type="button"
+            aria-label="Batalkan berkas terpilih"
+            title="Batalkan berkas terpilih"
+            data-dropzone-clear
+            icon='<span class="material-symbols-outlined" aria-hidden="true">close</span>'
+            hidden
+        ></m-icon-button>
+    </div>
+</label>

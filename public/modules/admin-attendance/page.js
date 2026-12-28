@@ -1,3 +1,4 @@
+import { mountPagination } from '../../assets/js/components/ui.js';
 import { isSupervisor } from '../../assets/js/core/access.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { setFlash } from '../../assets/js/core/state.js';
@@ -24,7 +25,12 @@ export async function renderAdminAttendancePage(panel, url) {
 
 async function mount(panel) {
   const supervisor = isSupervisor();
-  panel.replaceChildren(await renderTemplate('modules/admin-attendance/page.html'));
+  const [pageFrag, historyFrag] = await Promise.all([
+    renderTemplate('modules/admin-attendance/page.html'),
+    renderTemplate('components/history-dialog.html'),
+  ]);
+  panel.replaceChildren(pageFrag, historyFrag);
+  await mountPagination(panel.querySelector('[data-ref="pagination-slot"]'), { ariaLabel: 'Halaman absensi siswa' });
   initExternalSubmitButtons(panel);
   await renderPageIntro(
     panel.querySelector('[data-ref="intro-slot"]'),
@@ -241,7 +247,14 @@ async function mount(panel) {
   dateTo.addEventListener('change', applyDateFilters);
   bindFilterChips(chipsEl, (status) => {
     if (!state.data) return;
-    applyFilters({ ...(state.data.filters || {}), status: status || 'all', search: searchInput.value.trim() });
+    const nextStatus = status || 'all';
+    const baseFilters = { ...(state.data.filters || {}), status: nextStatus, search: searchInput.value.trim() };
+    const hadExplicitRange = state.url.searchParams.has('date_from') || state.url.searchParams.has('date_to');
+    if (nextStatus === 'signable' && !hadExplicitRange) {
+      baseFilters.date_from = '';
+      baseFilters.date_to = '';
+    }
+    applyFilters(baseFilters);
   });
   state.load = async () => {
     const request = ++state.generation;
@@ -304,9 +317,18 @@ async function mount(panel) {
       observeConnectedShapes(list);
       add.disabled = !data.members.some((member) => Number(member.is_active));
       pageControls(panel, data, target);
+      message.className = 'alert-banner alert-banner--info';
+      message.setAttribute('role', 'status');
+      message.textContent = applied.status === 'signable'
+        ? `${data.total} absensi siap diparaf.`
+        : `Menampilkan ${data.roster.length} dari ${data.total} catatan absensi.`;
       return data;
     } catch (error) {
-      if (request === state.generation && !panel.hidden) message.textContent = error.message;
+      if (request === state.generation && !panel.hidden) {
+        message.className = 'alert-banner alert-banner--error';
+        message.setAttribute('role', 'alert');
+        message.textContent = error.message;
+      }
       return null;
     } finally {
       if (request === state.generation) panel.setAttribute('aria-busy', 'false');
