@@ -111,14 +111,16 @@ class AuditApiController extends BaseApiController
         }
 
         if ($hasVisits && ($type === 'all' || $type === 'visit')) {
-            $visitOwnerColumn = PklAccess::isTeacher() ? 'v.teacher_id' : 'v.supervisor_id';
+            $isTeacherVisit = PklAccess::isTeacher();
+            $visitOwnerColumn = $isTeacherVisit ? 'v.teacher_id' : 'v.supervisor_id';
+            $visitStatusSql = $isTeacherVisit ? '' : " AND v.status != 'draft'";
             $branches[] = "SELECT
                 CONVERT('visit' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS kind,
                 l.id AS id,
                 l.visit_id AS ref_id,
                 CONVERT(COALESCE(v.location, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS subject,
                 CONVERT(COALESCE(u.name, 'Sistem') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS actor_name,
-                CONVERT(COALESCE(sup.name, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS owner_name,
+                CONVERT(COALESCE(issuer.name, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS owner_name,
                 CONVERT(l.action USING utf8mb4) COLLATE utf8mb4_unicode_ci AS action,
                 CONVERT('' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS old_status,
                 CONVERT('' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS new_status,
@@ -130,8 +132,8 @@ class AuditApiController extends BaseApiController
                 FROM pkl_visit_logs l
                 INNER JOIN pkl_visits v ON v.id = l.visit_id
                 LEFT JOIN users u ON u.id = l.actor_id
-                LEFT JOIN users sup ON sup.id = v.supervisor_id
-                WHERE {$visitOwnerColumn} = ?{$dateSql}";
+                LEFT JOIN users issuer ON issuer.id = v.teacher_id
+                WHERE {$visitOwnerColumn} = ?{$visitStatusSql}{$dateSql}";
             array_push($params, $actorId, ...$dateParams);
         }
 

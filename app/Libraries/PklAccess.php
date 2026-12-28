@@ -41,7 +41,7 @@ final class PklAccess
         $actorId = (int) $actor['id'];
 
         return ($role === 'teacher' && (int) ($visit['teacher_id'] ?? 0) === $actorId)
-            || ($role === 'supervisor' && (int) ($visit['supervisor_id'] ?? 0) === $actorId);
+            || ($role === 'supervisor' && (int) ($visit['supervisor_id'] ?? 0) === $actorId && (string) ($visit['status'] ?? '') !== 'draft');
     }
 
     /** @return list<int> */

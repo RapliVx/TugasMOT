@@ -141,7 +141,7 @@ class VisitModel extends Model
         $actionStatuses = $role === 'teacher' ? ['draft', 'revision'] : ['pending_supervisor'];
         $pendingOtherStatuses = $role === 'teacher' ? ['pending_supervisor'] : ['revision'];
 
-        $countsRow = $this->db->table($this->table . ' v')
+        $countsQuery = $this->db->table($this->table . ' v')
             ->select(sprintf(
                 "COUNT(*) AS total,
                 SUM(CASE WHEN v.status IN (%s) THEN 1 ELSE 0 END) AS action_needed,
@@ -150,8 +150,11 @@ class VisitModel extends Model
                 "'" . implode("','", $actionStatuses) . "'",
                 "'" . implode("','", $pendingOtherStatuses) . "'"
             ), false)
-            ->where($ownerColumn, $actorId)
-            ->get()->getRowArray();
+            ->where($ownerColumn, $actorId);
+        if ($role === 'supervisor') {
+            $countsQuery->where('v.status !=', 'draft');
+        }
+        $countsRow = $countsQuery->get()->getRowArray();
 
         $counts = [
             'total' => (int) ($countsRow['total'] ?? 0),
@@ -165,6 +168,9 @@ class VisitModel extends Model
             ->join('users t', 't.id = v.teacher_id')
             ->join('users s', 's.id = v.supervisor_id')
             ->where($ownerColumn, $actorId);
+        if ($role === 'supervisor') {
+            $builder->where('v.status !=', 'draft');
+        }
 
         $status = (string) ($filters['status'] ?? 'all');
         if ($status === 'action_needed') {

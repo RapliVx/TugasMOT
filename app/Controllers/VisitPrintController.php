@@ -38,13 +38,13 @@ class VisitPrintController extends BaseController
         }
 
         $teacherSigBlock = $this->signatureBlock(
-            'Guru Pembimbing',
+            'Penerbit (Guru Pembimbing)',
             $visit['teacher_signature'],
             (string) $visit['teacher_name'],
             $e
         );
         $supervisorSigBlock = $this->signatureBlock(
-            'Pembimbing PKL',
+            'Pengesah (Pembimbing PKL)',
             $visit['supervisor_signature'],
             (string) $visit['supervisor_name'],
             $e
@@ -74,14 +74,14 @@ class VisitPrintController extends BaseController
             . '<section class="meta-grid">'
             . '<p class="meta-line"><strong>Tanggal Kunjungan:</strong> ' . $e($visit['visit_date']) . '</p>'
             . '<p class="meta-line"><strong>Lokasi / Instansi:</strong> ' . $locationText . '</p>'
-            . '<p class="meta-line"><strong>Guru Pembimbing:</strong> ' . $e($visit['teacher_name']) . '</p>'
-            . '<p class="meta-line"><strong>Pembimbing PKL:</strong> ' . $e($visit['supervisor_name']) . '</p>'
+            . '<p class="meta-line"><strong>Diterbitkan oleh (Guru Pembimbing):</strong> ' . $e($visit['teacher_name']) . '</p>'
+            . '<p class="meta-line"><strong>Mengetahui / Pengesah (Pembimbing PKL):</strong> ' . $e($visit['supervisor_name']) . '</p>'
             . $attachmentHtml
             . '</section>'
             . '<section class="block"><h2>Daftar Siswa yang Dimonitor</h2>'
             . '<table><thead><tr><th class="col-no">No</th><th>Nama Siswa</th><th>Username</th></tr></thead>'
             . '<tbody>' . $studentRows . '</tbody></table></section>'
-            . '<section class="block"><h2>Agenda & Hasil Kunjungan</h2><p>' . nl2br($e($visit['summary'])) . '</p></section>'
+            . '<section class="block"><h2>Laporan Kunjungan (Guru Pembimbing)</h2><p>' . nl2br($e($visit['summary'])) . '</p></section>'
             . $followUpHtml
             . $feedbackHtml
             . '<section class="signatures">'

@@ -254,7 +254,8 @@ export async function renderAuditCard(entry) {
     const statusPart = entry.new_status
       ? ` | Status: ${entry.old_status && entry.old_status !== entry.new_status ? `${statusLabelId(entry.old_status)} -> ` : ''}${statusLabelId(entry.new_status)}`
       : '';
-    ref(f, 'meta').textContent = `Oleh ${entry.actor_name || 'Sistem'}${entry.owner_name ? ` | Pemilik: ${entry.owner_name}` : ''}${statusPart}`;
+    const ownerLabel = entry.kind === 'visit' ? 'Penerbit' : 'Pemilik';
+    ref(f, 'meta').textContent = `Oleh ${entry.actor_name || 'Sistem'}${entry.owner_name ? ` | ${ownerLabel}: ${entry.owner_name}` : ''}${statusPart}`;
 
     if (entry.note) {
       const note = ref(f, 'note');

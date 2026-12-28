@@ -113,9 +113,14 @@ final class VisitWorkflowTest extends CIUnitTestCase
         $this->assertSame(1, $visit['version']);
         $this->assertFalse($visit['teacher_signature_valid']);
 
-        // Unrelated teacher/supervisor cannot view this visit.
+        // Unrelated teacher/supervisor cannot view this visit, and supervisor cannot view teacher draft.
         $this->asUser(self::OTHER_TEACHER, 'teacher')->get("api/visits/{$visitId}")->assertStatus(403);
         $this->asUser(self::OTHER_SUPERVISOR, 'supervisor')->get("api/visits/{$visitId}")->assertStatus(403);
+        $supDraftList = json_decode($this->asUser(self::SUPERVISOR, 'supervisor')->get('api/visits')->getJSON(), true);
+        $this->assertSame(0, $supDraftList['total']);
+        $this->assertSame([], $supDraftList['visits']);
+        $this->asUser(self::SUPERVISOR, 'supervisor')->get("api/visits/{$visitId}")->assertStatus(403);
+        $this->asUser(self::SUPERVISOR, 'supervisor')->get("visits/{$visitId}/print")->assertStatus(403);
 
         // Supervisor cannot sign a draft before teacher signs.
         $this->asUser(self::SUPERVISOR, 'supervisor')->post("api/visits/{$visitId}/sign", [
@@ -214,6 +219,8 @@ final class VisitWorkflowTest extends CIUnitTestCase
         $print->assertStatus(200);
         $html = $print->response()->getBody();
         $this->assertStringContainsString('Berita Acara Kunjungan PKL', $html);
+        $this->assertStringContainsString('Diterbitkan oleh (Guru Pembimbing):', $html);
+        $this->assertStringContainsString('Mengetahui / Pengesah (Pembimbing PKL):', $html);
         $this->assertStringContainsString('Siswa Uji Satu', $html);
         $this->assertStringContainsString($visit['teacher_signature']['url'], $html);
         $this->assertStringContainsString($visit['supervisor_signature']['url'], $html);
@@ -224,6 +231,9 @@ final class VisitWorkflowTest extends CIUnitTestCase
         $audit->assertStatus(200);
         $auditJson = json_decode($audit->getJSON(), true);
         $this->assertGreaterThanOrEqual(5, $auditJson['total']);
+        foreach ($auditJson['entries'] as $entry) {
+            $this->assertSame('Guru Uji', $entry['owner_name']);
+        }
         $studentAudit = $this->asUser(self::STUDENT_A, 'student')->get('api/audit?type=visit');
         $studentAudit->assertStatus(200);
         $this->assertSame(0, json_decode($studentAudit->getJSON(), true)['total']);

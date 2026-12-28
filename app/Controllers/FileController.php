@@ -61,7 +61,7 @@ class FileController extends BaseController
     public function visit(int $id): ResponseInterface
     {
         $visit = db_connect()->table('pkl_visits')
-            ->select('id, teacher_id, supervisor_id, attachment_path, attachment_name, attachment_mime')
+            ->select('id, teacher_id, supervisor_id, status, attachment_path, attachment_name, attachment_mime')
             ->where('id', $id)
             ->get()->getRowArray();
 

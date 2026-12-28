@@ -61,9 +61,9 @@ async function buildVisitCard(visit, { onSign, onRevision, onDelete, onHistory }
 
   const metaRow = node('div', '', 'visit-card__meta-row');
   const teacherMeta = node('span', '', 'visit-card__meta-item');
-  teacherMeta.append(icon('co_present'), node('span', `Guru: ${visit.teacher_name}`));
+  teacherMeta.append(icon('co_present'), node('span', `Diterbitkan oleh Guru: ${visit.teacher_name}`));
   const supervisorMeta = node('span', '', 'visit-card__meta-item');
-  supervisorMeta.append(icon('verified_user'), node('span', `Pembimbing: ${visit.supervisor_name}`));
+  supervisorMeta.append(icon('verified_user'), node('span', `Pengesah (Pembimbing PKL): ${visit.supervisor_name}`));
   metaRow.append(teacherMeta, supervisorMeta);
   body.append(metaRow);
 
@@ -79,7 +79,7 @@ async function buildVisitCard(visit, { onSign, onRevision, onDelete, onHistory }
 
   const summarySec = node('div', '', 'visit-card__section');
   summarySec.append(
-    node('span', 'Hasil Kunjungan', 'visit-card__section-label'),
+    node('span', 'Laporan Kunjungan (Guru Pembimbing)', 'visit-card__section-label'),
     node('p', visit.summary, 'task-card__desc attendance-text')
   );
   body.append(summarySec);
@@ -161,7 +161,7 @@ export async function renderVisitsPage(panel, url) {
   }
   const state = await panel._visits;
   state.url = url;
-  state.syncRole();
+  await state.syncRole();
   await state.load();
 }
 
@@ -173,9 +173,12 @@ async function mount(panel) {
   ]);
   panel.replaceChildren(pageFrag, deleteFrag, historyFrag);
 
+  const introSlot = panel.querySelector('[data-ref="intro-slot"]');
+  const hintEl = panel.querySelector('[data-visit-hint]');
   const statsEl = panel.querySelector('[data-visit-stats]');
   const createBtn = panel.querySelector('[data-visit-create]');
   const draftChip = panel.querySelector('[data-visit-chip-draft]');
+  const pendingChip = panel.querySelector('[data-visit-chip-pending]');
   const chipsEl = panel.querySelector('[data-visit-filter-chips]');
   const dateFrom = panel.querySelector('[data-visit-date-from]');
   const dateTo = panel.querySelector('[data-visit-date-to]');
@@ -212,19 +215,26 @@ async function mount(panel) {
     deleteTarget: null,
   };
 
-  const syncRole = () => {
+  const syncRole = async () => {
     const teacher = isTeacher();
     createBtn.hidden = !teacher;
     if (draftChip) draftChip.hidden = !teacher;
+    if (pendingChip) pendingChip.hidden = !teacher;
+    if (hintEl) {
+      hintEl.textContent = teacher
+        ? 'Anda menulis dan menerbitkan berita acara kunjungan; pembimbing PKL memeriksa dan mengesahkan dengan tanda tangan ganda.'
+        : 'Berita acara kunjungan ditulis dan diterbitkan oleh guru pembimbing. Periksa isi laporan lalu minta revisi atau sahkan dengan tanda tangan.';
+    }
+    await renderPageIntro(
+      introSlot,
+      'Kunjungan PKL',
+      teacher
+        ? 'Terbitkan dan kelola berita acara kunjungan monitoring untuk ditandatangani bersama pembimbing PKL.'
+        : 'Periksa, beri tanggapan, dan sahkan berita acara kunjungan yang diterbitkan guru pembimbing.'
+    );
   };
   state.syncRole = syncRole;
-  syncRole();
-
-  await renderPageIntro(
-    panel.querySelector('[data-ref="intro-slot"]'),
-    'Kunjungan PKL',
-    'Kelola berita acara kunjungan monitoring, tanda tangan ganda guru dan pembimbing, serta cetak PDF.'
-  );
+  await syncRole();
 
   const closeDelete = () => {
     state.deleteTarget = null;

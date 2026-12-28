@@ -1,6 +1,6 @@
 import { mountFileDropzone } from '../../assets/js/components/ui.js';
 import { apiRequest } from '../../assets/js/core/api.js';
-import { navigate, setFlash } from '../../assets/js/core/state.js';
+import { appState, navigate, setFlash } from '../../assets/js/core/state.js';
 import { renderTemplate } from '../../assets/js/core/templates.js';
 import { node, todayJakarta } from '../../assets/js/shared/attendance.js';
 import { initExternalSubmitButtons, setFormLoading } from '../../assets/js/shared/dialogs.js';
@@ -27,6 +27,7 @@ async function mount(panel) {
   initExternalSubmitButtons(panel);
 
   const form = panel.querySelector('#visit-form');
+  const issuerNameEl = panel.querySelector('[data-visit-issuer-name]');
   const loadingBar = panel.querySelector('[data-ref="loading-bar"]');
   const revisionBanner = panel.querySelector('[data-visit-revision-banner]');
   const revisionText = panel.querySelector('[data-visit-revision-text]');
@@ -229,6 +230,9 @@ async function mount(panel) {
       dropzone.clear();
       revisionBanner.hidden = true;
       existingWrap.hidden = true;
+      if (issuerNameEl) {
+        issuerNameEl.textContent = appState.user?.name || 'Guru Pembimbing';
+      }
       state.visitId = visitId;
       state.version = null;
       state.selectedStudents = new Set();

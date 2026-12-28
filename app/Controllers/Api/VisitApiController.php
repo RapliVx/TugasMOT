@@ -263,7 +263,7 @@ class VisitApiController extends BaseApiController
     {
         // Serve only signatures matching the active visit version; superseded drawings stay private.
         $row = db_connect()->table('pkl_visit_signatures sig')
-            ->select('sig.signature_png, v.teacher_id, v.supervisor_id')
+            ->select('sig.signature_png, v.teacher_id, v.supervisor_id, v.status')
             ->join('pkl_visits v', 'v.id = sig.visit_id AND v.version = sig.visit_version')
             ->where('sig.id', $id)
             ->get()->getRowArray();

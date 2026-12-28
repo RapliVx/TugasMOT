@@ -13,6 +13,11 @@
     </div>
 
     <form id="visit-form" class="form-surface stack-form" data-loading-form novalidate>
+        <div class="alert-banner alert-banner--info" role="note">
+            <span class="material-symbols-outlined" aria-hidden="true">co_present</span>
+            <span>Diterbitkan oleh Guru Pembimbing: <strong data-visit-issuer-name></strong></span>
+        </div>
+
         <div class="form-grid-2">
             <label class="field-group">
                 <span class="field-label">Tanggal Kunjungan*</span>
@@ -21,9 +26,9 @@
             </label>
 
             <label class="field-group">
-                <span class="field-label">Pembimbing PKL*</span>
+                <span class="field-label">Pembimbing PKL Tujuan (Pengesah)*</span>
                 <select class="native-input" name="supervisor_id" required></select>
-                <span class="field-hint">Menampilkan pembimbing PKL yang berbagi siswa bimbingan dengan Anda.</span>
+                <span class="field-hint">Pilih pembimbing PKL yang akan memeriksa dan ikut menandatangani berita acara ini.</span>
             </label>
         </div>
 
