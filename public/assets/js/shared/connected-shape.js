@@ -30,6 +30,36 @@ if (typeof window !== 'undefined') {
   });
 }
 
+function countGridTracks(rawCols) {
+  let depth = 0;
+  let count = 0;
+  let token = '';
+
+  const flush = () => {
+    const trimmed = token.trim();
+    token = '';
+    if (!trimmed) return;
+    const repeatMatch = /^repeat\(\s*(\d+)\s*,/i.exec(trimmed);
+    count += repeatMatch ? Number(repeatMatch[1]) : 1;
+  };
+
+  for (const ch of rawCols) {
+    if (ch === '(') {
+      depth += 1;
+      token += ch;
+    } else if (ch === ')') {
+      depth = Math.max(0, depth - 1);
+      token += ch;
+    } else if (/\s/.test(ch) && depth === 0) {
+      flush();
+    } else {
+      token += ch;
+    }
+  }
+  flush();
+  return count;
+}
+
 function resolveGridColumns(container, itemCount, explicitCols) {
   if (typeof explicitCols === 'number' && explicitCols > 0) {
     return explicitCols;
@@ -43,7 +73,7 @@ function resolveGridColumns(container, itemCount, explicitCols) {
   if (style.display.includes('grid')) {
     const rawCols = style.gridTemplateColumns.trim();
     if (rawCols && rawCols !== 'none') {
-      const count = rawCols.split(/\s+/).filter(Boolean).length;
+      const count = countGridTracks(rawCols);
       if (count > 0) return count;
     }
   }
@@ -65,9 +95,20 @@ function resolveGridColumns(container, itemCount, explicitCols) {
 export function applyConnectedShapes(container, options = {}) {
   if (!container) return;
 
-  const items = Array.from(container.children).filter(
-    (child) => child instanceof HTMLElement && !child.hidden && child.style.display !== 'none'
-  );
+  const mode = container.dataset.connected || 'grid';
+  if (mode === 'grid' && !options.columns && container.offsetWidth === 0 && container.offsetHeight === 0) {
+    return;
+  }
+
+  const items = [];
+  for (const child of Array.from(container.children)) {
+    if (!(child instanceof HTMLElement)) continue;
+    if (child.hidden || window.getComputedStyle(child).display === 'none') {
+      child.style.removeProperty('--tm-radius');
+      continue;
+    }
+    items.push(child);
+  }
   const total = items.length;
   if (total === 0) return;
 

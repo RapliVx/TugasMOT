@@ -216,7 +216,7 @@
   gap: 10px;
   min-height: 52px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--tm-radius, 14px);
   background-color: var(--mtrl-sys-color-surface-container-high);
   color: var(--mtrl-sys-color-on-surface);
   text-decoration: none;
@@ -930,7 +930,7 @@ html[data-theme-mode="dark"] .recap-cell-btn:hover {
 .recap-cards-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: var(--tm-shape-gap, 8px);
 }
 
 @media (min-width: 860px) {
@@ -945,7 +945,7 @@ html[data-theme-mode="dark"] .recap-cell-btn:hover {
   gap: 12px;
   padding: 16px;
   background-color: var(--mtrl-sys-color-surface-container-high);
-  border-radius: 20px;
+  border-radius: var(--tm-radius, 20px);
   min-width: 0;
 }
 

@@ -19,28 +19,28 @@
 }
 
 /* Horizontal 1D connected group */
-[data-connected="row"] > :first-child {
+[data-connected="row"] > :nth-child(1 of :not([hidden])) {
   --tm-radius: var(--tm-shape-outer, 20px) var(--tm-shape-inner, 6px) var(--tm-shape-inner, 6px) var(--tm-shape-outer, 20px);
 }
 
-[data-connected="row"] > :last-child {
+[data-connected="row"] > :nth-last-child(1 of :not([hidden])) {
   --tm-radius: var(--tm-shape-inner, 6px) var(--tm-shape-outer, 20px) var(--tm-shape-outer, 20px) var(--tm-shape-inner, 6px);
 }
 
-[data-connected="row"] > :only-child {
+[data-connected="row"] > :nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])) {
   --tm-radius: var(--tm-shape-outer, 20px);
 }
 
 /* Vertical 1D connected group */
-[data-connected="col"] > :first-child {
+[data-connected="col"] > :nth-child(1 of :not([hidden])) {
   --tm-radius: var(--tm-shape-outer, 20px) var(--tm-shape-outer, 20px) var(--tm-shape-inner, 6px) var(--tm-shape-inner, 6px);
 }
 
-[data-connected="col"] > :last-child {
+[data-connected="col"] > :nth-last-child(1 of :not([hidden])) {
   --tm-radius: var(--tm-shape-inner, 6px) var(--tm-shape-inner, 6px) var(--tm-shape-outer, 20px) var(--tm-shape-outer, 20px);
 }
 
-[data-connected="col"] > :only-child {
+[data-connected="col"] > :nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])) {
   --tm-radius: var(--tm-shape-outer, 20px);
 }
 

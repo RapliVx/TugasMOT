@@ -408,6 +408,7 @@
 /* M3 connected button group (uses data-connected="row") */
 .card-action-group {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
 }
@@ -436,7 +437,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: 9999px;
+  border-radius: var(--tm-radius, 9999px);
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.25;
@@ -505,7 +506,8 @@
 
 .task-list > .empty-state,
 .users-list > .empty-state,
-.announcement-list > .empty-state {
+.announcement-list > .empty-state,
+.announcement-admin-list > .empty-state {
   grid-column: 1 / -1;
   width: 100%;
 }
