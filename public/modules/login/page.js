@@ -19,6 +19,8 @@ export async function renderLoginPage(panel, url) {
     const identifierField = form.querySelector('m-text-field[name="identifier"]');
     const passwordField = form.querySelector('m-text-field[name="password"]');
     const toggleBtn = form.querySelector('[data-toggle-password]');
+    const submitBtn = form.querySelector('m-button[type="submit"]');
+    let submitting = false;
 
     const applyBranding = async () => {
       try {
@@ -88,8 +90,24 @@ export async function renderLoginPage(panel, url) {
     identifierField?.addEventListener('input', () => identifierField.removeAttribute('error'));
     passwordField?.addEventListener('input', () => passwordField.removeAttribute('error'));
 
+    form.addEventListener('keydown', (event) => {
+      if (document.documentElement.dataset.device !== 'desktop') return;
+      if (event.key !== 'Enter' || event.isComposing || event.repeat) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target];
+      if (!path.includes(identifierField) && !path.includes(passwordField)) return;
+      event.preventDefault();
+      if (submitting) return;
+      if (typeof form.requestSubmit === 'function') {
+        form.requestSubmit();
+      } else {
+        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
+    });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (submitting) return;
       errorSlot.replaceChildren();
       identifierField?.removeAttribute('error');
       passwordField?.removeAttribute('error');
@@ -111,6 +129,8 @@ export async function renderLoginPage(panel, url) {
         return;
       }
 
+      submitting = true;
+      if (submitBtn) submitBtn.disabled = true;
       setFormLoading(form, true);
       try {
         const res = await apiRequest('/api/auth/login', {
@@ -138,6 +158,8 @@ export async function renderLoginPage(panel, url) {
         });
         errorSlot.replaceChildren(errBanner);
       } finally {
+        submitting = false;
+        if (submitBtn) submitBtn.disabled = false;
         setFormLoading(form, false);
       }
     });
