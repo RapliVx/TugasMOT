@@ -19,7 +19,6 @@ let mountedShellKey = null;
 
 function buildStaffNavigation(role, exportQuery = '') {
   const qs = exportQuery ? `?${exportQuery}` : '';
-  const coordinator = isCoordinator();
   const teacher = role === 'teacher';
 
   const groups = [
@@ -43,15 +42,13 @@ function buildStaffNavigation(role, exportQuery = '') {
       ],
     },
   ];
-  if (coordinator) {
-    groups.push({
-      label: 'Koordinator',
-      items: [
-        { value: 'users', href: '/admin/users', icon: 'group', label: 'Kelola Pengguna', spa: true },
-        { value: 'settings', href: '/admin/settings', icon: 'settings', label: 'Pengaturan', spa: true },
-      ],
-    });
-  }
+  groups.push({
+    label: 'Pengelolaan',
+    items: [
+      { value: 'users', href: '/admin/users', icon: 'group', label: 'Kelola Pengguna', spa: true },
+      { value: 'settings', href: '/admin/settings', icon: 'settings', label: 'Pengaturan', spa: true },
+    ],
+  });
   groups.push({
     label: 'Akun',
     items: [{ value: 'profile', href: '/profile', icon: 'person', label: 'Profil', mobileLabel: 'Profil', spa: true }],
@@ -209,7 +206,7 @@ export async function renderShell({ pageTitle = '', activeNav = '', hasFab = fal
         ref(f, 'side-avatar').textContent = initials;
         ref(f, 'side-name').textContent = appState.user?.name || '';
         ref(f, 'side-role-icon').textContent = roleIcon(role);
-        ref(f, 'side-role').textContent = `${roleLabel(role)}${isCoordinator() ? ' · Koordinator' : ''}`;
+        ref(f, 'side-role').textContent = roleLabel(role);
 
         const sideList = ref(f, 'side-list');
         const createSideNavContent = (iconName, labelText) => {

@@ -161,7 +161,7 @@ export async function renderUserCard(user, { onEdit, onToggleActive, onDelete } 
     card.setAttribute('subhead', `@${user.username} | ${user.email}`);
     ref(f, 'avatar').textContent = initialsOf(user.name);
     ref(f, 'pill-slot').replaceChildren(pill);
-    ref(f, 'meta').textContent = `${user.role_label}${user.is_coordinator ? ' (Koordinator)' : ''} | ${user.task_count} kegiatan | ${user.attendance_count} absensi`;
+    ref(f, 'meta').textContent = `${user.role_label} | ${user.task_count} kegiatan | ${user.attendance_count} absensi`;
     ref(f, 'last-login').textContent = `Terakhir masuk: ${user.last_login_label || '-'}`;
 
     const actions = ref(f, 'actions');
@@ -214,7 +214,7 @@ export async function renderAnnouncementCard(item, { admin = false, onEdit, onDe
       slot.hidden = false;
     }
 
-    ref(f, 'meta').textContent = `${item.author_name || 'Koordinator'} | ${item.created_at_label || ''}`;
+    ref(f, 'meta').textContent = `${item.author_name || 'Pembimbing'} | ${item.created_at_label || ''}`;
     const bodyEl = ref(f, 'body');
     bodyEl.className = admin ? 'announcement-admin__body' : 'announcement-card__body';
     bodyEl.textContent = item.body;

@@ -192,6 +192,20 @@ final class PklWorkflowTest extends CIUnitTestCase
         $this->asUser(self::TEACHER, 'teacher');
         $this->assertTrue(PklAccess::canViewStudent(self::STUDENT));
         $this->assertFalse(PklAccess::canViewStudent(self::OTHER_STUDENT));
+        $this->assertTrue(PklAccess::isCoordinator());
+        $this->asUser(self::TEACHER, 'teacher')->get('api/admin/users')->assertStatus(200);
+        $this->asUser(self::TEACHER, 'teacher')->get('api/admin/holidays')->assertStatus(200);
+        $this->asUser(self::TEACHER, 'teacher')->post('api/admin/announcements', [
+            'title' => 'Pengumuman Guru', 'body' => 'Uji akses setara guru pembimbing.', 'is_active' => '1',
+        ])->assertStatus(201);
+        $this->asUser(self::STUDENT, 'student')->get('api/admin/users')->assertStatus(403);
+        $this->asUser(self::STUDENT, 'student')->get('api/admin/holidays')->assertStatus(403);
+        $this->asUser(self::STUDENT, 'student')->post('api/admin/announcements', [
+            'title' => 'Dilarang', 'body' => 'Siswa tidak boleh membuat pengumuman.', 'is_active' => '1',
+        ])->assertStatus(403);
+        $this->asUser(self::OTHER_SUPERVISOR, 'supervisor')->get('api/admin/users')->assertStatus(200);
+        $this->asUser(self::OTHER_SUPERVISOR, 'supervisor')->get('api/admin/holidays')->assertStatus(200);
+        $this->asUser(self::TEACHER, 'teacher');
         $this->expectException(RuntimeException::class);
         $this->expectExceptionCode(403);
         PklAccess::assertStudent(self::STUDENT, true);

@@ -12,7 +12,7 @@ class AnnouncementApiController extends BaseApiController
     public function index(): ResponseInterface
     {
         $model = new AnnouncementModel();
-        if (\App\Libraries\PklAccess::isCoordinator()) {
+        if (\App\Libraries\PklAccess::isStaff()) {
             $rows = $model->listForAdmin();
             return $this->jsonOk(['announcements' => array_map($this->serialize(...), $rows)]);
         }

@@ -16,7 +16,7 @@ export async function renderAnnouncementsPage(panel) {
     await renderPageIntro(
       panel.querySelector('[data-ref="intro-slot"]'),
       'Pengumuman',
-      'Informasi terbaru dari koordinator untuk siswa dan pembimbing.'
+      'Informasi terbaru dari guru dan pembimbing PKL.'
     );
 
     const messageEl = panel.querySelector('[data-announcement-message]');
@@ -34,7 +34,7 @@ export async function renderAnnouncementsPage(panel) {
           await renderEmptyState(listEl, {
             icon: 'campaign',
             title: 'Belum ada pengumuman',
-            body: 'Informasi terbaru dari koordinator akan tampil di halaman ini.',
+            body: 'Informasi terbaru dari guru dan pembimbing PKL akan tampil di halaman ini.',
           });
         }
         const cards = await Promise.all(items.map((item) => renderAnnouncementCard(item)));

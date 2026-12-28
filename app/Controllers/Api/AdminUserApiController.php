@@ -155,13 +155,13 @@ class AdminUserApiController extends BaseApiController
 
         $wasActive = (int) $existing['is_active'] === 1;
         $becomesInactive = $wasActive && $data['is_active'] === 0;
-        $roleDowngrade = (int) ($existing['is_coordinator'] ?? 0) === 1 && ($data['is_coordinator'] !== 1 || $data['is_active'] === 0 || $data['role'] === 'student');
+        $roleDowngrade = in_array($existing['role'], ['teacher', 'supervisor'], true) && ($data['role'] === 'student' || $data['is_active'] === 0);
 
         if ($roleDowngrade && $model->countActiveAdmins($id) === 0) {
-            $errors['role'] = 'Harus tersisa minimal satu koordinator aktif.';
+            $errors['role'] = 'Harus tersisa minimal satu guru pembimbing atau pembimbing PKL aktif.';
         }
-        if ($id === $actorId && ($data['role'] !== $existing['role'] || $data['is_active'] === 0 || $data['is_coordinator'] !== (int) ($existing['is_coordinator'] ?? 0))) {
-            $errors['role'] = 'Anda tidak dapat menonaktifkan atau menurunkan peran akun sendiri.';
+        if ($id === $actorId && ($data['role'] !== $existing['role'] || $data['is_active'] === 0)) {
+            $errors['role'] = 'Anda tidak dapat menonaktifkan atau mengubah peran akun sendiri.';
         }
 
         if ($errors !== []) {
@@ -230,12 +230,19 @@ class AdminUserApiController extends BaseApiController
         if ($id === $actorId) {
             return $this->jsonError('Anda tidak dapat menghapus akun sendiri.', 422);
         }
-        if ((int) ($existing['is_coordinator'] ?? 0) === 1 && $model->countActiveAdmins($id) === 0) {
-            return $this->jsonError('Harus tersisa minimal satu koordinator aktif.', 422);
+        if (in_array($existing['role'], ['teacher', 'supervisor'], true) && $model->countActiveAdmins($id) === 0) {
+            return $this->jsonError('Harus tersisa minimal satu guru pembimbing atau pembimbing PKL aktif.', 422);
         }
 
         $db = Database::connect();
-        $hasHistory = (int) $db->table('tasks')->groupStart()->where('user_id', $id)->orWhere('verified_by', $id)->groupEnd()->countAllResults() > 0
+        $hasVisitHistory = $db->tableExists('pkl_visits') && (
+            (int) $db->table('pkl_visits')->groupStart()->where('teacher_id', $id)->orWhere('supervisor_id', $id)->groupEnd()->countAllResults() > 0
+            || (int) $db->table('pkl_visit_students')->where('student_id', $id)->countAllResults() > 0
+            || (int) $db->table('pkl_visit_signatures')->where('signer_id', $id)->countAllResults() > 0
+            || (int) $db->table('pkl_visit_logs')->where('actor_id', $id)->countAllResults() > 0
+        );
+        $hasHistory = $hasVisitHistory
+            || (int) $db->table('tasks')->groupStart()->where('user_id', $id)->orWhere('verified_by', $id)->groupEnd()->countAllResults() > 0
             || (int) $db->table('task_logs')->groupStart()->where('actor_id', $id)->orWhere('task_owner_id', $id)->groupEnd()->countAllResults() > 0
             || (int) $db->table('attendances')->groupStart()->where('user_id', $id)->orWhere('created_by', $id)->orWhere('reviewed_by', $id)->groupEnd()->countAllResults() > 0
             || (int) $db->table('attendance_logs')->where('actor_id', $id)->countAllResults() > 0

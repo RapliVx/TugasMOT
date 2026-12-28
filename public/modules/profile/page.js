@@ -119,7 +119,7 @@ export async function renderProfilePage(panel) {
       const badge = panel.querySelector('[data-ref="role-badge"]');
       badge.className = `profile-role-badge profile-role-badge--${role}`;
       panel.querySelector('[data-ref="role-icon"]').textContent = roleIcon(role);
-      panel.querySelector('[data-ref="role-label"]').textContent = `${roleLabel(role)}${user.is_coordinator ? ' · Koordinator' : ''}`;
+      panel.querySelector('[data-ref="role-label"]').textContent = roleLabel(role);
 
       const profileStack = panel.querySelector('[data-ref="profile-stack"]');
       profileStack.querySelectorAll('.profile-info-row').forEach((row) => row.remove());

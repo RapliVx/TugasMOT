@@ -212,11 +212,11 @@ async function routeTo(href, { replace = false, push = true } = {}) {
 
   if (path === '/admin/dashboard' || path === '/admin/monitor' || path === '/admin/export'
     || path === '/admin/users' || path === '/admin/recap' || path === '/admin/audit' || path === '/admin/settings') {
-    if (!isStaff(role) || (['/admin/users', '/admin/settings'].includes(path) && !isCoordinator())) {
+    if (!isStaff(role)) {
       return renderErrorPage(activatePanel('error'), {
         status: 403,
         title: 'Akses Ditolak (403)',
-        body: 'Halaman ini hanya tersedia untuk akun pembimbing atau koordinator.',
+        body: 'Halaman ini hanya tersedia untuk guru pembimbing atau pembimbing PKL.',
       });
     }
     switch (path) {

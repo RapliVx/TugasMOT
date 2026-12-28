@@ -8,7 +8,7 @@ export const isStudent = (role) => canonicalRole(role) === 'student';
 export const isTeacher = (role) => canonicalRole(role) === 'teacher';
 export const isStaff = (role) => ['teacher', 'supervisor'].includes(canonicalRole(role));
 export const isSupervisor = (role) => canonicalRole(role) === 'supervisor';
-export const isCoordinator = (user = appState.user) => Boolean(user && Number(user.is_coordinator) === 1);
+export const isCoordinator = (user = appState.user) => isStaff(user?.role);
 export const homeForRole = (role) => isStaff(role) ? '/admin/dashboard' : '/journal';
 export const roleLabel = (role) => ({ teacher: 'Guru Pembimbing', supervisor: 'Pembimbing PKL', student: 'Siswa' }[canonicalRole(role)] || 'Akun');
 export const roleIcon = (role) => ({ student: 'school', teacher: 'co_present', supervisor: 'verified_user' }[canonicalRole(role)] || 'badge');

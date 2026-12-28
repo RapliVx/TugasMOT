@@ -154,7 +154,7 @@ class UserModel extends Model
 
     public function countActiveAdmins(?int $exceptId = null): int
     {
-        $builder = $this->db->table($this->table)->where('is_coordinator', 1)->whereIn('role', ['teacher', 'supervisor'])->where('is_active', 1);
+        $builder = $this->db->table($this->table)->whereIn('role', ['teacher', 'supervisor'])->where('is_active', 1);
         if ($exceptId !== null) {
             $builder->where('id !=', $exceptId);
         }

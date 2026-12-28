@@ -51,10 +51,8 @@ export async function renderAdminUsersPage(panel, url) {
     const deleteName = panel.querySelector('[data-user-delete-name]');
     const deleteConfirm = panel.querySelector('[data-user-delete-confirm]');
     const assignmentWrap = panel.querySelector('[data-user-assignment]');
-    const coordinatorWrap = panel.querySelector('[data-user-coordinator]');
     const teacherSelect = form.elements.teacher_id;
     const supervisorSelect = form.elements.supervisor_id;
-    const coordinatorSelect = form.elements.is_coordinator;
 
     let state = { users: [], counts: {}, teachers: [], supervisors: [], editingId: null, deletingId: null, generation: 0, busy: false };
     const userStore = createFilterStore({
@@ -147,8 +145,6 @@ export async function renderAdminUsersPage(panel, url) {
     const syncRoleFields = () => {
       const student = form.elements.role.value === 'student';
       assignmentWrap.hidden = !student;
-      coordinatorWrap.hidden = student;
-      if (student) coordinatorSelect.value = '0';
     };
     form.elements.role.addEventListener('change', syncRoleFields);
     const fillAssignments = (select, rows, selected) => {
@@ -173,7 +169,6 @@ export async function renderAdminUsersPage(panel, url) {
       form.elements.is_active.value = user ? (user.is_active ? '1' : '0') : '1';
       fillAssignments(teacherSelect, state.teachers, user?.teacher_id);
       fillAssignments(supervisorSelect, state.supervisors, user?.supervisor_id);
-      coordinatorSelect.value = user?.is_coordinator ? '1' : '0';
       syncRoleFields();
       dialog.show();
     };
@@ -190,7 +185,6 @@ export async function renderAdminUsersPage(panel, url) {
         is_active: form.elements.is_active.value,
         teacher_id: teacherSelect.value,
         supervisor_id: supervisorSelect.value,
-        is_coordinator: coordinatorSelect.value,
         password: String(form.elements.password.value || ''),
       };
       if (!body.name || !body.username || !body.email) {

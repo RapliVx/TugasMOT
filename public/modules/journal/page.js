@@ -256,7 +256,7 @@ export async function renderJournalPage(panel, url) {
         print.removeAttribute('href');
       }
       syncPills(data);
-      notify(data.student ? '' : 'Belum ada siswa yang ditugaskan ke akun ini. Hubungi koordinator.');
+      notify(data.student ? '' : 'Belum ada siswa yang ditugaskan ke akun ini. Periksa penugasan di menu Kelola Pengguna.');
     };
 
     const load = async (filters, { push = false, forceRefresh = false } = {}) => {

@@ -1,4 +1,4 @@
-import { isCoordinator, isTeacher } from '../../assets/js/core/access.js';
+import { isTeacher } from '../../assets/js/core/access.js';
 import { apiRequest } from '../../assets/js/core/api.js';
 import { ref, renderTemplate } from '../../assets/js/core/templates.js';
 import { renderLineChart } from '../../assets/js/shared/charts.js';
@@ -9,7 +9,7 @@ function buildDashboardCards(kpi) {
   return [
     { label: 'Antrean Verifikasi', icon: 'schedule', value: kpi.pending_tasks ?? 0, modifier: 'highlight', href: '/admin/monitor?status=pending' },
     { label: 'Menunggu Paraf', icon: 'draw', value: kpi.signable_attendance ?? kpi.pending_attendance ?? 0, modifier: '', href: '/admin/attendance?status=signable' },
-    { label: 'Siswa PKL Aktif', icon: 'school', value: kpi.active_members ?? 0, modifier: '', href: isCoordinator() ? '/admin/users?role=student&active=1' : '/journal' },
+    { label: 'Siswa PKL Aktif', icon: 'school', value: kpi.active_members ?? 0, modifier: '', href: '/admin/users?role=student&active=1' },
     { label: 'Tingkat Disetujui', icon: 'task_alt', value: `${Number(kpi.approved_rate ?? 0).toLocaleString('id-ID')}%`, modifier: 'approved', href: '/admin/monitor?status=approved' },
   ];
 }
@@ -113,9 +113,6 @@ export async function renderAdminDashboardPage(panel) {
     if (el) el.textContent = text;
   });
 
-  panel.querySelectorAll('[data-coordinator-only]').forEach((el) => {
-    el.hidden = !isCoordinator();
-  });
   const quickLinks = panel.querySelector('.quick-links');
   if (quickLinks) observeConnectedShapes(quickLinks);
 
